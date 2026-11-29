@@ -11683,7 +11683,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v148 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v149 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15128,7 +15128,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 148;
+const WB_VER = 149;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -16600,6 +16600,210 @@ function sqRkPlace(tp) {
   const nt = Math.max(1, (typeof FIM === 'object' && FIM.n0) || 1),
     np = Math.max(nt, (typeof FIM === 'object' && FIM.np) || bots.length + 1);
   return Math.max(1, Math.ceil((tp * np) / nt));
+}
+
+/* ============ v149: BOTS SOBEM RAMPA/ESCADA E NADAM, CARROS SOBEM RAMPA E PISO ============
+   - Bot que quer chegar em alguém/algo lá em cima (laje, varanda, muralha) procura a rampa ou
+     escada mais perto, vai até o pé dela e sobe. Antes ele ia reto e ficava preso na parede.
+   - Bot entra na água igual a você: nada devagar (sem atirar) e atravessa rio e canal.
+   - Carro sobe rampa larga (antes só rampa "de carro"), anda em cima de piso/laje baixa e
+     sobe degrau baixinho. Moto sobe até rampa estreita. */
+let SUBIDAS = null;
+function subidas() {
+  const n = ramps.length + stairsList.length;
+  if (SUBIDAS && SUBIDAS.n === n) return SUBIDAS.L;
+  const L = [];
+  for (const R of ramps) {
+    if (!(R.rise > 0.8) || !(R.len > 0.5)) continue;
+    L.push({ x: R.x - R.dx * 1.3, z: R.z - R.dz * 1.3, y0: R.base, tx: R.x + R.dx * (R.len + 1.2), tz: R.z + R.dz * (R.len + 1.2), y1: R.base + R.rise });
+  }
+  for (const S of stairsList) {
+    const b0 = heightAt(S.x, S.z);
+    L.push({ x: S.x, z: S.z, y0: S.y0 < b0 - 0.5 ? b0 : S.y0, tx: S.tx, tz: S.tz, y1: Math.max(S.y1, S.y0 + 1) });
+  }
+  SUBIDAS = { n, L };
+  return L;
+}
+function subidaPara(p, G) {
+  let best = null,
+    bc = 1e9;
+  for (const S of subidas()) {
+    if (Math.abs(S.y0 - p.y) > 1.0 || S.y1 < p.y + 1.0 || S.y1 > G.y + 1.8) continue;
+    const d1 = Math.hypot(S.x - p.x, S.z - p.z);
+    if (d1 > 45) continue;
+    const c = d1 + Math.hypot(G.x - S.tx, G.z - S.tz) + Math.abs(G.y - S.y1) * 6;
+    if (c < bc) {
+      bc = c;
+      best = S;
+    }
+  }
+  return best;
+}
+// devolve o próximo ponto pra onde o bot anda (ou null = segue normal)
+function subirNav(b, p, G, dt) {
+  if (!G || G.y == null) return null;
+  if (b.sub) {
+    b.sub.t -= dt;
+    const S = b.sub.S;
+    if (b.sub.t <= 0 || p.y >= S.y1 - 0.35 || G.y - p.y < 1.0) b.sub = null;
+  }
+  if (!b.sub) {
+    if (G.y - p.y < 1.4) return null;
+    b.subCD = (b.subCD || 0) - dt;
+    if (b.subCD > 0) return null;
+    b.subCD = 1; // procura 1 vez por segundo
+    const S = subidaPara(p, G);
+    if (!S) return null;
+    b.sub = { S, t: 25, fase: 0 };
+  }
+  const S = b.sub.S;
+  if (b.sub.fase === 0) {
+    if (Math.hypot(S.x - p.x, S.z - p.z) < 1.1) b.sub.fase = 1;
+    else return { x: S.x, z: S.z };
+  }
+  return { x: S.tx, z: S.tz };
+}
+// bot na água: boia na superfície, nada devagar, guarda a arma
+function botNada(b, p, u) {
+  const fundo = heightAt(p.x, p.z),
+    nada = aguaAqui(p.x, p.z) && fundo < SWIM_Y && p.y <= SWIM_Y + 0.1;
+  if (nada !== !!b.swim) {
+    b.swim = nada;
+    if (u && u.gun) u.gun.visible = nada ? false : !u.noGun;
+  }
+  return nada;
+}
+/* ---------- carros ---------- */
+// rampa feita "a pé" serve pro carro se for larga o bastante pra ele e não muito em pé
+function rampCarOk(R, T) {
+  return !!(T && T !== true && T.gw !== undefined && R.w >= 2 * T.gw + 0.6 && R.rise / R.len <= 0.62);
+}
+// piso/laje/degrau baixo embaixo da roda (o carro sobe até 0,6 m de uma vez)
+function carPisoH(x, z, cy) {
+  let g = -99;
+  const lim = cy + 0.6;
+  for (const q of plats) if (q.h <= lim && q.h > g && x > q.minX && x < q.maxX && z > q.minZ && z < q.maxZ) g = q.h;
+  const C = cbCell(x, z),
+    BG = CBG.big;
+  for (const lista of [C.b, BG.b])
+    for (const q of lista)
+      if (q.h !== undefined && q.h <= lim && q.h > g && (q.y0 === undefined || q.y0 <= cy + 0.3) && x > q.minX && x < q.maxX && z > q.minZ && z < q.maxZ) g = q.h;
+  for (const lista of [C.p, BG.p])
+    for (const q of lista)
+      if (q.top && q.h <= lim && q.h > g && x > q.minX && x < q.maxX && z > q.minZ && z < q.maxZ && polyDist(q, x, z) < 0) g = q.h;
+  return g;
+}
+
+/* ============ v149: SALA DE ESPERA = CABINE DO AVIÃO (igual FF) ============
+   A espera agora é dentro de um avião de carga lá no alto, separado do mapa: bancos dos
+   dois lados, janelas, luz vermelha e a rampa de trás aberta mostrando o céu. Lá não tem
+   carro, arma nem nada do mapa — só correr, pular e fazer emote até decolar. */
+const CAB = { g: null, col: null, P: null };
+const CAB_L = 11, // metade do comprimento (x)
+  CAB_W = 2.6, // metade da largura (z)
+  CAB_H = 3.3;
+function cabMonta() {
+  cabDesmonta();
+  const T = MAP.tr || { x: 0, z: 0 },
+    Y = Math.max(0, heightAt(T.x, T.z)) + 240,
+    X = T.x,
+    Z = T.z,
+    g = new THREE.Group(),
+    M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0.15 }, o || {})),
+    caixa = (w, h, d, m, x, y, z) => {
+      const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      e.position.set(x, y, z);
+      e.castShadow = e.receiveShadow = false;
+      g.add(e);
+      return e;
+    };
+  const chao = M(0x3b4148, { metalness: 0.5, roughness: 0.55 }),
+    parede = M(0x6b7178, { metalness: 0.35 }),
+    teto = M(0x52575e),
+    banco = M(0x2b5fa8, { roughness: 0.9 }),
+    ferro = M(0x23262b, { metalness: 0.7, roughness: 0.4 }),
+    janela = new THREE.MeshBasicMaterial({ color: 0x9fd4ff }),
+    ceu = new THREE.MeshBasicMaterial({ color: 0xbfe6ff }),
+    luz = new THREE.MeshBasicMaterial({ color: 0xff3b3b }),
+    luzB = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+  // piso com faixas amarelas e trilhos
+  caixa(CAB_L * 2, 0.2, CAB_W * 2, chao, 0, -0.1, 0);
+  [-0.9, 0.9].forEach((k) => caixa(CAB_L * 2 - 1, 0.03, 0.12, M(0xffc928), 0, 0.02, k));
+  // paredes (com janelinhas redondas) e teto curvo (feito de 3 placas)
+  [-1, 1].forEach((s) => {
+    caixa(CAB_L * 2, CAB_H, 0.2, parede, 0, CAB_H / 2, s * (CAB_W + 0.1));
+    for (let x = -CAB_L + 2; x <= CAB_L - 2; x += 2.6) {
+      const j = new THREE.Mesh(new THREE.CircleGeometry(0.32, 18), janela);
+      j.position.set(x, 1.9, s * (CAB_W - 0.005));
+      j.rotation.y = s > 0 ? Math.PI : 0;
+      g.add(j);
+      // bancos dobráveis encostados na parede
+      caixa(1.9, 0.12, 0.55, banco, x, 0.55, s * (CAB_W - 0.35));
+      caixa(1.9, 0.75, 0.1, banco, x, 0.95, s * (CAB_W - 0.08));
+      caixa(0.08, 0.55, 0.08, ferro, x - 0.8, 0.27, s * (CAB_W - 0.5));
+      caixa(0.08, 0.55, 0.08, ferro, x + 0.8, 0.27, s * (CAB_W - 0.5));
+    }
+    // cabo de segurar no teto
+    caixa(CAB_L * 2 - 1, 0.05, 0.05, ferro, 0, CAB_H - 0.45, s * 1.3);
+  });
+  caixa(CAB_L * 2, 0.2, CAB_W * 2.2, teto, 0, CAB_H + 0.1, 0);
+  for (let x = -CAB_L + 3; x <= CAB_L - 3; x += 4) caixa(1.2, 0.06, 0.3, luzB, x, CAB_H - 0.02, 0); // luzes do teto
+  // frente: parede da cabine do piloto com a luz vermelha "aguarde"
+  caixa(0.2, CAB_H, CAB_W * 2.2, parede, -CAB_L - 0.1, CAB_H / 2, 0);
+  caixa(0.06, 0.3, 0.3, luz, -CAB_L + 0.02, CAB_H - 0.7, 0.8);
+  caixa(0.06, 0.3, 0.3, luz, -CAB_L + 0.02, CAB_H - 0.7, -0.8);
+  // trás: rampa aberta com o céu (tem uma grade pra ninguém cair)
+  const ab = new THREE.Mesh(new THREE.PlaneGeometry(CAB_W * 2, CAB_H), ceu);
+  ab.position.set(CAB_L + 0.6, CAB_H / 2, 0);
+  ab.rotation.y = -Math.PI / 2;
+  g.add(ab);
+  caixa(1.2, 0.12, CAB_W * 2, chao, CAB_L + 0.5, -0.25, 0).rotation.z = -0.35;
+  caixa(0.08, 1.1, CAB_W * 2, ferro, CAB_L, 0.55, 0);
+  for (let z = -CAB_W + 0.4; z < CAB_W; z += 0.6) caixa(0.05, 1.1, 0.05, ferro, CAB_L, 0.55, z);
+  g.position.set(X, Y, Z);
+  scene.add(g);
+  // colisão: piso e 4 paredes (as paredes também seguram a câmera)
+  const wall = (minX, maxX, minZ, maxZ) => ({ minX: X + minX, maxX: X + maxX, minZ: Z + minZ, maxZ: Z + maxZ, h: Y + CAB_H + 0.3, y0: Y - 0.3 });
+  const piso = { minX: X - CAB_L - 4, maxX: X + CAB_L + 4, minZ: Z - CAB_W - 4, maxZ: Z + CAB_W + 4, h: Y };
+  // paredes grossas (4 m): mesmo num passo grande ninguém atravessa
+  const W = [wall(-CAB_L - 4, CAB_L + 4, -CAB_W - 4, -CAB_W), wall(-CAB_L - 4, CAB_L + 4, CAB_W, CAB_W + 4), wall(-CAB_L - 4, -CAB_L, -CAB_W, CAB_W), wall(CAB_L - 0.1, CAB_L + 4, -CAB_W, CAB_W)];
+  plats.push(piso);
+  boxes.push(...W);
+  const cams = g.children.filter((m) => m.geometry && m.geometry.type === 'BoxGeometry' && (m.material === parede || m.material === teto));
+  camSolids.push(...cams);
+  CAB.g = g;
+  CAB.col = { piso, W, cams };
+  CAB.P = { x: X, z: Z, y: Y, cab: true };
+  return CAB.P;
+}
+function cabDesmonta() {
+  if (CAB.g && CAB.g.parent) CAB.g.parent.remove(CAB.g);
+  if (CAB.col) {
+    const tira = (A, L) => L.forEach((o) => {
+      const i = A.indexOf(o);
+      if (i >= 0) A.splice(i, 1);
+    });
+    tira(plats, [CAB.col.piso]);
+    tira(boxes, CAB.col.W);
+    tira(camSolids, CAB.col.cams);
+  }
+  CAB.g = CAB.col = CAB.P = null;
+}
+// põe você e os bots dentro da cabine
+function cabPosiciona(P, mine) {
+  const x = P.x + rnd(-3, 3),
+    z = P.z + rnd(-0.8, 0.8);
+  player.position.set(x, P.y, z);
+  velocityY = 0;
+  camYaw = Math.PI / 2 + Math.PI; // olhando pro fundo do avião (rampa aberta)
+  mine.forEach((b) => {
+    const g = b.group;
+    g.position.set(P.x + rnd(-CAB_L + 1.5, CAB_L - 1.5), P.y, P.z + rnd(-1.4, 1.4));
+    if (b.esp) {
+      b.esp.tx = g.position.x;
+      b.esp.tz = g.position.z;
+    }
+  });
 }
 
 function init() {
@@ -23494,7 +23698,7 @@ function ramp(x, z, dir, len = 6, w = 3.4, rise = 2.2, col) {
 function rampH(x, z, car) {
   let best = -99;
   for (const R of ramps) {
-    if (car && R.foot) continue; // rampa só para quem está a pé
+    if (car && R.foot && !rampCarOk(R, car)) continue; // rampa estreita/em pé: só a pé (v149: larga serve pro carro)
     const u = (x - R.x) * R.dx + (z - R.z) * R.dz,
       v = Math.abs((x - R.x) * R.dz - (z - R.z) * R.dx);
     if (u < 0 || u > R.len || v > R.w / 2) continue;
@@ -29713,7 +29917,7 @@ function clearCars() {
   cars.splice(0).forEach((c) => scene.remove(c.g));
 }
 // Algum obstáculo (parede, caixa, árvore) no lugar do carro?
-function carBlocked(x, z, r, cy) {
+function carBlocked(x, z, r, cy, VT) {
   const y = cy ?? heightAt(x, z);
   // v131: só olha as paredes/árvores do quadrado do mapa onde está (antes olhava o mapa inteiro)
   const C = r <= 3 ? cbCell(x, z) : null,
@@ -29730,7 +29934,7 @@ function carBlocked(x, z, r, cy) {
       v = Math.abs((x - R.x) * R.dz - (z - R.z) * R.dx);
     if (u < -r || u > R.len + r || v > R.w / 2 + r) continue;
     const rh = R.base + (R.rise * Math.max(0, Math.min(R.len, u))) / R.len;
-    if (rh > y + (R.foot ? 0.35 : 0.9)) return true;
+    if (rh > y + (R.foot && !rampCarOk(R, VT) ? 0.35 : 0.9)) return true;
   }
   // embaixo de ponte: os pilares seguram
   for (const br of bridges) if (x > br.minX - r && x < br.maxX + r && z > br.minZ && z < br.maxZ && y < br.h - 0.7) return true;
@@ -29759,7 +29963,8 @@ function carGround(x, z, yaw, cy, T = CAR) {
   const s = Math.sin(yaw),
     co = Math.cos(yaw),
     H = (px, pz) => {
-      let h = Math.max(heightAt(px, pz), rampH(px, pz, true));
+      let h = Math.max(heightAt(px, pz), rampH(px, pz, T));
+      if (cy !== undefined) h = Math.max(h, carPisoH(px, pz, cy)); // v149: piso, laje e degrau baixo
       if (cy !== undefined)
         for (const br of bridges)
           if (br.h > h && cy > br.h - 0.7 && px > br.minX && px < br.maxX && pz > br.minZ && pz < br.maxZ) h = br.h;
@@ -29892,7 +30097,7 @@ function carPhys(c, dt, thr, steer) {
   const nx = c.x + Math.sin(c.yaw) * c.v * dt,
     nz = c.z + Math.cos(c.yaw) * c.v * dt;
   c.hitT = Math.max(0, c.hitT - dt);
-  if (carBlocked(nx, nz, T.r, c.y) || nx < -MAPH + 6 || nx > XMAX || Math.abs(nz) > MAPH - 6 || coastD(nx, nz) < 7) {
+  if (carBlocked(nx, nz, T.r, c.y, T) || nx < -MAPH + 6 || nx > XMAX || Math.abs(nz) > MAPH - 6 || coastD(nx, nz) < 7) {
     const sp = Math.abs(c.v);
     if (sp > 5 && c.hitT <= 0) {
       carDamage(c, (sp - 5) * 12 * T.crash, null);
@@ -30049,7 +30254,7 @@ function botDrive(b, dt) {
     steer = Math.max(-1, Math.min(1, -diff * 2)),
     thr = Math.abs(diff) < 1.2 ? 1 : 0.45;
   // obstáculo na frente: vira para o lado livre
-  const ahead = (a, d) => carBlocked(c.x + Math.sin(c.yaw + a) * d, c.z + Math.cos(c.yaw + a) * d, 1.1, c.y);
+  const ahead = (a, d) => carBlocked(c.x + Math.sin(c.yaw + a) * d, c.z + Math.cos(c.yaw + a) * d, 1.1, c.y, c.T);
   if (ahead(0, 4.5)) {
     const L = ahead(0.6, 4),
       R = ahead(-0.6, 4);
@@ -31019,6 +31224,7 @@ function botPunch(b, dist, T) {
   else damageBot(T, dm, b);
 }
 function botShoot(b, dist, T) {
+  if (b.swim) return; // v149: nadando não atira
   if (!b.w) return botPunch(b, dist, T);
   b.shotAt = tNow(); // aparece no minimapa por um tempinho
   b.fc = (b.fc || 0) + 1; // contador de tiros (quem está na sala vê o clarão)
@@ -31452,6 +31658,20 @@ function updateBot(b, dt) {
       face = Math.atan2(mx, mz);
     }
   }
+  // v149: alvo lá em cima (laje, varanda, muralha): vai pela rampa/escada mais perto
+  const NG = navG || (mode === 'fight' && T && TP && TP.y - p.y > 2 ? TP : null); // trocando tiro com alguém lá em cima: sobe também
+  if (!navOn && NG && sp > 0 && !TM) {
+    const w = subirNav(b, p, NG, dt);
+    if (w) {
+      const wx = w.x - p.x,
+        wz = w.z - p.z,
+        wl = Math.hypot(wx, wz) || 1;
+      mx = wx / wl;
+      mz = wz / wl;
+      face = Math.atan2(mx, mz);
+      navOn = true;
+    }
+  }
   // destravar: se ficou preso (parede) ou parado em cima de telhado, anda numa direção qualquer
   if (p.y - heightAt(p.x, p.z) > 0.5 && sp === 0 && mode !== 'fight' && !(b.unstuck > 0)) {
     b.unstuck = 1.2;
@@ -31482,11 +31702,12 @@ function updateBot(b, dt) {
     b.vx = (b.vx || 0) + (mx * sp - (b.vx || 0)) * ka;
     b.vz = (b.vz || 0) + (mz * sp - (b.vz || 0)) * ka;
   }
-  p.x += b.vx * dt;
-  p.z += b.vz * dt;
-  const spv = Math.hypot(b.vx, b.vz);
+  const nk = b.swim ? 0.6 : 1; // v149: nadando é mais devagar
+  p.x += b.vx * dt * nk;
+  p.z += b.vz * dt * nk;
+  const spv = Math.hypot(b.vx, b.vz) * nk;
   resolve(p, 0.5);
-  const gb = groundAt(p.x, p.z, p.y);
+  const gb = swimFloor(p.x, p.z, groundAt(p.x, p.z, p.y)); // v149: na água funda boia
   if (b.vy) {
     // pulando
     p.y += b.vy * dt;
@@ -31496,9 +31717,9 @@ function updateBot(b, dt) {
       b.vy = 0;
     }
   } else p.y = p.y > gb ? Math.max(gb, p.y - 9 * dt) : gb; // bot cai ao sair de um telhado
-  p.x = Math.max(-MAPH + 5, Math.min(xLimit(p.x, p.z), p.x));
+  p.x = Math.max(-MAPH + 5, Math.min(xLimit(p.x, p.z) + (TM ? 0 : SWIM_OUT - 12), p.x)); // v149: entra no rio também
   p.z = Math.max(-MAPH + 5, Math.min(MAPH - 5, p.z));
-  landClamp(p);
+  landClamp(p, TM ? 5 : -SWIM_OUT + 12); // v149: dá pra entrar na água (atravessa rio e canal)
   if (TM) tmClamp(p, b.team);
   g.rotation.y += shortestAngle(g.rotation.y, face) * Math.min(1, dt * 8);
   if (spv > 0.05) b.walkT += dt * (5.5 + spv * 1.2);
@@ -31509,6 +31730,7 @@ function updateBot(b, dt) {
   b.aimF = b.w && (mode === 'fight' || (mode === 'flee' && sp === 0)) ? 1 : 0;
   u.air = !!b.vy; // no ar: pose de pulo
   animRig(u, Math.min(1, spv / 3), spv > 4.5 ? 1 : 0, b.walkT, b.aimF, dt, !b.w);
+  if (botNada(b, p, u)) animNado(u, b.walkT, spv); // v149
   const fr = b.health / b.maxHp;
   b.fg.scale.x = Math.max(0.001, fr);
   b.fg.material.color.setHex(b.team === 0 ? 0x4aa3ff : fr > 0.5 ? 0x44dd55 : fr > 0.25 ? 0xe0a020 : 0xdd3333);
@@ -38033,7 +38255,7 @@ function espStart() {
     ESPERA = { t: 0, P: { x: 0, z: 0 }, tot: 0, rev: 0 };
     return espEnd();
   }
-  const P = MAP.tr || { x: 0, z: 0 };
+  const P = cabMonta() || MAP.tr || { x: 0, z: 0 }; // v149: cabine do avião lá no alto
   // relógio de parede: todo mundo da sala decola junto, mesmo com FPS diferente
   ESPERA = { t: ESP_DUR, P, shown: 0, rev: 0, t0: Date.now(), end: Date.now() + ESP_DUR * 1000 };
   phase = 'ground';
@@ -38054,6 +38276,7 @@ function espStart() {
     g.visible = false;
     b.esp = { tx: g.position.x, tz: g.position.z, w: Math.random() * 3, show: (i + 1) * (9 / Math.max(1, mine.length)) };
   });
+  if (P.cab) cabPosiciona(P, mine); // v149
   let H = document.getElementById('espHud');
   if (!H) {
     H = document.createElement('div');
@@ -38061,7 +38284,7 @@ function espStart() {
     document.body.appendChild(H);
   }
   H.classList.add('on');
-  toast('🏝️ Sala de espera: corra e aqueça enquanto os jogadores chegam!');
+  toast(P.cab ? '✈️ Sala de espera no avião: aqueça enquanto os jogadores chegam!' : '🏝️ Sala de espera: corra e aqueça enquanto os jogadores chegam!');
 }
 function espTick(dt) {
   if (!ESPERA) return;
@@ -38090,6 +38313,7 @@ function espEnd() {
   if (!ESPERA) return;
   if (driving) exitCar(true); // v146: ninguém vai pro avião dentro do carro
   ESPERA = null;
+  cabDesmonta(); // v149
   const H = document.getElementById('espHud');
   if (H) H.classList.remove('on');
   bots.forEach((b) => {
@@ -38106,6 +38330,7 @@ function espEnd() {
 }
 function espStop() {
   ESPERA = null;
+  cabDesmonta(); // v149
   const H = document.getElementById('espHud');
   if (H) H.classList.remove('on');
 }
@@ -38128,8 +38353,8 @@ function espBotTick(b, dt) {
     const P = ESPERA.P,
       r = 3 + Math.random() * 14,
       q = Math.random() * Math.PI * 2;
-    E.tx = P.x + Math.cos(q) * r;
-    E.tz = P.z + Math.sin(q) * r;
+    E.tx = P.cab ? P.x + rnd(-CAB_L + 1.5, CAB_L - 1.5) : P.x + Math.cos(q) * r; // v149: na cabine anda pelo corredor
+    E.tz = P.cab ? P.z + rnd(-1.4, 1.4) : P.z + Math.sin(q) * r;
     E.w = 0.5 + Math.random() * 2.5;
     return;
   }
