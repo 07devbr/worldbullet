@@ -5430,6 +5430,7 @@
   #tmD0 { color: #4aa3ff; letter-spacing: 1px; }
   #tmD1 { color: #ff5a4f; letter-spacing: 1px; }
   body.tdm #tmBuyBtn {
+    display: block;
     position: fixed;
     top: calc(52px + env(safe-area-inset-top, 0px));
     left: 50%;
@@ -11670,6 +11671,24 @@
     width: 1.6em;
     height: 1.6em;
   }
+  #nickInfo {
+    margin: 4px 0 6px;
+    font-size: 11.5px;
+    opacity: 0.8;
+  }
+  #lbName[readonly] {
+    opacity: 0.7;
+  }
+  .tmIt.trav {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
+  body.tdm #tmBuyBtn {
+    padding: 8px 18px !important;
+    font-size: 15px !important;
+    box-shadow: 0 0 14px #ffb02099;
+    animation: crtPisca 1.4s ease-in-out infinite;
+  }
 </style>
 </head>
 <body>
@@ -11683,7 +11702,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v149 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v152 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -11783,7 +11802,7 @@
   <button id="lbProfile"><span id="lbAv">🎅</span><span class="pi"><b id="lbPName">Jogador</b><small id="lbLvl">Nv. 1</small></span></button>
   <button id="lbGear">⚙️</button>
   <div id="lbCur"></div>
-  <div class="lb-title"><div class="lb-logo">🎄 WORLDBULLET</div><div id="lbSub">🌎 Mapa: Macapá · Edição de Natal 🎁</div></div>
+  <div class="lb-title"><div class="lb-logo">🎆 WORLDBULLET</div><div id="lbSub">🌎 Mapa: Macapá · Edição de Ano Novo 🎆</div></div>
   <button id="lbEmote">😀 Emotes</button>
 <div id="lbMenu"><button id="armBtn"><span class="ic">🔫</span><b>Arsenal</b><small id="armNames"></small></button><button id="lbChar"><span class="ic">🧍</span><b>Personagem</b><small id="lbCharTxt">Recruta</small></button><button id="lbRank"><span class="ic" id="lbRankIc">🥉</span><b>Ranqueado</b><small id="lbRankTxt"></small></button></div>
   <div id="lbMenu2"><button id="lbRoyale"><span class="ic">🎰</span><b>Royale</b><small>Sorte</small><i id="lbRlBadge" class="lbBadge">GRÁTIS</i></button><button id="lbShop"><span class="ic">🛒</span><b>Loja</b><small>Skins</small></button><button id="lbVault"><span class="ic">🗄️</span><b>Cofre</b><small id="lbVaultTxt">Itens</small></button><button id="lbMis"><span class="ic">📋</span><b>Missões</b><small id="lbMisTxt">Diárias</small><i id="lbMisBadge"></i></button><button id="lbNet"><span class="ic">👥</span><b>Amigos</b><small id="lbNetTxt">Online</small></button><button id="lbPass"><span class="ic">🎖️</span><b>Passe</b><small id="lbPassTxt">Nv 0</small><i id="lbPassBadge" class="lbBadge"></i></button></div>
@@ -15128,7 +15147,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 149;
+const WB_VER = 152;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -16804,6 +16823,313 @@ function cabPosiciona(P, mine) {
       b.esp.tz = g.position.z;
     }
   });
+}
+
+/* ============ v151: TROCA DE NICK (igual FF) ============
+   Com conta: o nick é único (ninguém pega o nick de outro) e você troca 1 vez de graça.
+   Sem conta (convidado): troca à vontade, só no seu aparelho. */
+function nickInfo() {
+  const el = document.getElementById('lbName');
+  if (!el) return;
+  let h = document.getElementById('nickInfo');
+  if (!h) {
+    h = document.createElement('div');
+    h.id = 'nickInfo';
+    el.insertAdjacentElement('afterend', h);
+  }
+  const d = typeof CONTA === 'object' && CONTA.tk ? CONTA.d : null;
+  if (!d) h.textContent = '✏️ Sem conta, o nick fica só neste aparelho.';
+  else if (d.nomeTroca > 0) h.textContent = '✏️ Você tem ' + (d.nomeTroca >= 99 ? '∞' : d.nomeTroca) + ' troca de nick grátis. Digite e aperte Enter.';
+  else h.textContent = '🔒 Você já usou sua troca de nick grátis.';
+  el.readOnly = !!d && !(d.nomeTroca > 0);
+}
+async function nickTroca(el) {
+  const novo = el.value.trim().slice(0, 14);
+  if (!novo || novo === PROF.name) return (el.value = PROF.name);
+  const d = typeof CONTA === 'object' && CONTA.tk ? CONTA.d : null;
+  if (!d) {
+    PROF.name = novo;
+    saveProf();
+    refreshLobbyHUD();
+    return;
+  }
+  if (!(d.nomeTroca > 0)) {
+    el.value = PROF.name;
+    return toast('🔒 Você já usou sua troca de nick grátis.');
+  }
+  if (!confirm('Trocar o nick para "' + novo + '"?\nVocê só tem ' + (d.nomeTroca >= 99 ? 'trocas ilimitadas (admin)' : '1 troca grátis') + '.')) return (el.value = PROF.name);
+  try {
+    const j = await contaApi('trocarNome', { nome: novo });
+    PROF.name = j.nome;
+    d.nome = j.nome;
+    d.nomeTroca = j.nomeTroca;
+    saveProf();
+    refreshLobbyHUD();
+    toast('✅ Agora seu nick é ' + j.nome);
+    sfx('coin', 0.6);
+  } catch (e) {
+    el.value = PROF.name;
+    toast('❌ ' + ((e && e.message) || 'Não deu para trocar o nick'));
+  }
+  nickInfo();
+}
+
+/* ============ v151: LOJA E DINHEIRO DO 4v4 IGUAL FF (Contra Squad) ============
+   - Rodada 1: só pistola (e kit médico).
+   - Depois: dinheiro por abate (+200), por levantar aliado (+150) e por rodada
+     (venceu +1000, perdeu +700). Cada bot do outro time tem o dinheiro dele e compra igual.
+   - Dá pra comprar a mesma arma de novo (repõe a munição ou põe na outra mão).
+   - Botão 🛒 Loja pra reabrir a loja durante a compra. */
+const TM_PISTOLAS = ['pt1', 'pt2', 'pt3', 'rv1', 'rv2'];
+const TM_SHOP_P = { pt1: 100, pt2: 200, pt3: 450, rv1: 500, rv2: 600 };
+function tmLojaPode(it) {
+  if (!TM) return false;
+  if (TM.round <= 1) return TM_PISTOLAS.includes(it.id) || it.id === 'med';
+  return true;
+}
+function tmLojaLista() {
+  // pistolas primeiro (rodada 1), depois o resto da loja
+  const P = TM_PISTOLAS.map((id) => ({ id, p: TM_SHOP_P[id] }));
+  return P.concat(TM_SHOP.filter((it) => !TM_PISTOLAS.includes(it.id)));
+}
+// bot compra com o dinheiro dele: quem morreu perde tudo e compra de novo; quem sobreviveu
+// mantém e, se estiver rico, troca a pistola por algo melhor
+function tmBotCompra(R) {
+  if (R.m == null) R.m = 800;
+  const r = TM.round;
+  if (!R.alive) {
+    R.w = 'pt1';
+    R.vest = 0;
+    R.helm = 0;
+  }
+  const temPistola = !R.w || TM_PISTOLAS.includes(R.w);
+  if (!R.alive || temPistola) {
+    const ok = tmLojaLista()
+      .filter((it) => WEAPONS[it.id] && it.p <= R.m && (r > 1 || TM_PISTOLAS.includes(it.id)) && it.p > (TM_SHOP_P[R.w] || 0))
+      .sort((a, b) => b.p - a.p);
+    if (ok.length) {
+      const it = ok[Math.floor(Math.random() * Math.min(3, ok.length))];
+      R.w = it.id;
+      R.m -= it.p;
+    }
+  }
+  if (r >= 2 && !R.vest && R.m >= 500) (R.vest = 2), (R.m -= 500);
+  if (r >= 2 && !R.helm && R.m >= 400) (R.helm = 2), (R.m -= 400);
+}
+function tmBotGanha(b, v) {
+  if (TM && b && b.tmR) b.tmR.m = Math.min(TM_MAXM, (b.tmR.m == null ? 800 : b.tmR.m) + v);
+}
+
+/* ============ v152: LOBBY DE ANO NOVO (Réveillon na praia) ============
+   Saiu o Natal (árvores, neve, boneco de neve, presentes). Entrou: noite estrelada,
+   areia da praia com o mar atrás, "2027" dourado gigante, varal de luzes douradas,
+   balões dourados/prata balançando, champanhe no balde de gelo e fogos de artifício
+   estourando no céu sem parar. */
+function makeAnoNovoSky() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const x = c.getContext('2d'),
+    g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#02041a');
+  g.addColorStop(0.3, '#0a1440');
+  g.addColorStop(0.46, '#1d2a6b');
+  g.addColorStop(0.5, '#3a3478');
+  g.addColorStop(1, '#3a3478');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 220; i++) {
+    x.fillStyle = 'rgba(255,255,255,' + rnd(0.3, 1) + ')';
+    x.fillRect(rnd(0, 256), rnd(0, 122), rnd(0.8, 2), rnd(0.8, 2));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+function buildAnoNovo() {
+  xmas = new THREE.Group();
+  xmas.userData = { stars: [], bulbs: [], fogos: [], bal: [], fT: 0, t0: 0 };
+  const K = Math.min(2.6, Math.max(1, innerWidth / innerHeight / 0.5));
+  // areia da praia
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(90, 48), new THREE.MeshStandardMaterial({ color: 0xe2cf9f, roughness: 1 }));
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.03;
+  disc.receiveShadow = true;
+  xmas.add(disc);
+  // mar atrás (com o brilho da lua)
+  const mar = new THREE.Mesh(new THREE.PlaneGeometry(260, 90), new THREE.MeshStandardMaterial({ color: 0x14325a, roughness: 0.25, metalness: 0.4, emissive: 0x06122a }));
+  mar.rotation.x = -Math.PI / 2;
+  mar.position.set(0, 0.06, -62);
+  xmas.add(mar);
+  // "2027" dourado gigante (números de 7 segmentos)
+  const ouro = new THREE.MeshStandardMaterial({ color: 0xffc928, emissive: 0x7a4a00, roughness: 0.3, metalness: 0.85 });
+  const SEG = { 0: 'abcdef', 2: 'abged', 7: 'abc' };
+  const dig = (ch, x0) => {
+    const w = 1.6,
+      hh = 1.4,
+      tk = 0.34,
+      dg = new THREE.Group();
+    const S = {
+      a: [w, tk, 0, hh * 2],
+      d: [w, tk, 0, 0],
+      g: [w, tk, 0, hh],
+      b: [tk, hh, w / 2, hh * 1.5],
+      c: [tk, hh, w / 2, hh * 0.5],
+      f: [tk, hh, -w / 2, hh * 1.5],
+      e: [tk, hh, -w / 2, hh * 0.5],
+    };
+    for (const k of SEG[ch]) {
+      const [sw, sh, sx, sy] = S[k];
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sw + (sw > tk ? tk : 0), sh + (sh > tk ? tk : 0), 0.34), ouro);
+      m.position.set(sx, sy, 0);
+      m.castShadow = true;
+      dg.add(m);
+    }
+    dg.position.x = x0;
+    return dg;
+  };
+  const ano = new THREE.Group();
+  ['2', '0', '2', '7'].forEach((ch, i) => ano.add(dig(ch, (i - 1.5) * 2.5)));
+  ano.position.set(0, 1.2, -13);
+  ano.scale.setScalar(1.25 * Math.min(1.4, K));
+  xmas.add(ano);
+  xmas.userData.ano = ano;
+  // varal de luzes douradas e brancas
+  const bc = [0xffd54f, 0xffffff, 0xffb300, 0xfff3c4],
+    ax = -6 * K,
+    bx = 6 * K;
+  for (let i = 0; i <= 34; i++) {
+    const u = i / 34,
+      b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: bc[i % 4] }));
+    b.position.set(ax + (bx - ax) * u, 5.2 - Math.sin(u * Math.PI) * 1.2, -8);
+    xmas.add(b);
+    xmas.userData.bulbs.push(b);
+  }
+  // postes do varal
+  [ax, bx].forEach((px) => {
+    const p = mesh(new THREE.CylinderGeometry(0.07, 0.09, 5.3, 8), mat(0x3a2a1a, 0.8));
+    p.position.set(px, 2.65, -8);
+    xmas.add(p);
+  });
+  // balões dourados, prata, brancos e rosa
+  const cores = [0xffc928, 0xd7dde6, 0xffffff, 0xff5fa2, 0xffc928, 0xd7dde6];
+  const balao = (x, z, c, s) => {
+    const g = new THREE.Group(),
+      b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.25, metalness: c === 0xffc928 || c === 0xd7dde6 ? 0.8 : 0.1 }));
+    b.scale.y = 1.2;
+    b.position.y = 2.2;
+    g.add(b);
+    const fio = mesh(new THREE.CylinderGeometry(0.006, 0.006, 2, 4), mat(0xffffff, 0.9));
+    fio.position.y = 1.05;
+    g.add(fio);
+    g.position.set(x, 0, z);
+    g.scale.setScalar(s);
+    g.userData.ph = rnd(0, 6.28);
+    xmas.add(g);
+    xmas.userData.bal.push(g);
+  };
+  [
+    [-2.1, -3.2],
+    [-2.6, -4.4],
+    [-1.6, -5.2],
+    [2.2, -3.4],
+    [2.8, -4.6],
+    [1.7, -5.4],
+    [-3.8, -6.5],
+    [4, -6.8],
+  ].forEach(([x, z], i) => balao(x * K, z, cores[i % cores.length], rnd(0.9, 1.25)));
+  // champanhe no balde de gelo (dos dois lados)
+  const champ = (x, z) => {
+    const g = new THREE.Group();
+    const balde = mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.5, 14), mat(0xd7dde6, 0.25, 0.9));
+    balde.position.y = 0.25;
+    g.add(balde);
+    const garrafa = mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.6, 10), mat(0x1f4d2a, 0.3, 0.3));
+    garrafa.position.set(0.05, 0.68, 0);
+    garrafa.rotation.z = -0.25;
+    g.add(garrafa);
+    const gargalo = mesh(new THREE.CylinderGeometry(0.035, 0.07, 0.22, 8), mat(0xffc928, 0.3, 0.8));
+    gargalo.position.set(0.14, 1.06, 0);
+    gargalo.rotation.z = -0.25;
+    g.add(gargalo);
+    const mesa = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 16), mat(0xffffff, 0.5));
+    mesa.position.y = 0.02;
+    g.add(mesa);
+    g.position.set(x, 0.03, z);
+    xmas.add(g);
+  };
+  champ(-2.4 * K, -1.9);
+  champ(2.5 * K, -2.1);
+  scene.add(xmas);
+}
+// fogos de artifício + balões balançando + "2027" brilhando
+const FOGO_COR = [0xffd54f, 0xff4d6d, 0x4dd2ff, 0x7dff6a, 0xc77dff, 0xffffff, 0xff9f1a];
+function anoNovoFogo() {
+  const U = xmas.userData,
+    K = Math.min(2.6, Math.max(1, innerWidth / innerHeight / 0.5)),
+    n = 70,
+    pos = new Float32Array(n * 3),
+    vel = [],
+    c = FOGO_COR[Math.floor(Math.random() * FOGO_COR.length)],
+    cx = rnd(-6, 6) * K,
+    cy = rnd(4.6, 7.4),
+    cz = rnd(-12, -9.5),
+    sp = rnd(2.2, 3.4);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1,
+      a = Math.random() * Math.PI * 2,
+      r = Math.sqrt(1 - u * u);
+    vel.push(r * Math.cos(a) * sp, u * sp, r * Math.sin(a) * sp);
+    pos[i * 3] = cx;
+    pos[i * 3 + 1] = cy;
+    pos[i * 3 + 2] = cz;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ color: c, size: 0.34, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const P = new THREE.Points(geo, m);
+  P.frustumCulled = false;
+  xmas.add(P);
+  U.fogos.push({ P, vel, t: 0 });
+}
+function anoNovoTick(t) {
+  const U = xmas && xmas.userData;
+  if (!U || !U.fogos || !xmas.visible) return;
+  const dt = Math.min(0.1, Math.max(0, t - (U.t0 || t)));
+  U.t0 = t;
+  U.fT -= dt;
+  if (U.fT <= 0 && U.fogos.length < 6) {
+    anoNovoFogo();
+    if (Math.random() < 0.35) anoNovoFogo(); // às vezes estouram dois juntos
+    U.fT = rnd(0.7, 1.5);
+  }
+  for (let i = U.fogos.length - 1; i >= 0; i--) {
+    const F = U.fogos[i],
+      a = F.P.geometry.attributes.position,
+      v = F.vel;
+    F.t += dt;
+    for (let k = 0; k < v.length / 3; k++) {
+      v[k * 3 + 1] -= 3.2 * dt; // gravidade
+      v[k * 3] *= 1 - dt * 0.9;
+      v[k * 3 + 2] *= 1 - dt * 0.9;
+      a.array[k * 3] += v[k * 3] * dt;
+      a.array[k * 3 + 1] += v[k * 3 + 1] * dt;
+      a.array[k * 3 + 2] += v[k * 3 + 2] * dt;
+    }
+    a.needsUpdate = true;
+    F.P.material.opacity = Math.max(0, 1 - F.t / 1.9);
+    if (F.t > 1.9) {
+      xmas.remove(F.P);
+      F.P.geometry.dispose();
+      F.P.material.dispose();
+      U.fogos.splice(i, 1);
+    }
+  }
+  U.bal.forEach((g) => {
+    g.position.y = Math.sin(t * 1.3 + g.userData.ph) * 0.12;
+    g.rotation.z = Math.sin(t * 0.9 + g.userData.ph) * 0.06;
+  });
+  if (U.ano) U.ano.children.forEach((d, i) => (d.position.y = Math.sin(t * 2 + i * 0.7) * 0.08));
 }
 
 function init() {
@@ -31033,6 +31359,7 @@ function damageBot(t, dmg, by) {
 }
 
 function killBot(b, by) {
+  if (TM && by && by !== b) tmBotGanha(by, 200); // v151: dinheiro do bot por abate
   rsMorreu(b); // v143
   sqhMorreu(b); // v144
   if (b.mtag) b.mtag.visible = false; // companheiro morreu: some a plaquinha
@@ -31255,9 +31582,9 @@ function botShoot(b, dist, T) {
   const acc =
     pm *
     (isP ? 1 - 0.12 * crouchK - 0.25 * proneK : 1) *
-    (isP || T.puppet
+    (isP || T.puppet || TM
       ? Math.min(0.95, Math.max(0.15, 0.8 - dist / 45) * D.acc)
-      : Math.min(0.5, Math.max(0.08, 0.45 - dist / 50)));
+      : Math.min(0.5, Math.max(0.08, 0.45 - dist / 50))); // v150: no 4v4 mira em bot igual mira em você
   const hit = Math.random() < acc * (b.vy ? 0.85 : 1); // atirando no pulo erra um pouco mais
   if (!hit) tg.add(new THREE.Vector3(rnd(-1.5, 1.5), rnd(-0.6, 0.8), rnd(-1.5, 1.5)));
   tracer(o, tg, 0xff6644);
@@ -31277,7 +31604,7 @@ function botShoot(b, dist, T) {
       hm = hd ? D.hm || 1.5 : 1;
     if (isP) hurtPlayer(Math.round(dm * D.dmg * hm), b, hd ? 'head' : 'body');
     else if (T.puppet) netHit(T, Math.round(dm * D.dmg * hm), hd, b);
-    else damageBot(T, armorHit(T, dm * 0.8 * hm, hd), b);
+    else damageBot(T, armorHit(T, dm * (TM ? 1.5 : 0.8) * hm, hd), b); // v150: 4v4 com dano de verdade entre bots
   }
 }
 
@@ -31629,7 +31956,7 @@ function updateBot(b, dt) {
     }
     face = Math.atan2(nx, nz);
     if (b.fireT <= 0 && b.los && dist < bw.r && b.reactT <= 0) {
-      b.fireT = rnd(bw.f[0], bw.f[1]);
+      b.fireT = rnd(bw.f[0], bw.f[1]) * (TM && T !== player ? 0.6 : 1); // v150: 4v4 bot contra bot atira mais rápido
       botShoot(b, dist, T);
     }
   }
@@ -31678,11 +32005,14 @@ function updateBot(b, dt) {
     b.uDir = rnd(0, 6.283);
   }
   b.stuckT = (b.stuckT || 0) + dt;
-  if (b.stuckT > 2.5) {
+  if (b.stuckT > 1.6) {
     const moved = b.sx === undefined ? 99 : Math.hypot(p.x - b.sx, p.z - b.sz);
-    if (sp > 1 && moved < 0.6) {
-      b.unstuck = 1.4;
-      b.uDir = rnd(0, 6.283);
+    if (sp > 1 && moved < Math.max(0.6, sp * 1.6 * 0.3)) {
+      // v150: contorna a parede: vira pro lado (mantém o mesmo lado se travar de novo logo em seguida)
+      b.uSide = b.uLast > 0 && tNow() - b.uLast < 5 ? b.uSide || 1 : Math.random() < 0.5 ? -1 : 1;
+      b.uLast = tNow();
+      b.unstuck = 1.6;
+      b.uDir = Math.atan2(mx, mz) + b.uSide * rnd(1.2, 1.6);
     }
     b.sx = p.x;
     b.sz = p.z;
@@ -32722,7 +33052,8 @@ function sqPlayerTick(dt) {
       if (reviveSt.t >= SQ_REV_T) {
         reviveSt = null;
         sqRevive(b, { name: PROF.name });
-        toast('🙌 Você levantou ' + b.name);
+        toast('🙌 Você levantou ' + b.name + (TM ? ' · +💰150' : ''));
+        if (TM) TM.money = Math.min(TM_MAXM, TM.money + 150); // v151
       }
     }
   }
@@ -34837,7 +35168,7 @@ function showEndAntigo(title, sub, rankTxt, win) {
   const cf = document.getElementById('confetti');
   cf.innerHTML = '';
   if (win && !vic.on) {
-    const em = ['🎉', '🎊', '⭐', '🎄', '🎁', '❄️'];
+    const em = ['🎉', '🎊', '⭐', '🥂', '🎆', '✨'];
     for (let i = 0; i < 40; i++) {
       const f = document.createElement('span');
       f.className = 'flake';
@@ -35306,11 +35637,7 @@ function tmRound() {
   document.getElementById('msg').style.display = 'none';
   // bots: quem sobreviveu mantém a arma, quem morreu compra outra
   TM.roster.forEach((R) => {
-    if (!R.alive) {
-      R.w = tmBotBuy(TM.round);
-      R.vest = TM.round >= 2 && Math.random() < 0.6 ? 1 + Math.floor(Math.random() * 2) : 0;
-      R.helm = TM.round >= 3 && Math.random() < 0.5 ? 1 + Math.floor(Math.random() * 2) : 0;
-    }
+    tmBotCompra(R); // v151: cada bot com o dinheiro dele (rodada 1: só pistola)
     R.alive = true;
     const s = tmSpot(R.team, R.k);
     spawnBot({ look: R.look, w: R.w, name: R.name, team: R.team, x: s.x, z: s.z, vest: R.vest, helm: R.helm, face: Math.atan2(A.x - s.x, A.z - s.z), tmR: R });
@@ -35345,6 +35672,7 @@ function tmRoundEnd(w) {
   TM.died = dead || !!knock;
   TM.roster.forEach((R) => (R.alive = bots.some((o) => o.tmR === R && !o.knock)));
   TM.money = Math.min(TM_MAXM, TM.money + (w === 0 ? 1000 : 700));
+  TM.roster.forEach((R) => (R.m = Math.min(TM_MAXM, (R.m == null ? 800 : R.m) + (R.team === w ? 1000 : 700)))); // v151
   tmBuyShow(false);
   const last = TM.score[w] >= TM_WIN;
   if (w === 0) {
@@ -35434,10 +35762,25 @@ function tmOut(p, m = 0) {
 function tmGoal(b) {
   const p = b.group.position;
   if (b.team === 0 && !dead) {
+    // v150: o time avança junto: vai pra cima do inimigo mais perto, sem ficar a mais de ~24 m de você
     const q = player.position,
       d = Math.hypot(q.x - p.x, q.z - p.z);
-    if (d < 5) return null;
-    return { x: q.x, z: q.z, sp: d > 14 ? 4.6 : 3 };
+    let E = null,
+      ed = 1e9;
+    for (const o of bots)
+      if (o.team !== 0 && !o.dummy) {
+        const r = o.group.position,
+          k = Math.hypot(r.x - q.x, r.z - q.z);
+        if (k < ed) (ed = k), (E = r);
+      }
+    if (d > 24 || !E) return d < 5 ? null : { x: q.x, z: q.z, sp: d > 12 ? 6 : 3.6 };
+    const ax = E.x - q.x,
+      az = E.z - q.z,
+      al = Math.hypot(ax, az) || 1,
+      lado = (bots.indexOf(b) % 3) - 1, // cada um vai por um lado (não ficam em fila)
+      fx = q.x + (ax / al) * Math.min(al, 16) - (az / al) * lado * 5,
+      fz = q.z + (az / al) * Math.min(al, 16) + (ax / al) * lado * 5;
+    return ed < 18 ? { x: E.x, z: E.z, sp: 4.6 } : { x: fx, z: fz, sp: 4.8 };
   }
   let best = null,
     bd = 1e9;
@@ -35450,7 +35793,7 @@ function tmGoal(b) {
       best = q;
     }
   }
-  return best ? { x: best.x, z: best.z, sp: 3.6 } : null;
+  return best ? { x: best.x, z: best.z, sp: 4.4 } : null; // v150: um pouco mais rápido
 }
 function tmMatchEnd() {
   const win = TM.score[0] >= TM_WIN;
@@ -35581,28 +35924,29 @@ function tmRenderBuy() {
   document.getElementById('tmMoney').textContent = '💰 ' + TM.money;
   const L = document.getElementById('tmList');
   L.innerHTML = '';
-  TM_SHOP.forEach((it) => {
+  tmLojaLista().forEach((it) => {
     const W = WEAPONS[it.id],
       own = W ? loadout.w1 === it.id || loadout.w2 === it.id : false,
+      pode = tmLojaPode(it),
       b = document.createElement('button');
-    b.className = 'tmIt' + (own ? ' own' : '');
-    b.disabled = own || TM.money < it.p;
+    b.className = 'tmIt' + (own ? ' own' : '') + (pode ? '' : ' trav');
+    b.disabled = !pode || TM.money < it.p; // v151: dá pra comprar de novo a mesma arma
     b.innerHTML =
       (W ? '<span class="wsvg">' + gunSVG(it.id) + '</span><b>' + W.name + '</b>' : '<b>' + it.n + '</b>') +
       '<small>' +
-      (own ? 'na mão ' + (loadout.w1 === it.id ? 1 : 2) : '💰 ' + it.p) +
+      (!pode ? '🔒 rodada 2' : '💰 ' + it.p + (own ? ' · ✓ na mão ' + (loadout.w1 === it.id ? 1 : 2) : '')) +
       '</small>';
     b.addEventListener('click', () => tmBuy(it));
     L.appendChild(b);
   });
 }
 function tmBuy(it) {
-  if (!TM || TM.phase !== 'buy' || TM.money < it.p) return;
+  if (!TM || TM.phase !== 'buy' || TM.money < it.p || !tmLojaPode(it)) return;
   if (WEAPONS[it.id]) {
-    if (loadout.w1 === it.id || loadout.w2 === it.id) return;
     // duas armas: vai para a mão livre; se as duas estão ocupadas, troca a pistola inicial
     // ou, se não tiver, a arma que está na mão agora
-    const n = !loadout.w2 ? 2 : !loadout.w1 || loadout.w1 === 'pt1' ? 1 : slot;
+    const ja = loadout.w1 === it.id ? 1 : loadout.w2 === it.id ? 2 : 0, // v151: comprou de novo = arma nova (munição cheia)
+      n = ja || (!loadout.w2 ? 2 : !loadout.w1 || loadout.w1 === 'pt1' ? 1 : slot);
     loadout['w' + n] = it.id;
     resetAmmo();
     slot = n;
@@ -36278,6 +36622,9 @@ function makeXmasSky() {
 }
 
 function buildXmas() {
+  return buildAnoNovo(); // v152: tema de Ano Novo
+}
+function buildXmasNatal() {
   xmas = new THREE.Group();
   xmas.userData = { stars: [], bulbs: [] };
   const K = Math.min(2.6, Math.max(1, innerWidth / innerHeight / 0.5));
@@ -36434,24 +36781,25 @@ function setXmas(on) {
     c.visible = !on;
   });
   if (!skyDay) skyDay = sky.material.map;
-  if (on && !skyXmas) skyXmas = makeXmasSky();
+  if (on && !skyXmas) skyXmas = makeAnoNovoSky(); // v152
   sky.material.map = on ? skyXmas : skyDay;
   sky.material.needsUpdate = true;
-  if (on) scene.fog.color.setHex(0xd98a8f);
+  if (on) scene.fog.color.setHex(0x1d2a6b); // v152: noite de Ano Novo
   else visDia(null, null);
-  sun.intensity = on ? 1.15 : VIS.sunI;
-  sun.color.setHex(on ? 0xffd2a8 : VIS.sunC);
+  sun.intensity = on ? 1.05 : VIS.sunI;
+  sun.color.setHex(on ? 0xffe6c4 : VIS.sunC);
   if (hemiL) {
     if (on) {
-      hemiL.color.setHex(0xcfe6ff);
-      hemiL.groundColor.setHex(0x4a5d3a);
-      hemiL.intensity = 0.65;
+      hemiL.color.setHex(0xc8d4ff);
+      hemiL.groundColor.setHex(0x5a4a30);
+      hemiL.intensity = 0.75;
     } else visDia(null, hemiL);
   }
 }
 
 function updateXmas(t) {
   if (!xmas) return;
+  anoNovoTick(t); // v152: fogos e balões
   xmas.userData.stars.forEach((s) => {
     s.rotation.y = t * 1.5;
   });
@@ -36524,7 +36872,7 @@ function refreshLobbyHUD() {
         ? ' · ' + (lastResult.rk.delta >= 0 ? '+' : '') + lastResult.rk.delta + (lastResult.rk.stars ? ' ⭐' : ' RP')
         : '') +
       (lastResult.pxp ? ' · 🎖️ +' + lastResult.pxp + ' XP' : '')
-    : '🌎 Mapa: ' + MAP_NAME + ' · Edição de Natal 🎁';
+    : '🌎 Mapa: ' + MAP_NAME + ' · Edição de Ano Novo 🎆';
   {
     const mb2 = document.getElementById('lbModeBtn').querySelector('small');
     if (mb2) mb2.textContent = 'MODO · MAPA';
@@ -36565,6 +36913,7 @@ function renderProfId() {
 }
 function renderLobby() {
   document.getElementById('lbName').value = PROF.name;
+  nickInfo(); // v151
   renderProfId();
   const mk = (id, arr, key) => {
     const w = document.getElementById(id);
@@ -37690,11 +38039,11 @@ function ffCapivara() {
     g.add(p);
   }
   // chapeuzinho de Natal
-  const hat = mesh(new THREE.ConeGeometry(0.06, 0.14, 12), mat(0xc62828, 0.7));
+  const hat = mesh(new THREE.ConeGeometry(0.06, 0.14, 12), mat(0xffc928, 0.4, 0.6)); // v152: chapéu de festa dourado
   hat.position.set(0.02, 0.15, -0.01);
   hat.rotation.z = -0.3;
   head.add(hat);
-  const pom = mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xffffff, 0.8));
+  const pom = mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xff4d8d, 0.6));
   pom.position.set(0.05, 0.22, -0.01);
   head.add(pom);
   g.userData = { head, body };
@@ -38483,7 +38832,8 @@ function setupLobby() {
   for (let i = 0; i < 34; i++) {
     const f = document.createElement('span');
     f.className = 'flake';
-    f.textContent = '❄';
+    f.textContent = ['✦', '✧', '✨', '•'][i % 4]; // v152: brilhinhos de Ano Novo (antes neve)
+    f.style.color = ['#ffd54f', '#ff7eb6', '#7fd8ff', '#ffffff'][i % 4];
     f.style.left = rnd(0, 100) + '%';
     f.style.fontSize = rnd(10, 22) + 'px';
     f.style.opacity = rnd(0.5, 1);
@@ -38497,11 +38847,8 @@ function setupLobby() {
     enterLobby();
   });
   const n = document.getElementById('lbName');
-  n.addEventListener('input', () => {
-    PROF.name = n.value.trim().slice(0, 14) || 'Jogador';
-    saveProf();
-    refreshLobbyHUD();
-  });
+  n.addEventListener('change', () => nickTroca(n)); // v151: troca só quando confirma (Enter/sair do campo)
+  n.addEventListener('focus', nickInfo);
   addEventListener('keydown', (e) => {
     if (inLobby && e.code === 'Enter' && !paused) startMatch();
   });
@@ -40383,7 +40730,7 @@ function contaAplica(d) {
     VER.me = !!(d && d.vf > 0);
     VER.lvl = d ? d.vf | 0 : 0;
   }
-  if (d && d.nome && (!PROF.name || PROF.name === 'Jogador')) PROF.name = d.nome; // apelido da conta
+  if (d && d.nome) PROF.name = d.nome; // v151: com conta, o nick é o da conta (único)
   if (d && d.uid && PROF.uid !== d.uid) {
     PROF.uid = d.uid;
     try {
