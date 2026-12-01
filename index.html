@@ -11702,7 +11702,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v155 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v156 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15148,7 +15148,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 155;
+const WB_VER = 156;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -43368,7 +43368,7 @@ function lojaRender() {
       c.appendChild(ctEl('span', 'ljPreco')).textContent = brl(p.preco);
       c.onclick = () => lojaEscolhe(p);
     });
-    L.appendChild(ctEl('p', 'ctNote', '🔒 Pagamento seguro pelo <b>Mercado Pago</b> (Pix ou cartão). Os diamantes caem na hora que o pagamento for aprovado. Diamante compra só itens que você escolhe — não tem roleta paga com dinheiro.'));
+    L.appendChild(ctEl('p', 'ctNote', '🔒 Pagamento seguro (Pix ou cartão). Os diamantes caem na hora que o pagamento for aprovado. Diamante compra só itens que você escolhe — não tem roleta paga com dinheiro.'));
   } else if (LJ.tab === 'usar') {
     const tem = (k) => {
       const [c, id] = k.split(':');
@@ -43422,7 +43422,7 @@ function lojaEscolhe(p) {
   box.appendChild(ctEl('p', 'ctCall')).textContent = 'Total: ' + brl(p.preco) + ' · como você quer pagar?';
   const r = box.appendChild(ctEl('div', 'ljMet'));
   const pix = r.appendChild(ctEl('button', 'ljMb', '<b>⚡ Pix</b><small>QR Code ou copia e cola · cai na hora</small>'));
-  const ca = r.appendChild(ctEl('button', 'ljMb', '<b>💳 Cartão</b><small>Abre o Mercado Pago</small>'));
+  const ca = r.appendChild(ctEl('button', 'ljMb', '<b>💳 Cartão</b><small>Abre a página de pagamento seguro</small>'));
   const er = box.appendChild(ctEl('p', 'ctErr'));
   const vai = async (metodo, b) => {
     b.disabled = true;
@@ -43498,8 +43498,8 @@ function lojaEsperando() {
       };
     }
   } else {
-    box.appendChild(ctEl('p', 'ctNote', 'Abrimos o Mercado Pago numa aba nova. Termine o pagamento lá e volte aqui.'));
-    if (j.link) box.appendChild(ctEl('button', 'ctBtn y', '↗ Abrir o Mercado Pago de novo')).onclick = () => window.open(j.link, '_blank');
+    box.appendChild(ctEl('p', 'ctNote', 'Abrimos a página de pagamento numa aba nova. Termine lá e volte aqui.'));
+    if (j.link) box.appendChild(ctEl('button', 'ctBtn y', '↗ Abrir o pagamento de novo')).onclick = () => window.open(j.link, '_blank');
   }
   const st = (box.querySelector('.ljPixG > div:last-child') || box).appendChild(ctEl('p', 'ljSt', '⏳ Esperando o pagamento...'));
   clearInterval(LJ.poll);

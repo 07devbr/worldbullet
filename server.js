@@ -64,7 +64,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado (sem BREVO_KEY/EMAIL_DE)', loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado (sem BREVO_KEY/EMAIL_DE)', loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -270,6 +270,11 @@ function bancoSupabase() {
     async byUser(u) {
       return (await sbReq('GET', '?usuario=eq.' + enc(u) + '&select=*'))[0] || null;
     },
+    // v151: contas com esse nick (sem diferenciar maiúscula/minúscula)
+    async byNome(n) {
+      const q = String(n).replace(/[*%,()"\\]/g, '_');
+      return sbReq('GET', '?nome=ilike.' + enc(q) + '&select=uid,nome&limit=10');
+    },
     async many(uids) {
       if (!uids.length) return [];
       return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=' + PUB_SEL);
@@ -349,6 +354,10 @@ function bancoLocal() {
     async byUser(u) {
       for (const r of M.values()) if (r.usuario === u) return cp(r);
       return null;
+    },
+    async byNome(n) {
+      const k = String(n).toLowerCase();
+      return [...M.values()].filter((r) => String(r.nome || '').toLowerCase() === k).map((r) => ({ uid: r.uid, nome: r.nome }));
     },
     async many(uids) {
       return uids.map((u) => M.get(u)).filter(Boolean).map(pub);
@@ -634,6 +643,14 @@ const okUid = (s) => typeof s === 'string' && /^[1-9]\d{5,8}$/.test(s); // 6 nú
 const okUser = (s) => typeof s === 'string' && /^[a-z0-9_.]{3,16}$/.test(s);
 const limpaTxt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const limpaNome = (s) => limpaTxt(s, 14) || 'Jogador';
+// v151: nick é único (ninguém usa o nick de outro) e cada conta troca 1 vez de graça
+async function nomeLivre(nome, uid) {
+  const k = String(nome).toLowerCase();
+  if (k === 'jogador') return false;
+  const L = await DB.byNome(nome);
+  return !arr(L).some((x) => x.uid !== uid && String(x.nome || '').toLowerCase() === k);
+}
+const nomeTrocas = (r) => arr(r.eventos).filter((x) => x === 'nm').length;
 const objOk = (o, max) => !!o && typeof o === 'object' && !Array.isArray(o) && JSON.stringify(o).length <= max;
 const arr = (a) => (Array.isArray(a) ? a : []);
 // IDs em ordem de chegada: a 1ª conta é 100001, a 2ª 100002...
@@ -715,6 +732,7 @@ async function minha(r, full) {
   };
   o.diamantes = n0(r.diamantes);
   o.likes = n0((r.stats || {}).likes); // v143
+  o.nomeTroca = r.admin ? 99 : Math.max(0, 1 - nomeTrocas(r)); // v151
   o.itensPagos = arr(r.itens_pagos);
   o.idade = r.idade || null;
   o.email = mascara(r.email);
@@ -939,6 +957,19 @@ function filaDm(uid, fn) {
   FILA_DM.set(uid, fim);
   fim.then(() => FILA_DM.get(uid) === fim && FILA_DM.delete(uid));
   return p;
+}
+// v156: explica o erro do pagamento (pro Criador e no /status)
+let PAG_ERRO = null;
+function mpMotivo(e) {
+  const t = String((e && e.message) || '').toLowerCase(),
+    st = e && e.status;
+  if (st === 401 || /invalid access token|invalid_token|unauthorized/.test(t)) return 'A chave MP_TOKEN no Render está errada ou foi renovada. Copie o Access Token de produção de novo e cole no Render.';
+  if (/key enabled|without key|chave pix|pix key|qr render/.test(t)) return 'A conta de recebimento ainda não tem chave Pix. No app: Pix → Minhas chaves → cadastrar (pode ser a aleatória).';
+  if (/unauthorized use of live credentials|live credentials/.test(t)) return 'As credenciais de produção ainda não foram ativadas no painel de desenvolvedor.';
+  if (/users involved|payer/.test(t)) return 'O pagamento recusou o e-mail do comprador (teste com outra conta, não a mesma conta que recebe).';
+  if (/date_of_expiration|expiration/.test(t)) return 'Data de validade do Pix recusada.';
+  if (/fetch failed|enotfound|econnreset|etimedout|timeout/.test(t)) return 'O servidor de pagamento não respondeu (internet). Tente de novo.';
+  return 'Erro do pagamento: ' + String((e && e.message) || '').replace(/^mercadopago\s*/i, '').slice(0, 160);
 }
 async function mp(method, caminho, body, idem) {
   const h = { Authorization: 'Bearer ' + MP_TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' };
@@ -1202,13 +1233,16 @@ const API = {
     const perfil = objOk(b.perfil, 65536) ? b.perfil : {},
       stats = confereNovo(objOk(b.stats, 65536) ? b.stats : {});
     if (await DB.byUser(usuario)) throw new Erro(409, 'Esse nome de usuário já existe.');
+    let nome0 = limpaNome(b.nome || perfil.name);
+    if (!(await nomeLivre(nome0, null))) nome0 = (await nomeLivre(usuario.slice(0, 14), null)) ? usuario.slice(0, 14) : usuario.slice(0, 10) + Math.floor(1000 + Math.random() * 9000);
+    perfil.name = nome0;
     const h = await hashSenha(senha),
       adm = !!ADMIN && usuario === ADMIN;
     let uid = null;
     for (let i = 0; i < 12; i++) {
       if (!uid) uid = await proxId(); // próximo ID da fila
       perfil.uid = uid;
-      const row = contaNova({ uid, usuario, nome: limpaNome(b.nome || perfil.name), senha: h, perfil, stats, vf: adm ? 2 : 0, admin: adm });
+      const row = contaNova({ uid, usuario, nome: nome0, senha: h, perfil, stats, vf: adm ? 2 : 0, admin: adm });
       const r = await DB.insert(row);
       if (r) return { token: fazToken(uid), conta: await minha(r, true) };
       if (await DB.byUser(usuario)) throw new Erro(409, 'Esse nome de usuário já existe.');
@@ -1250,10 +1284,25 @@ const API = {
     if (estourou('sv:' + r.uid, 30, 60e3)) throw new Erro(429, 'Calma: salvando rápido demais.');
     if (!objOk(b.perfil, 65536) || !objOk(b.stats, 65536)) throw new Erro(400, 'Progresso grande demais.');
     b.perfil.uid = r.uid;
+    b.perfil.name = r.nome; // v151: o nick só muda pela troca oficial
     const seg = (Date.now() - (Date.parse(r.visto) || 0)) / 1000,
       cortou = confereStats(r.stats, b.stats, seg, r.uid);
-    await DB.update(r.uid, { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), nome: limpaNome(b.perfil.name), visto: agora() });
+    await DB.update(r.uid, { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), visto: agora() });
     return { ok: true, ajuste: cortou.length ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null };
+  },
+  // v151: trocar o nick (1 troca grátis por conta; o nick não pode ser de outra pessoa)
+  async trocarNome(b) {
+    const r = await quem(b);
+    if (estourou('nm:' + r.uid, 8, 600e3)) throw new Erro(429, 'Calma: tente de novo daqui a pouco.');
+    const novo = limpaTxt(b.nome, 14);
+    if (novo.length < 3) throw new Erro(400, 'O nick precisa ter pelo menos 3 letras.');
+    if (novo === r.nome) return { ok: true, nome: r.nome, nomeTroca: r.admin ? 99 : Math.max(0, 1 - nomeTrocas(r)) };
+    if (!r.admin && nomeTrocas(r) >= 1) throw new Erro(403, 'Você já usou sua troca de nick grátis.');
+    if (!(await nomeLivre(novo, r.uid))) throw new Erro(409, 'Esse nick já é de outro jogador. Escolha outro.');
+    const perfil = Object.assign({}, r.perfil || {}, { name: novo });
+    const eventos = r.admin ? arr(r.eventos) : arr(r.eventos).concat('nm');
+    await DB.update(r.uid, { nome: novo, perfil, eventos });
+    return { ok: true, nome: novo, nomeTroca: r.admin ? 99 : Math.max(0, 1 - nomeTrocas({ eventos })) };
   },
   async online(b) {
     const r = await quem(b);
@@ -1400,14 +1449,14 @@ const API = {
             payment_method_id: 'pix',
             external_reference: id,
             notification_url: notif,
-            date_of_expiration: new Date(Date.now() + 30 * 60e3 - 3 * 3600e3).toISOString().replace('Z', '-03:00'), // horário de Brasília
-            payer: { email: r.email || 'jogador' + r.uid + '@worldbullet.app', first_name: limpaTxt(r.nome, 30) || 'Jogador' },
+            date_of_expiration: new Date(Date.now() + 45 * 60e3 - 3 * 3600e3).toISOString().replace('Z', '-03:00'), // v156: 45 min (o mínimo aceito é 30)
+            payer: { email: 'jogador' + r.uid + '@worldbullet.app', first_name: limpaTxt(r.nome, 30) || 'Jogador' }, // v156: e-mail do jogo (se for o mesmo da conta que recebe, o Pix é recusado)
           },
           id,
         );
         const td = (pg && pg.point_of_interaction && pg.point_of_interaction.transaction_data) || {};
         await XB.p.update(id, { mp_id: String(pg.id) });
-        return { pedido: id, metodo, qr: td.qr_code || '', qr64: td.qr_code_base64 || '', link: td.ticket_url || '', valor: pk.preco, diamantes: pk.d + pk.bonus, expira: Date.now() + 30 * 60e3 };
+        return { pedido: id, metodo, qr: td.qr_code || '', qr64: td.qr_code_base64 || '', link: td.ticket_url || '', valor: pk.preco, diamantes: pk.d + pk.bonus, expira: Date.now() + 45 * 60e3 };
       }
       const pref = await mp(
         'POST',
@@ -1426,7 +1475,9 @@ const API = {
     } catch (e) {
       console.warn('mercadopago criar', e.message);
       await XB.p.update(id, { status: 'erro' });
-      throw new Erro(503, 'O Mercado Pago não respondeu. Tente de novo em instantes.');
+      const motivo = mpMotivo(e);
+      PAG_ERRO = { quando: agora(), metodo, motivo };
+      throw new Erro(503, r.admin ? '⚠️ (só você vê) ' + motivo : 'O pagamento não abriu agora. Tente de novo em instantes.');
     }
   },
   async pedido(b) {
@@ -1751,12 +1802,12 @@ const API = {
       const tot = L.reduce((t, q) => t + +q.valor, 0);
       return { vendas: L.map((q) => ({ id: q.id, nome: by[q.uid] || '?', uid: q.uid, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado, metodo: q.metodo })), total: Math.round(tot * 100) / 100, loja: MP_OK };
     }
-    if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'presente'] };
+    if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'pontos2x', 'presente'] };
     if (b.acao === 'evento_criar') {
       const tipo = String(b.tipo || '');
-      if (!['moedas2x', 'xp2x', 'presente'].includes(tipo)) throw new Erro(400, 'Tipo de evento inválido.');
+      if (!['moedas2x', 'xp2x', 'pontos2x', 'presente'].includes(tipo)) throw new Erro(400, 'Tipo de evento inválido.');
       const h = Math.max(1, Math.min(720, +b.horas || 0)),
-        nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : 'Presente');
+        nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : tipo === 'pontos2x' ? 'Pontos de ranque em dobro' : 'Presente');
       const e = { id: novoId(), tipo, nome, ini: Date.now(), fim: Date.now() + h * 3600e3 };
       if (tipo === 'presente') {
         if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };
