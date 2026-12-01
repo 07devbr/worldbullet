@@ -11702,7 +11702,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v153 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v154 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15147,7 +15147,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 153;
+const WB_VER = 154;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17142,7 +17142,7 @@ function specMirando(dt) {
   let want = false;
   if (T && !T.knock && !T.drop && !T.car) {
     const W = WEAPONS[T.w];
-    if (W && W.zoom > 1) want = T.net ? !!((T.fl || 0) & 2048) && !((T.fl || 0) & (1024 | 512 | 224)) : T.aimF > 0.5 && !!T.los && !T.swim;
+    if (W && W.zoom > 1) want = T.net ? !!((T.fl || 0) & 2048) && !((T.fl || 0) & (1024 | 512 | 224)) : T.adsAt > 0 && tNow() - T.adsAt < 0.55 && !T.swim; // bot: mira só no tiro de longe (mira, atira e solta)
   }
   if (!T) want = false;
   if (want !== SPM.on) {
@@ -17355,8 +17355,8 @@ function animate() {
       const f = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)),
         r = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
       const dir = f.multiplyScalar(mz).add(r.multiplyScalar(mx));
-      runT = autoRun && !stance && !knock ? Math.min(1, runT + dt / 0.25) : Math.max(0, runT - dt * 4);
-      s1 = (4.6 + 2.6 * runT) * Math.min(1, len) * (1 - 0.4 * adsK) * (holstered ? 1.1 : 1) * (healT > 0 ? 0.55 : 1) * (stance === 1 ? 0.55 : stance === 2 ? 0.28 : 1) * (knock ? 0.17 : 1) * swimK; // agachado/deitado e curando = devagar; mirando = mais devagar; sem arma = mais rápido
+      runT = (autoRun || len > 0.9) && !stance && !knock && adsK < 0.3 ? Math.min(1, runT + dt / 0.2) : Math.max(0, runT - dt * 4); // v154: analógico no talo já corre (igual FF)
+      s1 = (5 + 2.4 * runT) * Math.min(1, len) * (1 - 0.4 * adsK) * (holstered ? 1.1 : 1) * (healT > 0 ? 0.55 : 1) * (stance === 1 ? 0.55 : stance === 2 ? 0.28 : 1) * (knock ? 0.17 : 1) * swimK; // agachado/deitado e curando = devagar; mirando = mais devagar; sem arma = mais rápido
       a1 = Math.atan2(dir.x, dir.z);
     } else runT = 0;
     // no ar (pulando) o embalo fica travado: dá para girar a câmera e olhar em volta à vontade que o
@@ -17466,7 +17466,7 @@ function animate() {
     planeTick(dt, t);
   } else if (phase === 'ground') {
     const y0 = player.position.y; // altura antes do passo (caindo rápido não atravessa telhado)
-    velocityY -= 18 * dt;
+    velocityY -= 28 * dt; // v154: gravidade mais forte (cai rápido, pulo firme igual FF)
     player.position.y += velocityY * dt;
     const gh = swimFloor(player.position.x, player.position.z, groundAt(player.position.x, player.position.z, Math.max(y0, player.position.y)));
     if (player.position.y <= gh) {
@@ -17566,9 +17566,9 @@ function animate() {
     // estilo FF: câmera perto, quase no meio, acima da cabeça (o boneco fica grande na metade de baixo
     // da tela e a mira logo acima da cabeça). Mirando, vai para a altura dos olhos (primeira pessoa).
     ff = S.cam !== 'far',
-    off = (ff ? 0.62 : 0.7) * (1 - adsK) + 0.08 * adsK, // boneco um pouco à esquerda: a mira fica do lado direito, perto do ombro
-    hgt = (ff ? 1.66 : 1.5) * (1 - adsK) + 1.62 * adsK,
-    dst = (ff ? 3.45 : 5.2) * (1 - adsK) + 0.2 * adsK;
+    off = (ff ? 0.55 : 0.7) * (1 - adsK) + 0.08 * adsK, // v154: câmera estilo FF (mais alta e mais perto) // boneco um pouco à esquerda: a mira fica do lado direito, perto do ombro
+    hgt = (ff ? 1.78 : 1.5) * (1 - adsK) + 1.62 * adsK,
+    dst = (ff ? 3.1 : 5.2) * (1 - adsK) + 0.2 * adsK;
   if (phase === 'plane' && plane) {
     PX = plane.position.x;
     PY = plane.position.y;
@@ -27559,7 +27559,7 @@ function tryJump() {
     return;
   }
   if (onGround && !swimming) {
-    velocityY = 7;
+    velocityY = 8.6; // v154 (mesma altura de pulo com a gravidade nova)
     onGround = false;
     sfx('jump', 0.5);
   }
@@ -31589,6 +31589,7 @@ function botPunch(b, dist, T) {
 }
 function botShoot(b, dist, T) {
   if (b.swim) return; // v149: nadando não atira
+  if (dist > 20 && WEAPONS[b.w] && WEAPONS[b.w].zoom > 1) b.adsAt = tNow(); // v154: de longe mira rapidinho pra atirar
   if (!b.w) return botPunch(b, dist, T);
   b.shotAt = tNow(); // aparece no minimapa por um tempinho
   b.fc = (b.fc || 0) + 1; // contador de tiros (quem está na sala vê o clarão)
