@@ -11702,7 +11702,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v152 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v153 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15147,7 +15147,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 152;
+const WB_VER = 153;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17132,6 +17132,41 @@ function anoNovoTick(t) {
   if (U.ano) U.ano.children.forEach((d, i) => (d.position.y = Math.sin(t * 2 + i * 0.7) * 0.08));
 }
 
+/* ============ v153: QUEM ASSISTE VÊ A MIRA (igual FF) ============
+   Assistindo alguém (jogador online ou bot): quando ele mira, sua tela entra na mira dele
+   — holográfica 2x, luneta 4x ou 8x — com o zoom certo. Jogador online agora manda pela
+   rede que está mirando; bot "mira" quando está trocando tiro de longe com arma de luneta. */
+const SPM = { on: false, t: 0, g: null };
+function specMirando(dt) {
+  const T = spec.on && spec.target;
+  let want = false;
+  if (T && !T.knock && !T.drop && !T.car) {
+    const W = WEAPONS[T.w];
+    if (W && W.zoom > 1) want = T.net ? !!((T.fl || 0) & 2048) && !((T.fl || 0) & (1024 | 512 | 224)) : T.aimF > 0.5 && !!T.los && !T.swim;
+  }
+  if (!T) want = false;
+  if (want !== SPM.on) {
+    SPM.t += dt || 0.016;
+    if (SPM.t > (want ? 0.15 : 0.4) || !T) {
+      SPM.on = want;
+      SPM.t = 0;
+    }
+  } else SPM.t = 0;
+  // o boneco de quem você assiste some enquanto você está "na mira dele" (igual quando é você)
+  const g = T && T.group;
+  if (SPM.g && SPM.g !== g) SPM.g.visible = true;
+  SPM.g = g || null;
+  return SPM.on;
+}
+function specMiraCorpo() {
+  if (!spec.on) {
+    if (SPM.g) SPM.g.visible = true;
+    SPM.g = null;
+    return;
+  }
+  if (SPM.g) SPM.g.visible = !(SPM.on && adsK > 0.5);
+}
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -17518,7 +17553,7 @@ function animate() {
   }
   updateCrosshair();
   updateADS(dt);
-  zoomK += ((adsActive() ? WEAPONS[curId].zoom || 1 : 1) - zoomK) * Math.min(1, dt * 10);
+  zoomK += ((adsActive() ? WEAPONS[curId].zoom || 1 : SPM.on && spec.on && spec.target && WEAPONS[spec.target.w] ? WEAPONS[spec.target.w].zoom || 1 : 1) - zoomK) * Math.min(1, dt * 10); // v153
   const fv = (S.fov + 8 * runT + fovBoost) / zoomK;
   if (Math.abs(camera.fov - fv) > 0.05) {
     camera.fov = fv;
@@ -27887,8 +27922,9 @@ function adsActive() {
 
 // Mostra a mira holográfica / ponto vermelho / luneta na tela e anima a câmera
 function updateADS(dt) {
-  const on = adsActive(),
-    W = WEAPONS[curId];
+  const sa = spec.on ? specMirando(dt) : (SPM.on = false), // v153
+    on = adsActive() || sa,
+    W = sa ? WEAPONS[spec.target.w] : WEAPONS[curId];
   adsK += ((on ? 1 : 0) - adsK) * Math.min(1, dt * 12 || 1);
   const mode = on && adsK > 0.5 ? adsTipo(W) : ''; // v142: 2x / 4x / 8x
   if (mode !== adsShown) {
@@ -27898,6 +27934,7 @@ function updateADS(dt) {
     document.body.classList.toggle('ads', !!mode);
   }
   if (phase === 'ground' && !dead) player.visible = adsK < 0.5; // o boneco some para não tapar a mira
+  if (spec.on || SPM.g) specMiraCorpo(); // v153
   // a mira "pula" um pouco com o coice da arma
   const ry = Math.round(bloom * 14);
   if (mode && ry !== adsRetY) {
@@ -44556,7 +44593,8 @@ function netBuild() {
       (onGround ? 0 : 16) |
       (phase === 'plane' ? 32 : phase === 'free' ? 64 : phase === 'chute' ? 128 : 0) |
       (holstered ? 256 : 0) |
-      (knock ? 512 : 0);
+      (knock ? 512 : 0) |
+      (adsActive() ? 2048 : 0); // v153: mirando (quem te assiste vê a sua mira)
     o.p = [nr2(P.x), nr2(P.y), nr2(P.z), nr2(player.rotation.y), nr1(NET.sp), fl | (driving ? 1024 : 0), Math.max(0, Math.ceil(knock ? knock.hp : hp)), holstered ? '' : curId, nr2(camPitch), NET.fc, nr2(camYaw)];
     const vc = netCarState();
     if (vc) o.vc = vc;
