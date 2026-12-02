@@ -903,8 +903,8 @@ function confereStats(old, n, seg, uid) {
   const dm = Math.max(1, n0(n.matches) - n0(o.matches)),
     dr = Math.max(0, n0(n.rk.m) - n0(rkO.m)),
     d4 = Math.max(0, n0(n.rk4.m) - n0(r4O.m));
-  corta(n, 'rp', o.rp, dr * 100 + 5, 'pontos do ranqueado'); // no máximo ~98 RP por partida
-  corta(n, 'st4', o.st4, d4 * 2, 'estrelas do 4v4'); // no máximo 2 estrelas por vitória
+  corta(n, 'rp', o.rp, dr * 200 + 5, 'pontos do ranqueado'); // no máximo ~98 RP por partida (196 com pontos em dobro)
+  corta(n, 'st4', o.st4, d4 * 4, 'estrelas do 4v4'); // no máximo 2 estrelas por vitória (4 com estrelas em dobro, v170)
   corta(n, 'kills', o.kills, dm * 40, 'abates');
   corta(n, 'wins', o.wins, dm, 'vitórias');
   const presente = PRESENTE_MOEDAS.get(uid) || 0;
@@ -924,7 +924,7 @@ function confereNovo(st) {
   if (n0(st.rk.m) > m) st.rk.m = m;
   if (n0(st.rk4.m) > m) st.rk4.m = m;
   st.rp = Math.min(n0(st.rp), n0(st.rk.m) * 100);
-  st.st4 = Math.min(n0(st.st4), n0(st.rk4.m) * 2);
+  st.st4 = Math.min(n0(st.st4), n0(st.rk4.m) * 4);
   st.kills = Math.min(n0(st.kills), m * 40);
   st.wins = Math.min(n0(st.wins), m);
   st.coins = Math.min(n0(st.coins), 20000 + m * 2500);
@@ -1989,12 +1989,12 @@ const API = {
       const tot = L.reduce((t, q) => t + +q.valor, 0);
       return { vendas: L.map((q) => ({ id: q.id, nome: by[q.uid] || '?', uid: q.uid, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado, metodo: q.metodo })), total: Math.round(tot * 100) / 100, loja: MP_OK };
     }
-    if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'pontos2x', 'presente'] };
+    if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente'] };
     if (b.acao === 'evento_criar') {
       const tipo = String(b.tipo || '');
-      if (!['moedas2x', 'xp2x', 'pontos2x', 'presente'].includes(tipo)) throw new Erro(400, 'Tipo de evento inválido.');
+      if (!['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente'].includes(tipo)) throw new Erro(400, 'Tipo de evento inválido.');
       const h = Math.max(1, Math.min(720, +b.horas || 0)),
-        nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : tipo === 'pontos2x' ? 'Pontos de ranque em dobro' : 'Presente');
+        nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : tipo === 'pontos2x' ? 'Pontos de ranque em dobro' : tipo === 'estrelas2x' ? 'Estrelas do 4v4 em dobro' : 'Presente');
       const e = { id: novoId(), tipo, nome, ini: Date.now(), fim: Date.now() + h * 3600e3 };
       if (tipo === 'presente') {
         if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };

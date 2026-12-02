@@ -13501,6 +13501,9 @@
       height: min(30px, calc((100vh - 200px) / 6 - 4px)) !important;
     }
   }
+  .crtArt.st {
+    background: linear-gradient(150deg, #ffd54a, #7a4a00);
+  }
 </style>
 </head>
 <body>
@@ -13514,7 +13517,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v169 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v170 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16965,7 +16968,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 169;
+const WB_VER = 170;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18043,6 +18046,7 @@ function fimShow(title, sub, rankTxt, win) {
     if (rk.x2) L.push(['🃏 Pontos em dobro', base]);
     qb.innerHTML = L.map((l) => '<div><span>' + l[0] + '</span><b class="' + (l[1] < 0 ? 'neg' : '') + '">' + sg(l[1]) + '</b></div>').join('');
   }
+  if (rk && rk.stars && rk.x2) qb.innerHTML = '<div><span>Vitória</span><b>+' + rk.delta / 2 + '</b></div><div><span>🌟 Estrelas em dobro</span><b>+' + rk.delta / 2 + '</b></div>'; // v170
   animateRank(null);
   cRk.classList.remove('vem');
   if (rk) fimDepois(500, () => (cRk.classList.add('vem'), animateRank(rk)));
@@ -36802,11 +36806,11 @@ const NV_SKIN = { 10: 'g_nv10', 25: 'g_nv25', 50: 'g_nv50', 100: 'g_nv100' };
 // recompensa de cada patente (índice do TIERS)
 const PAT_PREMIO = [
   null,
-  { c: 300, cx: 1, g: 'g_pt_prata' },
+  { c: 300, cx: 1, cs: 1, g: 'g_pt_prata' },
   { c: 500, cr: 1, g: 'g_pt_ouro' },
-  { c: 800, rl: 1, cx: 1, g: 'g_pt_platina' },
+  { c: 800, rl: 1, cx: 1, cs: 1, g: 'g_pt_platina' },
   { c: 1200, cx: 2, cr: 1, g: 'g_pt_diamante' },
-  { c: 2000, cr: 2, rl: 1, g: 'g_pt_mestre' },
+  { c: 2000, cr: 2, rl: 1, cs: 2, g: 'g_pt_mestre' },
   { c: 3000, cx: 2, cr: 2, rl: 2, g: 'g_pt_lenda' },
 ];
 function nvPrecisa(n) {
@@ -36839,6 +36843,7 @@ function nvPremio(lv) {
   const R = { c: Math.min(500, 60 + lv * 10) };
   if (lv % 5 === 0) R.cx = 1;
   if (lv % 4 === 0) R.cr = 1;
+  if (lv % 6 === 0) R.cs = 1; // v170: estrelas do 4v4 em dobro
   if (lv % 10 === 0) R.rl = 1;
   if (NV_SKIN[lv]) R.g = NV_SKIN[lv];
   return R;
@@ -36846,6 +36851,7 @@ function nvPremio(lv) {
 // cartões: n = quantos tem, a = ativado pra próxima partida
 function crt() {
   if (!STATS.cartoes) STATS.cartoes = { xp: 2, rp: 2, axp: 0, arp: 0 };
+  if (STATS.cartoes.st == null) (STATS.cartoes.st = 1), (STATS.cartoes.ast = 0); // v170: cartão de estrelas do 4v4 (ganha 1 de presente)
   return STATS.cartoes;
 }
 function cartaoAtivo(k) {
@@ -36866,7 +36872,7 @@ function cartaoLiga(k) {
   C['a' + k] = 1;
   saveStats();
   sfx('coin', 0.6);
-  toast(k === 'xp' ? '🃏 XP em dobro ativado pra próxima partida!' : '🃏 Pontos em dobro ativados pra próxima ranqueada!');
+  toast(k === 'xp' ? '🃏 XP em dobro ativado pra próxima partida!' : k === 'st' ? '🃏 Estrelas em dobro ativadas pra próxima vitória no 4v4 ranqueado!' : '🃏 Pontos em dobro ativados pra próxima ranqueada!');
   crtBtn();
   crtPainel();
 }
@@ -36884,6 +36890,10 @@ function premioDa(R, porque) {
   if (R.cr) {
     crt().rp += R.cr;
     L.push({ ic: '<span class="crtArt rp"><b>PTS</b><i>×2</i></span>', n: 'Cartão Pontos 2x' + (R.cr > 1 ? ' ×' + R.cr : '') });
+  }
+  if (R.cs) {
+    crt().st += R.cs;
+    L.push({ ic: '<span class="crtArt st"><b>★</b><i>×2</i></span>', n: 'Cartão Estrelas 2x' + (R.cs > 1 ? ' ×' + R.cs : '') });
   }
   if (R.rl) {
     PROF.rlTk = (PROF.rlTk || 0) + R.rl;
@@ -36998,8 +37008,8 @@ function crtBtn() {
     (document.getElementById('lobby') || document.body).appendChild(B); // fica dentro do lobby (some junto)
   }
   const C = crt(),
-    on = [cartaoAtivo('xp') && 'XP 2x', cartaoAtivo('rp') && 'PTS 2x'].filter(Boolean);
-  B.innerHTML = '<span class="crtMini"></span><b>' + (on.length ? on.join(' · ') : 'Cartões') + '</b><small>' + (C.xp + C.rp) + '</small>';
+    on = [cartaoAtivo('xp') && 'XP 2x', cartaoAtivo('rp') && 'PTS 2x', cartaoAtivo('st') && '★ 2x'].filter(Boolean);
+  B.innerHTML = '<span class="crtMini"></span><b>' + (on.length ? on.join(' · ') : 'Cartões') + '</b><small>' + (C.xp + C.rp + (C.st || 0)) + '</small>';
   B.classList.toggle('ativo', !!on.length);
 }
 function crtPainel(abrir) {
@@ -37014,11 +37024,12 @@ function crtPainel(abrir) {
   if (abrir) P.classList.add('on');
   const C = crt();
   const linha = (k, nome, desc) =>
-    '<div class="crtL"><span class="crtArt ' + k + '"><b>' + (k === 'xp' ? 'XP' : 'PTS') + '</b><i>×2</i></span><div><b>' + nome + '</b><small>' + desc + '</small><small class="crtQ">Você tem: ' + C[k] + (cartaoAtivo(k) ? ' · <em>ATIVADO</em>' : '') + '</small></div><button data-k="' + k + '"' + (cartaoAtivo(k) || !C[k] ? ' disabled' : '') + '>' + (cartaoAtivo(k) ? '✓ Ativo' : 'Usar') + '</button></div>';
+    '<div class="crtL"><span class="crtArt ' + k + '"><b>' + (k === 'xp' ? 'XP' : k === 'st' ? '★' : 'PTS') + '</b><i>×2</i></span><div><b>' + nome + '</b><small>' + desc + '</small><small class="crtQ">Você tem: ' + C[k] + (cartaoAtivo(k) ? ' · <em>ATIVADO</em>' : '') + '</small></div><button data-k="' + k + '"' + (cartaoAtivo(k) || !C[k] ? ' disabled' : '') + '>' + (cartaoAtivo(k) ? '✓ Ativo' : 'Usar') + '</button></div>';
   P.innerHTML =
     '<div class="crtBox"><div class="crtTop"><b>🃏 CARTÕES</b><button class="crtX">✕</button></div>' +
     linha('xp', 'XP em dobro', 'A próxima partida dá o dobro de EXP (nível e passe).') +
     linha('rp', 'Pontos em dobro', 'A próxima ranqueada que der pontos dá o dobro de RP.') +
+    linha('st', 'Estrelas em dobro (4v4)', 'A próxima vitória no 4v4 ranqueado dá o dobro de estrelas.') +
     '<p class="crtNota">Ganhe cartões subindo de nível e de patente. Evento de dobro ativo vale junto com o cartão de XP; nos pontos, se tiver evento, o cartão fica guardado.</p></div>';
   P.querySelector('.crtX').onclick = () => P.classList.remove('on');
   P.querySelectorAll('button[data-k]').forEach((b) => (b.onclick = () => cartaoLiga(b.dataset.k)));
@@ -39894,6 +39905,8 @@ function applyTeamRanked(win) {
   STATS.rk4 = STATS.rk4 || { m: 0, w: 0, k: 0, peak: 0 };
   const before = starInfo(STATS.st4);
   let d = win ? 1 + (kills >= 6 ? 1 : 0) : before.ti === 0 ? 0 : -1; // no Bronze não perde estrela
+  let x2 = false;
+  if (d > 0 && (evAtivo('estrelas2x') || cartaoUsa('st'))) (d *= 2), (x2 = true); // v170: estrelas em dobro (evento ou cartão)
   STATS.st4 = Math.max(0, STATS.st4 + d);
   const rk = STATS.rk4;
   rk.m++;
@@ -39902,7 +39915,7 @@ function applyTeamRanked(win) {
   rk.peak = Math.max(rk.peak, STATS.st4);
   rkApplied = true;
   saveStats();
-  return { stars: true, delta: d, before, after: starInfo(STATS.st4), place: win ? 1 : 2, early: false };
+  return { stars: true, delta: d, x2, before, after: starInfo(STATS.st4), place: win ? 1 : 2, early: false };
 }
 function applyTeamRankedOld(win) {
   STATS.rp4 = STATS.rp4 || 0;
@@ -41685,9 +41698,9 @@ function fvEvLista() {
       L.push({
         k: 'e' + e.id,
         n: e.nome,
-        ic: { moedas2x: '🪙', xp2x: '⭐', pontos2x: '🏆', presente: '🎁' }[e.tipo] || '🎉',
+        ic: { moedas2x: '🪙', xp2x: '⭐', pontos2x: '🏆', estrelas2x: '🌟', presente: '🎁' }[e.tipo] || '🎉',
         cor: ['#ff9800', '#7c4dff'],
-        d: { moedas2x: 'Toda partida dá o DOBRO de moedas!', xp2x: 'Toda partida dá o DOBRO de EXP (nível e Passe)!', pontos2x: 'Ranqueada que der pontos dá o DOBRO de RP!', presente: 'Entre com a sua conta e ganhe um presente.' }[e.tipo] || 'Evento especial!',
+        d: { moedas2x: 'Toda partida dá o DOBRO de moedas!', xp2x: 'Toda partida dá o DOBRO de EXP (nível e Passe)!', pontos2x: 'Ranqueada que der pontos dá o DOBRO de RP!', estrelas2x: 'Vitória no 4v4 ranqueado dá o DOBRO de estrelas!', presente: 'Entre com a sua conta e ganhe um presente.' }[e.tipo] || 'Evento especial!',
         t: e.fim - Date.now() - EVT.delta,
         go: null,
       }),
@@ -46821,14 +46834,14 @@ function evBar() {
     document.body.appendChild(B);
     B.onclick = evInfo;
   }
-  const ic = { moedas2x: '🪙', xp2x: '⭐', pontos2x: '🏆', presente: '🎁' };
+  const ic = { moedas2x: '🪙', xp2x: '⭐', pontos2x: '🏆', estrelas2x: '🌟', presente: '🎁' };
   const e = A[Math.floor(Date.now() / 4000) % A.length];
   B.textContent = (ic[e.tipo] || '🎉') + ' ' + e.nome.toUpperCase() + ' · termina em ' + socTempo(e.fim - Date.now() - EVT.delta) + (A.length > 1 ? ' · +' + (A.length - 1) : '');
 }
 function evInfo() {
   const box = socAbre('evP');
   box.appendChild(ctEl('div', 'ctLogo', '🎉 EVENTOS'));
-  const desc = { moedas2x: 'Toda partida dá o dobro de moedas.', xp2x: 'Toda partida dá o dobro de EXP (nível e Passe).', pontos2x: 'Ranqueada que der pontos dá o dobro de RP.', presente: 'Quem entrar com conta durante o evento ganha um presente.' };
+  const desc = { moedas2x: 'Toda partida dá o dobro de moedas.', xp2x: 'Toda partida dá o dobro de EXP (nível e Passe).', pontos2x: 'Ranqueada que der pontos dá o dobro de RP.', estrelas2x: 'Vitória no 4v4 ranqueado dá o dobro de estrelas.', presente: 'Quem entrar com conta durante o evento ganha um presente.' };
   EVT.list.forEach((e) => {
     const r = box.appendChild(ctEl('div', 'giftR'));
     r.appendChild(ctEl('b')).textContent = e.nome + (e.premio ? ' — ' + e.premio : '');
@@ -46880,6 +46893,7 @@ async function admEventos() {
     ['moedas2x', '🪙 Moedas em dobro'],
     ['xp2x', '⭐ XP em dobro'],
     ['pontos2x', '🏆 Pontos de ranque em dobro'],
+    ['estrelas2x', '🌟 Estrelas do 4v4 em dobro'],
     ['presente', '🎁 Presente para quem entrar'],
   ].forEach(([v, t]) => {
     const o = tipo.appendChild(ctEl('option'));
