@@ -12067,6 +12067,308 @@
     opacity: 0.75;
     margin-top: 4px;
   }
+  /* v161: mochila estilo FF (EQUIPAMENTO) */
+  #invPanel.ffInv {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    transform: none;
+    width: min(66vw, 780px);
+    max-height: none;
+    border-radius: 0;
+    border: 0;
+    border-right: 1px solid #ffffff22;
+    background: linear-gradient(90deg, rgba(10, 14, 22, 0.95), rgba(14, 19, 30, 0.86));
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 34px 8px calc(10px + env(safe-area-inset-left, 0px));
+    font-family: var(--ffF, system-ui), sans-serif;
+    animation: fiIn 0.18s ease-out;
+  }
+  @keyframes fiIn {
+    from {
+      transform: translateX(-30px);
+      opacity: 0;
+    }
+  }
+  .ffInv .ivTop {
+    border: 0;
+    padding: 2px 0 6px;
+  }
+  .ffInv #invTit b {
+    font-size: clamp(15px, 4.4vh, 21px);
+    letter-spacing: 1px;
+    font-style: italic;
+  }
+  .ffInv #invTit small {
+    margin-left: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #b8c2d2;
+  }
+  .ffInv #invClose {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 72px;
+    border-radius: 0 10px 10px 0;
+    background: #ffffff1a;
+    font-size: 0;
+  }
+  .ffInv #invClose::after {
+    content: '◀';
+    font-size: 15px;
+  }
+  .ffInv .ivBody {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    flex: 1;
+  }
+  .fiGrid {
+    display: grid;
+    grid-template-columns: 0.75fr 2.2fr 1.25fr;
+    gap: 7px;
+    flex: 1;
+    min-height: 0;
+  }
+  .fiGear,
+  .fiArms,
+  .fiItems {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 0;
+  }
+  .fiItems {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: start;
+  }
+  .fiSlot {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: linear-gradient(180deg, #1c2333e6, #121826e6);
+    border: 1px solid #ffffff1c;
+    color: #dfe6f1;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.12s;
+  }
+  .fiSlot.sel {
+    border: 2px solid #ffc61a;
+    box-shadow: inset 0 0 18px #ffc61a33;
+  }
+  .fiSlot.vazio {
+    color: #ffffff38;
+    cursor: default;
+    background: repeating-linear-gradient(135deg, #10151fcc 0 8px, #141a26cc 8px 16px);
+  }
+  .fiSlot.vazio em {
+    font-style: normal;
+    font-size: 22px;
+    font-weight: 300;
+  }
+  .fiSlot.vazio small {
+    font-size: 10px;
+  }
+  .fiSlot.r1 {
+    background: linear-gradient(180deg, #3a4150e6, #1a1f2be6);
+  }
+  .fiSlot.r2 {
+    background: linear-gradient(180deg, #1f4f8ce6, #132541e6);
+  }
+  .fiSlot.r3 {
+    background: linear-gradient(180deg, #5a2f8ee6, #261540e6);
+  }
+  .fiIco {
+    width: 52%;
+    max-width: 54px;
+    height: auto;
+    max-height: 62%;
+  }
+  .fiG .fiIco {
+    width: 58%;
+  }
+  .fiLv {
+    position: absolute;
+    left: 4px;
+    top: 3px;
+    font-size: 10px;
+    font-weight: 900;
+    font-style: normal;
+  }
+  .fiDur {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 5px;
+    height: 4px;
+    background: #0008;
+  }
+  .fiDur span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #ffd34d, #fff);
+  }
+  .fiW {
+    flex: 1.35;
+  }
+  .fiW .fiGun {
+    width: 74%;
+    height: 56%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .fiW .fiGun svg {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    filter: drop-shadow(0 2px 3px #0009);
+  }
+  .fiW b,
+  .fiM b,
+  .fiI b {
+    font-size: clamp(10px, 2.9vh, 13px);
+    font-weight: 800;
+  }
+  .fiAm {
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    font-size: clamp(11px, 3.2vh, 15px);
+    font-weight: 900;
+  }
+  .fiTag {
+    position: absolute;
+    left: 6px;
+    top: 5px;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 800;
+    color: #ffffffa0;
+    text-transform: uppercase;
+  }
+  .fiNaMao {
+    position: absolute;
+    left: 6px;
+    bottom: 4px;
+    padding: 1px 5px;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 900;
+    color: #1d1200;
+    background: #ffc61a;
+  }
+  .fiM {
+    flex: 0.75;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .fiM .fiIco {
+    width: auto;
+    height: 70%;
+    max-height: 40px;
+  }
+  .fiM.mao {
+    border-color: #ffc61a88;
+  }
+  .fiI {
+    justify-content: center;
+  }
+  .fiI .fiIco {
+    width: 42%;
+  }
+  .fiI small {
+    font-size: 9px;
+    color: #9aa6b8;
+  }
+  .fiI.zero {
+    opacity: 0.5;
+  }
+  .fiQ {
+    position: absolute;
+    left: 6px;
+    top: 4px;
+    font-style: normal;
+    font-weight: 900;
+    font-size: clamp(13px, 3.8vh, 18px);
+  }
+  .fiDesc {
+    flex: 0 0 auto;
+    padding: 2px 4px 0;
+  }
+  .fiDesc h4 {
+    margin: 0;
+    padding-left: 8px;
+    border-left: 4px solid #ffc61a;
+    font-size: clamp(12px, 3.6vh, 16px);
+    font-weight: 900;
+    font-style: italic;
+    color: #fff;
+  }
+  .fiDesc p {
+    margin: 3px 0 0;
+    font-size: clamp(10px, 2.9vh, 12.5px);
+    color: #c9d2df;
+  }
+  .fiStats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 14px;
+    margin-top: 4px;
+  }
+  .fiSt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #aab4c4;
+  }
+  .fiSt span {
+    width: 54px;
+  }
+  .fiSt i {
+    flex: 1;
+    height: 5px;
+    background: #ffffff1a;
+  }
+  .fiSt b {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #ffb300, #ffe27a);
+  }
+  .fiAct {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .fiAct button {
+    padding: 7px 16px;
+    border: 0;
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    color: #1d1200;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 12px;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+    cursor: pointer;
+  }
+  .fiAct button.ruim {
+    background: #ffffff22;
+    color: #fff;
+  }
 </style>
 </head>
 <body>
@@ -12080,7 +12382,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v160 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v161 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15526,7 +15828,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 160;
+const WB_VER = 161;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17781,6 +18083,146 @@ function pl4Some() {
   const P = document.getElementById('pl4');
   if (P) P.className = '';
   PL4.fim = null;
+}
+
+// ---------- v161: MOCHILA estilo FF (tela EQUIPAMENTO) ----------
+// Metade esquerda da tela (o jogo continua aparecendo do lado). Colete, capacete e mochila na coluna
+// da esquerda, as 2 armas principais grandonas no meio, Mãos embaixo, kits e granadas à direita.
+// Toca num espaço para ver o que é e os botões (Usar, Trocar, Largar).
+let INV_SEL = null;
+const INV_ICO = {
+  vest: '<path d="M22 8h6l4 6 4-6h6l8 8v12l-6 4v24H20V32l-6-4V16z" /><path d="M32 14v42M24 36h16" />',
+  helm: '<path d="M10 40c0-14 10-26 22-26s22 12 22 26v6H10z" /><path d="M10 40h44M18 46v6h28v-6M32 14v10" />',
+  bag: '<path d="M18 22c0-8 6-14 14-14s14 6 14 14v32H18z" /><path d="M24 8v6M40 8v6M18 32h28M26 40h12v8H26z" />',
+  med: '<rect x="8" y="18" width="48" height="34" rx="5" /><path d="M24 18v-6h16v6M32 26v18M23 35h18" />',
+  nade: '<path d="M22 26h20v6c6 4 8 9 8 14 0 9-8 14-18 14S14 55 14 46c0-5 2-10 8-14z" /><path d="M26 26v-6h12v6M38 20l8-6 4 4M24 44h16M32 36v16" />',
+  maos: '<path d="M16 30v-8a4 4 0 0 1 8 0v-4a4 4 0 0 1 8 0v-2a4 4 0 0 1 8 0v4a4 4 0 0 1 8 0v18c0 10-6 16-16 16h-4c-8 0-12-6-12-12v-6z" /><path d="M24 22v10M32 18v12M40 20v10" />',
+};
+function invIco(k) {
+  return '<svg class="fiIco" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + INV_ICO[k] + '</svg>';
+}
+const INV_RAR = ['', 'r1', 'r2', 'r3'];
+function renderInv() {
+  if (!invOpen) return;
+  const P = document.getElementById('invPanel'),
+    B = document.getElementById('invBody');
+  P.classList.add('ffInv');
+  B.innerHTML = '';
+  const lv = gear.bag || 0;
+  document.getElementById('invTit').innerHTML = '<b>EQUIPAMENTO</b><small>' + (lv ? '🎒 Mochila Nv' + lv : '🎒 Sem mochila') + ' · ✚ ' + meds + '/' + medCap() + ' · 💣 ' + nades + '/' + nadeCap() + '</small>';
+  if (!INV_SEL || (INV_SEL[0] === 'w' && !loadout[INV_SEL]) || (['vest', 'helm', 'bag'].includes(INV_SEL) && !gear[INV_SEL])) INV_SEL = !holstered && loadout['w' + slot] ? 'w' + slot : loadout.w1 ? 'w1' : loadout.w2 ? 'w2' : 'maos';
+  const el = (cls, html, k) => {
+    const d = document.createElement('div');
+    d.className = cls + (k && INV_SEL === k ? ' sel' : '');
+    if (html) d.innerHTML = html;
+    if (k)
+      d.onclick = (e) => {
+        e.stopPropagation();
+        INV_SEL = k;
+        sfx('swap', 0.25);
+        renderInv();
+      };
+    return d;
+  };
+  const G = B.appendChild(el('fiGrid'));
+  // coluna 1: colete, capacete, mochila
+  const C1 = G.appendChild(el('fiGear'));
+  ['vest', 'helm', 'bag'].forEach((k) => {
+    const n = gear[k] || 0,
+      dur = k === 'bag' ? null : Math.round(gear[k + 'D'] || 0);
+    const c = C1.appendChild(el('fiSlot fiG ' + (n ? INV_RAR[n] : 'vazio'), invIco(k) + (n ? '<i class="fiLv">Nv' + n + '</i>' + (dur != null ? '<span class="fiDur"><span style="width:' + dur + '%"></span></span>' : '') : '<em>+</em>'), n ? k : null));
+    if (!n) c.title = k === 'vest' ? 'Colete' : k === 'helm' ? 'Capacete' : 'Mochila';
+  });
+  // coluna 2: armas principais + mãos
+  const C2 = G.appendChild(el('fiArms'));
+  [1, 2].forEach((n) => {
+    const id = loadout['w' + n];
+    if (!id) return C2.appendChild(el('fiSlot fiW vazio', '<em>+</em><small>Arma principal ' + n + '</small>'));
+    const W = WEAPONS[id],
+      cur = !holstered && slot === n;
+    C2.appendChild(
+      el(
+        'fiSlot fiW' + (cur ? ' mao' : ''),
+        '<span class="fiGun" style="color:' + itemCol(id) + '">' + gunSVG(id) + '</span><b>' + W.name + '</b><span class="fiAm">' + ammo[id] + '/' + W.mag + '</span><i class="fiTag">' + W.tag + '</i>' + (cur ? '<i class="fiNaMao">NA MÃO</i>' : ''),
+        'w' + n,
+      ),
+    );
+  });
+  C2.appendChild(el('fiSlot fiM' + (holstered ? ' mao' : ''), invIco('maos') + '<b>Mãos</b>', 'maos'));
+  // coluna 3: itens
+  const C3 = G.appendChild(el('fiItems'));
+  [
+    ['med', 'Kit Médico', meds, medCap()],
+    ['nade', 'Granada', nades, nadeCap()],
+  ].forEach(([k, nm, q, cap]) => C3.appendChild(el('fiSlot fiI' + (q ? '' : ' zero'), '<i class="fiQ">' + q + '</i>' + invIco(k) + '<b>' + nm + '</b><small>máx ' + cap + '</small>', k)));
+  // descrição + botões do que está selecionado
+  const D = B.appendChild(el('fiDesc')),
+    bt = [];
+  let tit = '',
+    txt = '',
+    extra = '';
+  const k = INV_SEL;
+  if (k[0] === 'w') {
+    const n = +k[1],
+      id = loadout[k],
+      W = WEAPONS[id],
+      cur = !holstered && slot === n;
+    tit = 'ARMA PRINCIPAL · ' + W.name;
+    txt = 'É possível equipar duas armas principais ao mesmo tempo. ' + W.tag + ' · pente de ' + W.mag + ' balas.';
+    const bar = (nm, v) => '<div class="fiSt"><span>' + nm + '</span><i><b style="width:' + Math.round(Math.max(0.06, Math.min(1, v)) * 100) + '%"></b></i></div>';
+    extra = bar('Dano', (W.body ? W.body[1] : 20) * (W.pellets || 1) / 120) + bar('Cadência', W.rate ? 0.08 / W.rate : 0.3) + bar('Alcance', (W.range || 60) / 160) + bar('Pente', W.mag / 60);
+    if (!cur) bt.push(['Usar', () => (equipSlot(n), renderInv())]);
+    if (loadout.w1 && loadout.w2) bt.push(['⇅ Trocar de lugar', invSwapSlots]);
+    bt.push([
+      'Largar',
+      () =>
+        invDrop(id, () => {
+          loadout[k] = null;
+          if (slot === n) {
+            const o = loadout['w' + (n === 1 ? 2 : 1)];
+            if (o) equipSlot(n === 1 ? 2 : 1);
+            else setHolster(true);
+          }
+          placeGuns();
+        }),
+      'x',
+    ]);
+  } else if (k === 'vest' || k === 'helm') {
+    const n = gear[k],
+      id = k + n;
+    tit = (k === 'vest' ? 'COLETE' : 'CAPACETE') + ' · Nível ' + n;
+    txt = 'Segura ' + Math.round(ARMOR_CUT[n] * 100) + '% do dano ' + (k === 'vest' ? 'no corpo' : 'na cabeça') + '. Resistência: ' + Math.round(gear[k + 'D']) + '%.';
+    bt.push(['Largar', () => invDrop(id, () => ((gear[k] = 0), (gear[k + 'D'] = 0))), 'x']);
+  } else if (k === 'bag') {
+    tit = 'MOCHILA · Nível ' + gear.bag;
+    txt = 'Deixa você carregar mais: até ' + medCap() + ' kits médicos e ' + nadeCap() + ' granadas.';
+  } else if (k === 'med') {
+    tit = 'KIT MÉDICO';
+    txt = 'Cura ' + HEAL_HP + ' de vida em ' + HEAL_TIME + ' segundos. Você tem ' + meds + ' de ' + medCap() + '.';
+    if (meds > 0) bt.push(['Usar', () => (toggleInv(), startHeal())], ['Largar', () => invDrop('med', () => meds--), 'x']);
+  } else if (k === 'nade') {
+    tit = 'GRANADA';
+    txt = 'Explode ' + NADE_FUSE + ' s depois de jogar. Dano forte num raio de ' + NADE_R + ' m. Você tem ' + nades + ' de ' + nadeCap() + '.';
+    if (nades > 0) bt.push(['Largar', () => invDrop('nade', () => nades--), 'x']);
+  } else {
+    tit = 'MÃOS';
+    txt = 'Guarda a arma: você corre mais rápido e pode dar soco.';
+    if (!holstered) bt.push(['Guardar arma', () => (setHolster(true), renderInv())]);
+  }
+  D.innerHTML = '<h4>' + tit + '</h4><p>' + txt + '</p>' + (extra ? '<div class="fiStats">' + extra + '</div>' : '');
+  if (bt.length) {
+    const A = D.appendChild(el('fiAct'));
+    bt.forEach(([t, fn, c]) => {
+      const b = document.createElement('button');
+      b.className = c ? 'ruim' : '';
+      b.textContent = t;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        fn();
+      };
+      A.appendChild(b);
+    });
+  }
 }
 
 function init() {
@@ -28781,7 +29223,12 @@ function shoot() {
         ? h[0].point
         : cp.clone().add(cd.clone().multiplyScalar(Math.min(th0, W.range)));
   const origin = player.userData.muzzle.getWorldPosition(new THREE.Vector3());
-  const dir0 = aim.clone().sub(origin).normalize(),
+  // v161: a bala anda na linha da mira, a partir da altura do boneco (o que está na mira é o que você acerta;
+  // a arma fica mais baixa que a mira e batia na barreira na sua frente). O risco do tiro continua saindo da arma.
+  const t0 = Math.max(0, new THREE.Vector3().copy(player.position).sub(cp).dot(cd)),
+    rayO = cp.clone().add(cd.clone().multiplyScalar(t0));
+  if (aim.clone().sub(cp).dot(cd) < t0 + 0.3) aim.copy(rayO).add(cd); // mira colada: segue reto
+  const dir0 = aim.clone().sub(rayO).normalize(),
     hitMap = new Map();
   const mvg =
     Math.hypot(joyVec.x, joyVec.y) > 0.15 || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
@@ -28795,8 +29242,8 @@ function shoot() {
   // paredes no caminho: na doze testa uma vez só (antes eram 8-9 vezes por tiro e travava)
   let wallD = Infinity;
   if (W.pellets > 1) {
-    _shotRC.set(origin, dir0);
-    const wh = _shotRC.intersectObjects(nearSolids(origin, dir0, W.range), true);
+    _shotRC.set(rayO, dir0);
+    const wh = _shotRC.intersectObjects(nearSolids(rayO, dir0, W.range), true);
     if (wh.length) wallD = wh[0].distance;
   }
   for (let i = 0; i < W.pellets; i++) {
@@ -28805,14 +29252,14 @@ function shoot() {
     dir.y += rnd(-sp, sp);
     dir.z += rnd(-sp, sp);
     dir.normalize();
-    _shotRC.set(origin, dir);
-    let hh = _shotRC.intersectObjects(W.pellets > 1 ? botG.concat(carG) : botG.concat(carG, nearSolids(origin, dir, W.range)), true);
+    _shotRC.set(rayO, dir);
+    let hh = _shotRC.intersectObjects(W.pellets > 1 ? botG.concat(carG) : botG.concat(carG, nearSolids(rayO, dir, W.range)), true);
     if (W.pellets > 1 && wallD < W.range && (!hh.length || wallD < hh[0].distance))
-      hh = [{ point: origin.clone().add(dir.clone().multiplyScalar(wallD)), distance: wallD, object: groundMesh }];
-    const tdd = terrainHit(origin, dir, W.range);
+      hh = [{ point: rayO.clone().add(dir.clone().multiplyScalar(wallD)), distance: wallD, object: groundMesh }];
+    const tdd = terrainHit(rayO, dir, W.range);
     if (tdd < W.range && (!hh.length || tdd < hh[0].distance))
-      hh = [{ point: origin.clone().add(dir.clone().multiplyScalar(tdd)), distance: tdd, object: groundMesh }];
-    const end = hh.length ? hh[0].point : origin.clone().add(dir.clone().multiplyScalar(W.range));
+      hh = [{ point: rayO.clone().add(dir.clone().multiplyScalar(tdd)), distance: tdd, object: groundMesh }];
+    const end = hh.length ? hh[0].point : rayO.clone().add(dir.clone().multiplyScalar(W.range));
     if (hh.length) {
       const r = findBotRoot(hh[0].object);
       if (r) {
@@ -29740,7 +30187,7 @@ function invSwapSlots() {
   sfx('swap', 0.5);
   renderInv();
 }
-function renderInv() {
+function renderInvAntigo() {
   if (!invOpen) return;
   const B = document.getElementById('invBody');
   B.innerHTML = '';
