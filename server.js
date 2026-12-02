@@ -996,6 +996,7 @@ const ITENS_D = {
   'e:ginga': [40, 'Ginga de Capoeira'],
   'e:samba': [40, 'Samba no Pé'],
   'e:frevo': [70, 'Frevo'],
+  'e:bandeirao': [199, 'Bandeirão'], // v160: emote lendário
 };
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
 // uma mexida de diamantes por vez por conta (duas compras juntas não somem com nada)

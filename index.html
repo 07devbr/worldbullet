@@ -11788,6 +11788,285 @@
   body.naMira #adsScope svg {
     color: #ff2b2b;
   }
+  /* v160: placar VS do 4v4 (estilo Contra Squad) */
+  #tmHud {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  #pl4 {
+    font-family: var(--ffF, system-ui), sans-serif;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    background: radial-gradient(ellipse at 50% 30%, #1b2a4acc, #05080fee 70%);
+    align-items: center;
+    justify-content: center;
+    font-style: italic;
+  }
+  #pl4.open {
+    display: flex;
+    animation: pl4In 0.25s ease-out;
+  }
+  #pl4.fim {
+    background: radial-gradient(ellipse at 50% 25%, #2a3550dd, #04060cf2 72%);
+  }
+  @keyframes pl4In {
+    from {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+  }
+  .pl4Box {
+    width: min(96vw, 900px);
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pl4Rd {
+    text-align: center;
+    color: #cfd8e8;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .pl4Top {
+    display: flex;
+    justify-content: center;
+    margin-bottom: -2px;
+  }
+  .pl4Sel {
+    position: relative;
+    padding: 10px 34px 8px;
+    text-align: center;
+    clip-path: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%);
+    background: linear-gradient(180deg, #ffcf3a, #f08a00);
+    animation: pl4Sel 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  .pl4Top.d .pl4Sel {
+    background: linear-gradient(180deg, #8d97a8, #4a5262);
+  }
+  .pl4Sel b {
+    display: block;
+    font-weight: 900;
+    font-size: clamp(22px, 5vh, 34px);
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    color: #2b1600;
+    text-shadow: 0 1px 0 #fff6;
+    letter-spacing: 1px;
+  }
+  .pl4Top.d .pl4Sel b {
+    color: #fff;
+    text-shadow: 0 2px 0 #0006;
+  }
+  .pl4Sel small {
+    display: block;
+    font-weight: 700;
+    font-size: 10px;
+    line-height: 1.3;
+    font-family: var(--ffF, system-ui), sans-serif;
+    color: #3d2200;
+    text-transform: uppercase;
+  }
+  .pl4Top.d .pl4Sel small {
+    color: #e3e7ee;
+  }
+  @keyframes pl4Sel {
+    from {
+      transform: scale(0.3) rotate(-6deg);
+      opacity: 0;
+    }
+  }
+  .pl4Vs {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: clamp(32px, 8vh, 46px);
+  }
+  .pl4Vs > div {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 18px;
+    color: #fff;
+    text-shadow: 0 2px 2px #0007;
+  }
+  .pl4Vs .az {
+    justify-content: flex-end;
+    background: linear-gradient(90deg, #0b3d9100, #1366d6 45%, #2e8bff);
+    clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%);
+  }
+  .pl4Vs .vm {
+    background: linear-gradient(90deg, #ff6a1a, #e0480f 55%, #b8320800);
+    clip-path: polygon(4% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .pl4Vs b {
+    font-weight: 900;
+    font-size: clamp(13px, 3.4vh, 19px);
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    letter-spacing: 1px;
+  }
+  .pl4Vs span {
+    font-weight: 900;
+    font-size: clamp(20px, 5.4vh, 30px);
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+  }
+  .pl4Vs i {
+    font-weight: 900;
+    font-size: clamp(26px, 7vh, 40px);
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    color: #fff;
+    padding: 0 8px;
+    text-shadow: 0 3px 0 #0009, 0 0 12px #fff5;
+  }
+  .pl4Cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    overflow: auto;
+  }
+  .pl4H,
+  .pl4L {
+    display: grid;
+    grid-template-columns: 34px 38px 1fr 64px 46px 24px;
+    align-items: center;
+    gap: 4px;
+  }
+  .pl4H {
+    padding: 4px 4px;
+    background: #0009;
+    color: #b9c3d3;
+    font-weight: 800;
+    font-size: 10px;
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    letter-spacing: 0.5px;
+  }
+  .pl4H span:nth-child(4),
+  .pl4H span:nth-child(5) {
+    text-align: center;
+  }
+  .pl4L {
+    margin-top: 3px;
+    padding: 3px 4px;
+    min-height: clamp(30px, 8.2vh, 44px);
+    background: #10151fd9;
+    border: 1px solid #ffffff10;
+    color: #fff;
+    font-weight: 800;
+    font-size: clamp(11px, 2.9vh, 15px);
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+  }
+  .pl4L.vazio {
+    background: #0a0d1499;
+  }
+  .t0 .pl4L.eu {
+    background: linear-gradient(90deg, #1360c8e6, #0d3f86e6);
+    border-color: #6fb2ff;
+  }
+  .pl4Av {
+    position: relative;
+    width: clamp(28px, 7.4vh, 38px);
+    height: clamp(28px, 7.4vh, 38px);
+    border: 1px solid #ffffff55;
+    overflow: hidden;
+    background: #222;
+  }
+  .pl4Av .avA {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 0;
+  }
+  .pl4Av i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 1px 3px;
+    font-weight: 900;
+    font-size: 9px;
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    color: #fff;
+    background: #d946ef;
+  }
+  .t1 .pl4Av i {
+    background: #f97316;
+  }
+  .pl4Nm {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    background-size: cover;
+    background-position: center;
+    min-width: 0;
+  }
+  .pl4Nm b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px #000, 0 0 4px #000;
+    font-style: normal;
+  }
+  .pl4K,
+  .pl4D {
+    text-align: center;
+    font-style: normal;
+  }
+  .pl4Ic {
+    font-size: 13px;
+    font-style: normal;
+  }
+  .pl4Mvp b {
+    display: inline-block;
+    padding: 2px 3px;
+    font-weight: 900;
+    font-size: 9px;
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    color: #2b1600;
+    background: linear-gradient(180deg, #ffe066, #f59e0b);
+    transform: skewX(-8deg);
+  }
+  .pl4Bt {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+  .pl4Go {
+    padding: 10px 34px;
+    border: none;
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    color: #1d1200;
+    font-weight: 900;
+    font-size: italic clamp(14px, 3.6vh, 19px);
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+    cursor: pointer;
+  }
+  .pl4Fecha {
+    text-align: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1;
+    font-family: var(--ffF, system-ui), sans-serif;
+    opacity: 0.75;
+    margin-top: 4px;
+  }
 </style>
 </head>
 <body>
@@ -11801,7 +12080,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v159 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v160 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15247,7 +15526,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 159;
+const WB_VER = 160;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17347,6 +17626,162 @@ function miraGruda(dt) {
 }
 // v159: altura da câmera (= altura da mira no boneco). FF: a mira fica na altura do ombro.
 let CAM_FF_H = 1.42;
+
+// ---------- v160: PLACAR DO 4v4 (igual o Contra Squad do FF) ----------
+// Guarda K / D / A / DMG de todo mundo da partida. Abre tocando no placar lá em cima
+// (toque para fechar) e aparece no fim da partida antes da tela de recompensas.
+const PL4 = { fim: null };
+function pl4Novo() {
+  return { k: 0, d: 0, a: 0, dmg: 0 };
+}
+// estatística de quem: nada/null = eu, bot = o lugar dele no time (R)
+function pl4St(o) {
+  if (!TM) return null;
+  if (!o || o === player) return TM.eu || (TM.eu = pl4Novo());
+  if (o === ZONE_BY) return null;
+  if (o.tmR) return o.tmR.st || (o.tmR.st = pl4Novo());
+  if (o.puppet && o.name) {
+    // jogador de verdade da sala
+    const H = TM.hum || (TM.hum = {});
+    const h = H[o.name] || (H[o.name] = { name: o.name, team: o.team, hum: true, st: pl4Novo() });
+    return h.st;
+  }
+  return null;
+}
+// alguém (by) tirou dmg de vida do alvo (alvo vazio = eu)
+function pl4Dano(alvo, dmg, by) {
+  if (!TM || !(dmg > 0) || by === ZONE_BY) return;
+  const s = pl4St(by);
+  if (s) s.dmg += dmg;
+  const H = alvo ? alvo._pl4 || (alvo._pl4 = new Map()) : TM._pl4eu || (TM._pl4eu = new Map());
+  H.set(by || 'eu', tNow());
+}
+// alvo morreu (vazio = eu); by = quem matou (vazio = eu)
+function pl4Abate(alvo, by) {
+  if (!TM) return;
+  const sv = pl4St(alvo);
+  if (sv) sv.d++;
+  const zona = by === ZONE_BY,
+    chave = zona ? null : by || 'eu';
+  if (!zona && (by || null) !== (alvo || null)) {
+    const sk = pl4St(by);
+    if (sk) sk.k++;
+  }
+  // assistência: quem acertou nos últimos 12 s e não deu o abate
+  const H = alvo ? alvo._pl4 : TM._pl4eu,
+    t = tNow();
+  if (H) {
+    H.forEach((tt, q) => {
+      if (q === chave || t - tt > 12) return;
+      const s = pl4St(q === 'eu' ? null : q);
+      if (s && s !== sv) s.a++;
+    });
+    H.clear();
+  }
+}
+function pl4Hash(s) {
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+// quem está em cada time
+function pl4Times() {
+  const T = [[], []];
+  T[0].push({ name: PROF.name, eu: true, st: TM.eu || pl4Novo(), av: avMeu(), bn: bnMeu(), ch: myCh() });
+  (TM.roster || []).forEach((R) => T[R.team === 0 ? 0 : 1].push({ name: R.name, st: R.st || pl4Novo(), look: R.look }));
+  bots.forEach((b) => b.puppet && !b.tmR && b.name && pl4St(b)); // garante os jogadores da sala
+  Object.values(TM.hum || {}).forEach((h) => T[h.team === 0 ? 0 : 1].push({ name: h.name, st: h.st }));
+  T.forEach((L) => L.sort((a, b) => b.st.k - a.st.k || b.st.dmg - a.st.dmg));
+  return T;
+}
+function pl4Linha(x, i, mvp) {
+  const r = document.createElement('div');
+  r.className = 'pl4L' + (x.eu ? ' eu' : '');
+  const h = pl4Hash(x.name),
+    av = x.av || (AVATARS.length ? AVATARS[h % AVATARS.length].id : 'avc'),
+    bn = x.bn || (BANNERS.length ? BANNERS[(h >>> 3) % BANNERS.length].id : 'bn_padrao'),
+    s = x.st;
+  r.innerHTML =
+    '<span class="pl4Mvp">' + (mvp ? '<b>MVP</b>' : '') + '</span><span class="pl4Av">' + avHTML(av, x.ch) + '<i>' + (i + 1) + '</i></span>' +
+    '<span class="pl4Nm" style="background-image:' + bnUrl(bn) + '"><b></b></span>' +
+    '<span class="pl4K">' + s.k + ' / ' + s.d + ' / ' + s.a + '</span><span class="pl4D">' + Math.round(s.dmg) + '</span>' +
+    '<span class="pl4Ic">' + (s.k >= 3 ? '🔥' : '') + (s.a >= 3 ? '🤝' : '') + '</span>';
+  r.querySelector('.pl4Nm b').textContent = x.name;
+  return r;
+}
+// fim: null = no meio da partida (toque fecha); senão [título, sub, rank, venceu] da tela de fim
+function pl4Abre(fim) {
+  if (!TM) return;
+  let P = document.getElementById('pl4');
+  if (!P) {
+    P = document.createElement('div');
+    P.id = 'pl4';
+    document.body.appendChild(P);
+  }
+  PL4.fim = fim || null;
+  if (document.pointerLockElement) document.exitPointerLock(); // computador: solta o mouse pra clicar
+  const T = pl4Times(),
+    sc = TM.score,
+    win = fim ? !!fim[3] : null;
+  // MVP: quem tem mais abates (desempate no dano) entre todos
+  let mvp = null;
+  T.forEach((L) => L.forEach((x) => (!mvp || x.st.k > mvp.st.k || (x.st.k === mvp.st.k && x.st.dmg > mvp.st.dmg)) && (mvp = x)));
+  if (mvp && !mvp.st.k && !mvp.st.dmg) mvp = null;
+  P.className = 'open' + (fim ? ' fim' : '');
+  P.innerHTML =
+    '<div class="pl4Box">' +
+    (fim
+      ? '<div class="pl4Top ' + (win ? 'v' : 'd') + '"><div class="pl4Sel"><b>' + (win ? 'VITÓRIA!' : 'DERROTA') + '</b><small>' + (NET.cs ? NET.cs.n + 'v' + NET.cs.n : '4v4') + ' · ' + TM.area.n + '</small></div></div>'
+      : '<div class="pl4Rd">Rodada ' + TM.round + ' · Objetivo: ' + TM_WIN + '</div>') +
+    '<div class="pl4Vs"><div class="az"><b>TIME AZUL</b><span>' + sc[0] + '</span></div><i>VS</i><div class="vm"><span>' + sc[1] + '</span><b>TIME VERMELHO</b></div></div>' +
+    '<div class="pl4Cols">' +
+    [0, 1].map((k) => '<div class="pl4T t' + k + '"><div class="pl4H"><span></span><span></span><span>APELIDO</span><span>K / D / A</span><span>DMG</span><span></span></div><div class="pl4R"></div></div>').join('') +
+    '</div>' +
+    (fim ? '<div class="pl4Bt"><button class="pl4Go">CONTINUAR ▶</button></div>' : '<div class="pl4Fecha">Toque para fechar</div>') +
+    '</div>';
+  P.querySelectorAll('.pl4R').forEach((el, k) => T[k].forEach((x, i) => el.appendChild(pl4Linha(x, i, x === mvp))));
+  const tn = NET.cs ? NET.cs.n : 4;
+  P.querySelectorAll('.pl4R').forEach((el, k) => {
+    for (let i = T[k].length; i < tn; i++) el.appendChild(document.createElement('div')).className = 'pl4L vazio';
+  });
+  if (fim) {
+    P.querySelector('.pl4Go').onclick = (e) => {
+      e.stopPropagation();
+      pl4Fecha();
+    };
+  }
+  P.onpointerdown = (e) => {
+    e.stopPropagation();
+    if (!PL4.fim) pl4Fecha();
+  };
+}
+function pl4Fecha() {
+  const P = document.getElementById('pl4');
+  if (P) P.className = '';
+  const f = PL4.fim;
+  PL4.fim = null;
+  if (f) showEnd(...f); // fim da partida: depois do placar vem a tela de recompensas
+  else if (TM && !matchOver) relockMouse();
+}
+// computador: Tab abre/fecha o placar
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !TM || !inMatch || matchOver) return;
+  e.preventDefault();
+  const P = document.getElementById('pl4');
+  if (P && P.classList.contains('open')) pl4Fecha();
+  else pl4Abre();
+});
+// fim do 4v4: primeiro o placar VS, depois a tela de sempre
+function pl4Fim(args) {
+  if (!TM || (NET.obs && NET.obs.on)) return showEnd(...args);
+  sfx('announce', 0.5);
+  pl4Abre(args);
+}
+function pl4Some() {
+  const P = document.getElementById('pl4');
+  if (P) P.className = '';
+  PL4.fim = null;
+}
 
 function init() {
   scene = new THREE.Scene();
@@ -27227,9 +27662,16 @@ function emoPropTick(u, E, t) {
     P.traverse((o) => o.isMesh && ((o.castShadow = true), (o.raycast = () => {})));
     u._prop = P;
   }
-  if (P.parent !== u.handR) u.handR.add(P);
-  P.position.set(0, -0.59, 0);
-  P.rotation.set(Math.PI, 0, 0); // o cabo segue o braço (para fora da mão)
+  if (E.propChao && u.body.parent) {
+    // v160: bandeirão fica de pé no chão, do lado do boneco
+    if (P.parent !== u.body.parent) u.body.parent.add(P);
+    P.position.set(E.propChao[0], E.propChao[1], E.propChao[2]);
+    P.rotation.set(0, 0, 0);
+  } else {
+    if (P.parent !== u.handR) u.handR.add(P);
+    P.position.set(0, -0.59, 0);
+    P.rotation.set(Math.PI, 0, 0); // o cabo segue o braço (para fora da mão)
+  }
   P.visible = true;
   u._propT = performance.now();
   if (P.userData.anim) P.userData.anim(t);
@@ -27248,7 +27690,8 @@ function emoVal(F, key) {
 // pose do emote no tempo t (com passagem suave entre os quadros)
 function emotePose(E, t) {
   const K = E.k;
-  if (E.loop) t = t % K[K.length - 1].t;
+  if (E.loop && E.loopDe && t > E.loopDe) t = E.loopDe + ((t - E.loopDe) % (K[K.length - 1].t - E.loopDe)); // v160
+  else if (E.loop) t = t % K[K.length - 1].t;
   else if (E.cyc) t = t % E.cyc;
   let i = 0;
   while (i < K.length - 2 && t > K[i + 1].t) i++;
@@ -27683,6 +28126,7 @@ function hurtPlayer(d, by, part) {
   if (part === 'head') capaFlash(); // levou capa
   if (by && by.group) showDmgDir(by.group.position);
   addShake(0.3 + d / 120);
+  if (TM && by) pl4Dano(null, Math.min(d, Math.max(0, hp)), by); // v160: placar
   hp -= d;
   lastHurt = clock.elapsedTime;
   updateHP();
@@ -27701,6 +28145,7 @@ function die() {
   if (TR) return trDown();
   if (lastAttacker && lastAttacker !== ZONE_BY) firstBlood = true;
   if (driving) exitCar(true);
+  if (TM && !dead) pl4Abate(null, lastAttacker); // v160: placar
   dead = true;
   knock = null;
   reviveSt = null;
@@ -29419,7 +29864,7 @@ function booyahCam(dt) {
   camera.position.set(p.x + Math.sin(a) * d, p.y + 1.3, p.z + Math.cos(a) * d);
   camera.lookAt(p.x, p.y + 1.0, p.z);
   // depois da comemoração, dança
-  if (!dead && !emoteSt && vic.t < 30) emoteSt = { id: 'danca', t: 0 };
+  if (!dead && !emoteSt && vic.t < 30) emoteSt = { id: emoOwned('bandeirao') ? 'bandeirao' : 'danca', t: 0 }; // v160
   if (vic.ally && !vic.ally.emo && vic.t < 30) vic.ally.emo = { id: 'danca', t: 0 };
   if (!vic.shown && vic.t > 3.6) {
     vic.shown = true;
@@ -29427,7 +29872,7 @@ function booyahCam(dt) {
     if (vic.fim) {
       const a = vic.fim;
       vic.fim = null;
-      showEnd(...a);
+      pl4Fim(a); // v160: placar VS primeiro
     } else showEnd('VITÓRIA!', SQ ? 'Seu esquadrão é o último de pé!' : 'Você é o último sobrevivente!', '1º lugar', true);
   }
 }
@@ -31585,6 +32030,7 @@ function damageBot(t, dmg, by) {
     if (NET.host && by && by !== ZONE_BY && !by.puppet && by.group) netHit(t, dmg, false, by); // meu bot acertou alguém da rede
     return;
   }
+  if (TM) pl4Dano(t, Math.min(dmg, Math.max(0, t.knock ? t.knock.hp : t.health)), by); // v160: placar
   if (t.knock) {
     t.knock.hp -= dmg;
     flashHit(t.group);
@@ -31602,6 +32048,7 @@ function damageBot(t, dmg, by) {
 }
 
 function killBot(b, by) {
+  if (TM) pl4Abate(b, by); // v160: placar
   if (TM && by && by !== b) tmBotGanha(by, 200); // v151: dinheiro do bot por abate
   rsMorreu(b); // v143
   sqhMorreu(b); // v144
@@ -33728,6 +34175,226 @@ const ROYALE = {
 };
 const COSM_CAT = { o: OUTFITS, g: GSKINS, p: CHUTES };
 const COSM_N = { o: 'Roupa', g: 'Skin de arma', p: 'Paraquedas', e: 'Emote' };
+// ---------- v160: BANDEIRÃO (emote lendário) ----------
+// O boneco finca uma bandeira gigante no chão e segura o mastro com o pano tremulando.
+// Desenho nosso: caveira com balas cruzadas, escrito WORLDBULLET e fogo na barra do pano.
+let _bdTex = null;
+function bandeiraoTex() {
+  if (_bdTex) return _bdTex;
+  const W = 512,
+    H = 340,
+    c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  // pano escuro com textura
+  let g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1d2230');
+  g.addColorStop(1, '#0b0d13');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) {
+    x.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.035 + ')';
+    x.fillRect(Math.random() * W, Math.random() * H, 2, 1 + Math.random() * 3);
+  }
+  // fogo na barra
+  g = x.createLinearGradient(0, H, 0, H * 0.55);
+  g.addColorStop(0, 'rgba(255,120,20,0.95)');
+  g.addColorStop(0.35, 'rgba(255,70,0,0.45)');
+  g.addColorStop(1, 'rgba(255,60,0,0)');
+  x.fillStyle = g;
+  x.fillRect(0, H * 0.55, W, H * 0.45);
+  for (let i = 0; i < 26; i++) {
+    const fx = (i / 26) * W + Math.random() * 14,
+      fh = 30 + Math.random() * 70;
+    g = x.createLinearGradient(0, H, 0, H - fh);
+    g.addColorStop(0, 'rgba(255,200,60,0.9)');
+    g.addColorStop(1, 'rgba(255,80,0,0)');
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(fx - 12, H);
+    x.quadraticCurveTo(fx - 6, H - fh * 0.5, fx + 2, H - fh);
+    x.quadraticCurveTo(fx + 8, H - fh * 0.45, fx + 13, H);
+    x.fill();
+  }
+  // borda dourada
+  x.strokeStyle = '#d9a63a';
+  x.lineWidth = 6;
+  x.strokeRect(12, 12, W - 24, H - 24);
+  x.strokeStyle = '#d9a63a55';
+  x.lineWidth = 2;
+  x.strokeRect(24, 24, W - 48, H - 48);
+  const cx = W * 0.5,
+    cy = H * 0.43;
+  // balas cruzadas atrás da caveira
+  const bala = (ang) => {
+    x.save();
+    x.translate(cx, cy);
+    x.rotate(ang);
+    const gb = x.createLinearGradient(-14, 0, 14, 0);
+    gb.addColorStop(0, '#8a5a12');
+    gb.addColorStop(0.5, '#ffd76a');
+    gb.addColorStop(1, '#8a5a12');
+    x.fillStyle = gb;
+    x.fillRect(-13, -118, 26, 150); // cápsula
+    x.beginPath();
+    x.moveTo(-13, -118);
+    x.quadraticCurveTo(-13, -150, 0, -168);
+    x.quadraticCurveTo(13, -150, 13, -118);
+    x.fill(); // ponta
+    x.fillStyle = '#5c3a0a';
+    x.fillRect(-15, 26, 30, 10);
+    x.restore();
+  };
+  bala(-0.62);
+  bala(0.62);
+  // caveira
+  x.fillStyle = '#ece5d2';
+  x.strokeStyle = '#1a1a1a';
+  x.lineWidth = 5;
+  x.beginPath();
+  x.ellipse(cx, cy - 6, 62, 58, 0, 0, Math.PI * 2);
+  x.fill();
+  x.stroke();
+  x.beginPath();
+  x.roundRect(cx - 38, cy + 30, 76, 40, 10);
+  x.fill();
+  x.stroke();
+  // olhos com brilho laranja
+  [-24, 24].forEach((dx) => {
+    x.fillStyle = '#111';
+    x.beginPath();
+    x.ellipse(cx + dx, cy, 17, 20, dx < 0 ? 0.25 : -0.25, 0, Math.PI * 2);
+    x.fill();
+    const ge = x.createRadialGradient(cx + dx, cy + 2, 1, cx + dx, cy + 2, 12);
+    ge.addColorStop(0, '#ffd27a');
+    ge.addColorStop(0.4, '#ff7a00');
+    ge.addColorStop(1, 'rgba(255,80,0,0)');
+    x.fillStyle = ge;
+    x.beginPath();
+    x.arc(cx + dx, cy + 2, 12, 0, Math.PI * 2);
+    x.fill();
+  });
+  x.fillStyle = '#111';
+  x.beginPath();
+  x.moveTo(cx, cy + 18);
+  x.lineTo(cx - 8, cy + 32);
+  x.lineTo(cx + 8, cy + 32);
+  x.fill();
+  x.lineWidth = 3;
+  for (let i = -2; i <= 2; i++) {
+    x.beginPath();
+    x.moveTo(cx + i * 13, cy + 44);
+    x.lineTo(cx + i * 13, cy + 68);
+    x.stroke();
+  }
+  // nome
+  x.font = '900 italic 40px Arial Black, Arial, sans-serif';
+  x.textAlign = 'center';
+  x.lineWidth = 7;
+  x.strokeStyle = '#120c02';
+  x.strokeText('WORLDBULLET', cx, H - 44);
+  g = x.createLinearGradient(0, H - 80, 0, H - 40);
+  g.addColorStop(0, '#fff1b0');
+  g.addColorStop(1, '#e0a020');
+  x.fillStyle = g;
+  x.fillText('WORLDBULLET', cx, H - 44);
+  // pano rasgado na ponta (sem o lado do mastro)
+  x.globalCompositeOperation = 'destination-out';
+  let px = W;
+  x.beginPath();
+  x.moveTo(W, 0);
+  for (let y = 0; y <= H; y += 18) {
+    px = W - 6 - Math.random() * 46;
+    x.lineTo(px, y + Math.random() * 10);
+  }
+  x.lineTo(W, H);
+  x.closePath();
+  x.fill();
+  for (let i = 0; i < 9; i++) {
+    x.beginPath();
+    const bx = W * (0.25 + Math.random() * 0.7);
+    x.moveTo(bx - 14, H);
+    x.lineTo(bx, H - 10 - Math.random() * 26);
+    x.lineTo(bx + 14, H);
+    x.fill();
+  }
+  x.globalCompositeOperation = 'source-over';
+  _bdTex = new THREE.CanvasTexture(c);
+  if (THREE.sRGBEncoding) _bdTex.encoding = THREE.sRGBEncoding;
+  _bdTex.anisotropy = 4;
+  return _bdTex;
+}
+EMO_PROP.bandeirao = function () {
+  const g = new THREE.Group(),
+    ouro = new THREE.MeshStandardMaterial({ color: fitLin3(0xd9a63a), metalness: 0.8, roughness: 0.3 }),
+    pau = new THREE.MeshStandardMaterial({ color: fitLin3(0x2b2118), roughness: 0.7 });
+  // mastro (2,8 m) com ponta de lança dourada e anéis
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 2.8, 8), pau);
+  m.position.y = 1.4;
+  g.add(m);
+  const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 8), ouro);
+  ponta.position.y = 2.93;
+  g.add(ponta);
+  [2.78, 1.62, 0.12].forEach((y) => {
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 10), ouro);
+    a.position.y = y;
+    g.add(a);
+  });
+  // pano: 1,5 x 1,0 m, preso no mastro, ondulando com o vento
+  const PW = 1.5,
+    PH = 1.0,
+    geo = new THREE.PlaneGeometry(PW, PH, 22, 12);
+  geo.translate(PW / 2, 0, 0);
+  const base = geo.attributes.position.array.slice(),
+    pano = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bandeiraoTex(), side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.85 }));
+  pano.position.set(0.03, 2.2, 0);
+  g.add(pano);
+  // brilho do fogo
+  const luz = new THREE.PointLight(0xff7a1a, 0.8, 3.2);
+  luz.position.set(0.7, 1.7, 0.2);
+  g.add(luz);
+  g.userData.anim = (t) => {
+    const P = geo.attributes.position.array,
+      sobe = Math.min(1, t / 0.7); // finca e sobe
+    for (let i = 0; i < P.length; i += 3) {
+      const u = base[i] / PW,
+        v = base[i + 1];
+      P[i] = base[i] * (0.94 + 0.06 * Math.cos(t * 3 + u * 5));
+      P[i + 1] = v - u * u * 0.12 + Math.sin(t * 5.1 + u * 7) * 0.03 * u;
+      P[i + 2] = Math.sin(t * 6.2 - u * 7.5 + v * 1.4) * 0.17 * u + Math.sin(t * 3.3 - u * 4) * 0.06 * u;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+    g.scale.setScalar(0.3 + 0.58 * sobe);
+    g.rotation.z = Math.sin(t * 1.6) * 0.05 * sobe;
+    luz.intensity = 0.6 + Math.sin(t * 17) * 0.15 + Math.sin(t * 7) * 0.1;
+  };
+  return g;
+};
+Object.assign(EMOTES, {
+  bandeirao: {
+    n: 'Bandeirão',
+    ic: '🏴',
+    p: 3500,
+    rar: 'l',
+    prop: 'bandeirao',
+    propChao: [-0.36, 0, 0.1], // fica fincado no chão, do lado direito
+    d: 0,
+    loop: true, // fica com a bandeira até você se mexer
+    k: [
+      { t: 0, b: [0.1, 0, 0], h: [0.1, 0, 0], aR: [-0.9, 0, -0.3], fR: -1.0, aL: [-0.2, 0, 0.3], fL: -0.6 },
+      { t: 0.35, y: -0.08, b: [0.18, -0.15, 0], kL: 0.4, kR: 0.4, lL: [-0.25, 0, 0], lR: [-0.25, 0, 0], aR: [-0.5, 0, -0.55], fR: -0.4, aL: [-0.3, 0, 0.35], fL: -0.9 },
+      { t: 0.7, b: [-0.05, -0.12, 0], h: [-0.12, -0.15, 0], aR: [-2.0, 0.2, -0.55], fR: -0.35, aL: [-0.15, 0, 0.42], fL: -1.7 },
+      { t: 2.2, b: [-0.07, -0.16, 0], h: [-0.18, -0.3, 0.05], aR: [-2.05, 0.25, -0.58], fR: -0.3, aL: [-0.15, 0, 0.45], fL: -1.75, lL: [0, 0, 0.12], lR: [0, 0, -0.1] },
+      { t: 3.7, b: [-0.05, -0.1, 0], h: [-0.1, 0.1, 0], aR: [-2.0, 0.2, -0.55], fR: -0.35, aL: [-0.15, 0, 0.42], fL: -1.7, lL: [0, 0, 0.12], lR: [0, 0, -0.1] },
+      { t: 5.2, b: [-0.07, -0.16, 0], h: [-0.18, -0.3, 0.05], aR: [-2.05, 0.25, -0.58], fR: -0.3, aL: [-0.15, 0, 0.45], fL: -1.75, lL: [0, 0, 0.12], lR: [0, 0, -0.1] },
+    ],
+    loopDe: 2.2, // depois de fincar, repete só a parte de segurar
+  },
+});
+EMO_CAT.push({ id: 'bandeirao', name: 'Bandeirão', p: 3500, rar: 'l', ic: '🏴' });
+
 /* ============ v145: NÍVEL DA CONTA, RECOMPENSAS E CARTÕES 2x (igual FF) ============
    - Toda partida dá EXP pro nível da conta (o mesmo XP do passe). Subiu de nível: tela de
      "SUBIU DE NÍVEL!" com as recompensas (moedas, cartões, tickets e skins de arma exclusivas).
@@ -35801,6 +36468,14 @@ function tmStart() {
   zone.preT = 0;
   zoneMeshes();
   document.body.classList.add('tdm');
+  const th = document.getElementById('tmHud'); // v160: toca no placar = abre o placar VS
+  if (th && !th._pl4) {
+    th._pl4 = 1;
+    th.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (TM && !matchOver) pl4Abre();
+    });
+  }
   toast('👥 ' + (NET.cs ? NET.cs.n + 'v' + NET.cs.n : '4v4') + ' · primeiro a ' + TM_WIN + ' rodadas' + (isTeamRank() ? ' · ' + starInfo(STATS.st4).name : '') + ' · cada rodada num lugar');
   tmRound();
 }
@@ -36054,7 +36729,7 @@ function tmMatchEnd() {
     startBooyah();
     return;
   }
-  showEnd(...fimA);
+  pl4Fim(fimA); // v160: placar VS primeiro
   if (win) {
     playTune(JINGLE, 170, 'triangle');
     vib(200);
@@ -36064,6 +36739,7 @@ function tmStop() {
   if (TM && TM.bar) TM.bar.forEach((g) => scene.remove(g));
   TM = null;
   document.body.classList.remove('tdm');
+  pl4Some(); // v160
   tmBuyShow(false);
   document.getElementById('tmBan').classList.remove('go');
 }
