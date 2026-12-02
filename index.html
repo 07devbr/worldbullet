@@ -13236,6 +13236,187 @@
     border-color: #ffc61a88;
     background: radial-gradient(circle, #3a2c00, #1a1300);
   }
+  /* v172: roda redonda igual FF */
+  #emoWheel.roda2 {
+    display: none;
+    background: #0003;
+  }
+  #emoWheel.roda2.open {
+    display: block;
+  }
+  .rodaFF {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(80vh, 340px);
+    height: min(80vh, 340px);
+    transform: translate(-50%, -50%);
+    animation: rodaIn 0.2s ease-out;
+  }
+  @keyframes rodaIn {
+    from {
+      transform: translate(-50%, -50%) scale(0.85);
+      opacity: 0;
+    }
+  }
+  .rodaSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .rodaF {
+    fill: #0b0e18b0;
+    stroke: #ffffff3a;
+    stroke-width: 0.9;
+    cursor: pointer;
+    transition: fill 0.12s;
+  }
+  .rodaF:hover,
+  .rodaF:active {
+    fill: #3a3010d0;
+  }
+  .rodaF.sel {
+    fill: #4a3a08d8;
+    stroke: #ffc61a;
+    stroke-width: 2.2;
+  }
+  .rodaIn {
+    fill: #05070dd8;
+    stroke: #ffffff22;
+    stroke-width: 0.8;
+  }
+  .rodaMeio {
+    fill: #05070d;
+    stroke: #ffffffaa;
+    stroke-width: 2.4;
+    cursor: pointer;
+  }
+  .rodaMeio.sel {
+    stroke: #ffc61a;
+  }
+  .rodaIc,
+  .rodaMeioIc {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+  }
+  .rodaIc i,
+  .rodaMeioIc i {
+    font-style: normal;
+    font-size: clamp(20px, 7.5vh, 32px);
+    line-height: 1;
+    filter: grayscale(1) brightness(2.6) contrast(1.4) drop-shadow(0 1px 2px #000); /* silhueta branca */
+  }
+  .rodaIc.vazio i {
+    font-size: 18px;
+    opacity: 0.35;
+    filter: none;
+  }
+  .rodaIc b {
+    margin-top: 1px;
+    font-size: 8.5px;
+    font-weight: 800;
+    max-width: 60px;
+    text-align: center;
+    line-height: 1.05;
+    text-shadow: 0 1px 2px #000;
+  }
+  .rodaMeioIc {
+    left: 50%;
+    top: 50%;
+    font-size: clamp(18px, 6vh, 26px);
+  }
+  .rodaMeioIc b {
+    font-size: 8px;
+    font-weight: 900;
+    font-style: italic;
+    color: #ffc61a;
+  }
+  /* cofre */
+  #cfRoda {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    width: min(62vh, 270px);
+    transform: translate(-50%, -54%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  #cfRoda .rodaFF {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: min(62vh, 270px);
+    height: min(62vh, 270px);
+    animation: none;
+  }
+  .cfNome {
+    width: 100%;
+    padding: 5px 10px;
+    background: linear-gradient(90deg, #0b0e18ee, #0b0e18aa);
+    border-top: 3px solid #9aa3ad;
+    color: #fff;
+    font-family: var(--ffF, system-ui), sans-serif;
+  }
+  .cfNome.r-r {
+    border-top-color: #4aa3ff;
+  }
+  .cfNome.r-e {
+    border-top-color: #b066ff;
+  }
+  .cfNome.r-l {
+    border-top-color: #ffc83a;
+  }
+  .cfNome b {
+    display: block;
+    font-size: 14px;
+    font-style: italic;
+  }
+  .cfNome small {
+    font-size: 10px;
+    color: #c9d2df;
+  }
+  .cfDes {
+    display: block;
+    margin: 4px 0 0 auto;
+    padding: 4px 10px;
+    border: 0;
+    background: #ffffffdd;
+    color: #111;
+    font-weight: 900;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .cfEmo .shCard {
+    position: relative;
+  }
+  .cfNa,
+  .cfBy {
+    position: absolute;
+    top: 3px;
+    font-style: normal;
+    font-size: 11px;
+  }
+  .cfNa {
+    left: 5px;
+    color: #4ade80;
+  }
+  .cfBy {
+    right: 5px;
+  }
+  /* v172: o botão Emotes antigo sai de vez (equipa no Cofre, abre tocando no boneco) */
+  #lbEmote {
+    display: none !important;
+  }
   /* v168: escolhedor visual de itens + editor de evento de recarga */
   #admPk {
     z-index: 200;
@@ -13605,7 +13786,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v171 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v172 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17056,7 +17237,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 171;
+const WB_VER = 172;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -19642,7 +19823,11 @@ setInterval(() => {
   } catch (e) {}
 }, 1500);
 
-// ---------- v167: RODA DE EMOTES com 8 espaços + EMOTE DA VITÓRIA (igual FF) ----------
+// ---------- v172: EMOTES igual FF ----------
+// • Roda REDONDA (8 fatias + anel de dentro + cadeado no meio) em cima do personagem: no lobby abre tocando
+//   no boneco; na partida, no botão de emote. Só mostra o que foi equipado no Cofre.
+// • Equipar é no COFRE (aba Emotes): escolhe na grade (o boneco faz o emote), toca na fatia da roda pra
+//   equipar; o meio (BOOYAH!) é a dança da vitória.
 const EMO8_PADRAO = ['aceno', 'continencia', 'danca', 'comemorar', 'palmas', 'polichinelo', 'rir', 'sentar'];
 function emo8() {
   let L = Array.isArray(PROF.emo8) ? PROF.emo8.slice(0, 8) : EMO8_PADRAO.slice();
@@ -19652,49 +19837,189 @@ function emo8() {
 function emoVit() {
   return PROF.emoVit && emoOwned(PROF.emoVit) ? PROF.emoVit : 'danca';
 }
-// v168: RODA redonda igual FF — 8 espaços em volta. No lobby abre tocando no personagem; na partida, no botão.
+// desenho da roda: 8 fatias por fora, 4 por dentro, círculo no meio. Devolve HTML (SVG + ícones por cima)
+function rodaHTML(slots, o) {
+  o = o || {};
+  const P = (r, a) => [(Math.cos((a * Math.PI) / 180) * r).toFixed(2), (Math.sin((a * Math.PI) / 180) * r).toFixed(2)],
+    fatia = (r0, r1, a0, a1) => {
+      const [x0, y0] = P(r1, a0),
+        [x1, y1] = P(r1, a1),
+        [x2, y2] = P(r0, a1),
+        [x3, y3] = P(r0, a0);
+      return 'M' + x0 + ' ' + y0 + ' A' + r1 + ' ' + r1 + ' 0 0 1 ' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + ' A' + r0 + ' ' + r0 + ' 0 0 0 ' + x3 + ' ' + y3 + 'Z';
+    };
+  let s = '<svg viewBox="-100 -100 200 200" class="rodaSvg">';
+  s += '<circle r="98" fill="#05070dcc" stroke="#ffffff30" stroke-width="1.2"/>';
+  // 8 fatias de fora (a 1ª em cima)
+  for (let i = 0; i < 8; i++) {
+    const c = -90 + i * 45;
+    s += '<path d="' + fatia(58, 97, c - 22.5, c + 22.5) + '" class="rodaF' + (o.sel === i ? ' sel' : '') + (slots[i] ? '' : ' vazia') + '" data-i="' + i + '"/>';
+  }
+  // anel de dentro (4 fatias, decorativo)
+  for (let i = 0; i < 4; i++) {
+    const c = -45 + i * 90;
+    s += '<path d="' + fatia(30, 55, c - 45, c + 45) + '" class="rodaIn"/>';
+  }
+  s += '<circle r="56.5" fill="none" stroke="#ffffff55" stroke-width="1.6"/><circle r="27" class="rodaMeio' + (o.meioSel ? ' sel' : '') + '" data-i="meio"/>';
+  s += '</svg>';
+  // ícones por cima (silhueta branca igual FF)
+  let ic = '';
+  for (let i = 0; i < 8; i++) {
+    const [x, y] = P(77.5, -90 + i * 45),
+      E = slots[i] && EMOTES[slots[i]];
+    ic += '<span class="rodaIc' + (E ? '' : ' vazio') + '" style="left:' + (50 + x / 2) + '%;top:' + (50 + y / 2) + '%">' + (E ? '<i>' + E.ic + '</i>' + (o.nomes ? '<b>' + E.n + '</b>' : '') : '<i>＋</i>') + '</span>';
+  }
+  ic += '<span class="rodaMeioIc">' + (o.meio || '🔒') + '</span>';
+  return '<div class="rodaFF">' + s + ic + '</div>';
+}
+// roda pra usar (lobby / partida)
 function openEmoteWheel() {
-  const W = document.getElementById('emoWheel'),
-    G = document.getElementById('emoGrid');
-  W.classList.add('roda');
-  G.innerHTML = '';
-  emo8().forEach((id, i) => {
-    const b = document.createElement('button'),
-      a = ((-90 + i * 45) * Math.PI) / 180;
-    b.style.left = (50 + Math.cos(a) * 36).toFixed(1) + '%';
-    b.style.top = (50 + Math.sin(a) * 36).toFixed(1) + '%';
-    if (!id) {
-      b.className = 'vazio';
-      b.innerHTML = '<span>＋</span>';
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (inLobby) (closeEmoteWheel(), (EMT.slot = i), emoTela());
-      });
-    } else {
-      const E = EMOTES[id];
-      b.innerHTML = '<span>' + E.ic + '</span><b>' + E.n + '</b>';
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        playEmote(id);
-      });
-    }
-    G.appendChild(b);
+  const W = document.getElementById('emoWheel');
+  const slots = emo8();
+  W.innerHTML = rodaHTML(slots);
+  W.classList.add('roda2', 'open');
+  W.classList.remove('roda');
+  const R = W.querySelector('.rodaFF');
+  // no lobby fica em cima do personagem
+  if (inLobby && player) {
+    try {
+      const B = new THREE.Box3().setFromObject(player),
+        c = B.getCenter(new THREE.Vector3()).project(camera);
+      R.style.left = Math.max(22, Math.min(78, ((c.x + 1) / 2) * 100)) + '%';
+      R.style.top = Math.max(30, Math.min(70, ((1 - c.y) / 2) * 100)) + '%';
+    } catch (e) {}
+  }
+  R.querySelectorAll('[data-i]').forEach((p) =>
+    p.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const i = p.dataset.i;
+      if (i === 'meio') return closeEmoteWheel(); // cadeado: fecha
+      const id = slots[+i];
+      if (id) return playEmote(id);
+      closeEmoteWheel();
+      if (inLobby) openVault('e'); // fatia vazia: vai equipar no Cofre
+      else toast('Equipe emotes no Cofre (lobby)');
+    }),
+  );
+}
+// ---------- COFRE → aba EMOTES ----------
+const CF = { sel: null };
+function cofreEmotes(B) {
+  const todos = Object.keys(EMOTES).filter((id) => !EMOTES[id].hide),
+    meus = todos.filter(emoOwned),
+    falta = todos.filter((id) => !emoOwned(id)),
+    roda = emo8(),
+    vit = emoVit();
+  if (!CF.sel || !EMOTES[CF.sel]) CF.sel = roda.find(Boolean) || meus[0];
+  const sec = document.createElement('div');
+  sec.className = 'shSec';
+  sec.textContent = '😀 Toque no emote e depois na roda para equipar';
+  B.appendChild(sec);
+  const g = document.createElement('div');
+  g.className = 'shGrid cfEmo';
+  B.appendChild(g);
+  meus.concat(falta).forEach((id) => {
+    const E = EMOTES[id],
+      tem = emoOwned(id),
+      b = document.createElement('button');
+    b.className = 'shCard r-' + (E.rar || 'c') + (tem ? '' : ' lock') + (CF.sel === id ? ' sel' : '');
+    b.innerHTML =
+      '<div class="pv">' + emoteArt({ ic: E.ic, rar: E.rar || 'c' }) + '</div>' + E.n +
+      (roda.includes(id) ? '<i class="cfNa">✔</i>' : '') + (id === vit ? '<i class="cfBy">🏆</i>' : '') +
+      (tem ? '' : '<small>🔒 ' + (E.rl === 'ouro' ? 'Royale' : E.rl === 'passe' ? 'Passe nv 30' : '⭐ ' + E.p) + '</small>');
+    b.onclick = () => {
+      CF.sel = id;
+      playEmote(id); // o boneco mostra o emote
+      renderVault();
+    };
+    g.appendChild(b);
   });
-  const c = document.createElement('button');
-  c.className = 'emoCentro';
-  c.innerHTML = inLobby ? '<span>⚙️</span><b>Editar</b>' : '<span>✕</span>';
-  c.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeEmoteWheel();
-    if (inLobby) emoTela();
-  });
-  G.appendChild(c);
-  W.classList.add('open');
+  if (falta.length) {
+    const n = document.createElement('div');
+    n.className = 'shSec';
+    n.innerHTML = '🛒 Faltam ' + falta.length + ' emotes ';
+    const bt = n.appendChild(document.createElement('button'));
+    bt.className = 'vMini';
+    bt.textContent = 'Ir à Loja';
+    bt.onclick = () => (closeVault(), openShop(), (shopTab = 'e'), renderShop());
+    B.appendChild(n);
+  }
+  cfRoda(true);
+}
+// a roda do Cofre (ao lado do personagem)
+function cfRoda(on) {
+  const V = document.getElementById('vault');
+  let R = document.getElementById('cfRoda');
+  if (!on) return R && R.remove();
+  if (!R) {
+    R = document.createElement('div');
+    R.id = 'cfRoda';
+    V.appendChild(R);
+    R.addEventListener('click', (e) => e.stopPropagation());
+  }
+  // fica na parte livre da tela (do lado do personagem), longe do painel do Cofre
+  try {
+    const S = V.querySelector('.sheet').getBoundingClientRect(),
+      esq = S.left > innerWidth / 2,
+      x0 = esq ? 0 : S.right,
+      x1 = esq ? S.left : innerWidth;
+    R.style.left = (x0 + (x1 - x0) * (esq ? 0.38 : 0.62)).toFixed(0) + 'px';
+  } catch (e) {}
+  const roda = emo8(),
+    sel = CF.sel,
+    E = sel && EMOTES[sel],
+    tem = sel && emoOwned(sel),
+    vit = emoVit();
+  R.innerHTML =
+    rodaHTML(roda, { sel: roda.indexOf(sel), meioSel: sel === vit, nomes: true, meio: '<i>' + EMOTES[vit].ic + '</i><b>BOOYAH!</b>' }) +
+    '<div class="cfNome r-' + ((E && E.rar) || 'c') + '"><b>' + (E ? E.ic + ' ' + E.n : 'Escolha um emote') + '</b><small>' +
+    (!E ? '' : !tem ? '🔒 Você ainda não tem esse emote' : roda.includes(sel) ? 'Na roda · toque em outra fatia pra mudar de lugar' : 'Toque numa fatia da roda pra equipar') +
+    '</small></div>';
+  if (tem && roda.includes(sel)) {
+    const d = R.querySelector('.cfNome').appendChild(document.createElement('button'));
+    d.className = 'cfDes';
+    d.textContent = 'DESEQUIPAR';
+    d.onclick = () => {
+      const L = emo8();
+      L[L.indexOf(sel)] = null;
+      PROF.emo8 = L;
+      saveProf();
+      renderVault();
+    };
+  }
+  R.querySelectorAll('[data-i]').forEach((p) =>
+    p.addEventListener('click', () => {
+      const i = p.dataset.i,
+        L = emo8();
+      if (i === 'meio') {
+        if (!tem) return toast('Escolha um emote que você tem');
+        PROF.emoVit = sel;
+        saveProf();
+        sfx('coin', 0.5);
+        toast('🏆 ' + E.n + ' é a sua dança do BOOYAH!');
+        return renderVault();
+      }
+      const k = +i;
+      if (!tem) {
+        // tocou numa fatia sem emote escolhido: seleciona o que está nela
+        if (L[k]) (CF.sel = L[k]), playEmote(L[k]), renderVault();
+        return;
+      }
+      const j = L.indexOf(sel);
+      if (j === k) return;
+      if (j >= 0) L[j] = L[k]; // troca de lugar
+      L[k] = sel;
+      PROF.emo8 = L;
+      saveProf();
+      sfx('swap', 0.4);
+      renderVault();
+    }),
+  );
 }
 // lobby: tocar no personagem abre a roda
 const EMR = { x: 0, y: 0, t: 0 };
 function emoToqueBoneco(x, y) {
-  if (!inLobby || !player || document.querySelector('.fvScr.open, .ctBg.open, #emoWheel.open')) return false;
+  if (!inLobby || !player || document.querySelector('.fvScr.open, .ctBg.open, #emoWheel.open, #vault.open, .sheetBg.open')) return false;
   const B = new THREE.Box3().setFromObject(player);
   if (B.isEmpty()) return false;
   let x0 = 1e9,
@@ -19735,96 +20060,6 @@ addEventListener(
   },
   true,
 );
-const EMT = { slot: 0, sel: null };
-function emoTela() {
-  const P = fvTela('fvEmo', 'EMOTES'),
-    roda = emo8(),
-    todos = Object.keys(EMOTES).filter((id) => !EMOTES[id].hide),
-    meus = todos.filter(emoOwned),
-    falta = todos.filter((id) => !emoOwned(id));
-  const M = P.appendChild(fvEl('div', 'emtMain'));
-  // roda (8 espaços) + emote da vitória
-  const R = M.appendChild(fvEl('div', 'emtRoda'));
-  R.appendChild(fvEl('div', 'emtH', '<b>SUA RODA</b><small>toque num espaço e depois no emote</small>'));
-  const G8 = R.appendChild(fvEl('div', 'emtSlots'));
-  roda.forEach((id, i) => {
-    const s = G8.appendChild(fvEl('button', 'emtS' + (EMT.slot === i ? ' sel' : '') + (id ? '' : ' vazio'), id ? '<span>' + EMOTES[id].ic + '</span><b>' + EMOTES[id].n + '</b>' : '<span>＋</span><b>Espaço ' + (i + 1) + '</b>'));
-    s.onclick = () => {
-      EMT.slot = i;
-      emoTela();
-    };
-    if (id) {
-      const x = s.appendChild(fvEl('i', 'emtX', '✕'));
-      x.onclick = (e) => {
-        e.stopPropagation();
-        const L = emo8();
-        L[i] = null;
-        PROF.emo8 = L;
-        saveProf();
-        emoTela();
-      };
-    }
-  });
-  const V = R.appendChild(fvEl('div', 'emtVit'));
-  V.innerHTML = '<small>🏆 DANÇA DA VITÓRIA</small><span>' + EMOTES[emoVit()].ic + '</span><b>' + EMOTES[emoVit()].n + '</b>';
-  // coleção
-  const C = M.appendChild(fvEl('div', 'emtCol'));
-  C.appendChild(fvEl('div', 'emtH', '<b>COLEÇÃO</b><small>' + meus.length + ' de ' + todos.length + '</small>'));
-  const G = C.appendChild(fvEl('div', 'emtGrid'));
-  meus.concat(falta).forEach((id) => {
-    const E = EMOTES[id],
-      tem = emoOwned(id),
-      b = G.appendChild(fvEl('button', 'emtC r-' + (E.rar || 'c') + (tem ? '' : ' lock') + (EMT.sel === id ? ' sel' : '') + (roda.includes(id) ? ' naRoda' : ''), '<span>' + E.ic + '</span><b>' + E.n + '</b>' + (tem ? '' : '<small>🔒 ' + (E.rl === 'ouro' ? 'Royale' : E.rl === 'passe' ? 'Passe' : '⭐ ' + E.p) + '</small>') + (id === emoVit() ? '<i class="emtV">🏆</i>' : '')));
-    b.onclick = () => {
-      EMT.sel = id;
-      if (tem) {
-        // coloca no espaço escolhido (se já estava em outro, troca de lugar)
-        const L = emo8(),
-          j = L.indexOf(id);
-        if (j >= 0 && j !== EMT.slot) L[j] = L[EMT.slot];
-        L[EMT.slot] = id;
-        PROF.emo8 = L;
-        EMT.slot = L.indexOf(null) >= 0 ? L.indexOf(null) : (EMT.slot + 1) % 8;
-        saveProf();
-        sfx('swap', 0.3);
-      }
-      emoTela();
-    };
-  });
-  // barra de baixo: o que está selecionado
-  const B = P.appendChild(fvEl('div', 'emtBar'));
-  const id = EMT.sel && EMOTES[EMT.sel] ? EMT.sel : null;
-  if (!id) B.innerHTML = '<p>Escolha até <b>8 emotes</b> para a roda da partida e um para <b>dançar quando ganhar</b>.</p>';
-  else {
-    const E = EMOTES[id],
-      tem = emoOwned(id);
-    B.appendChild(fvEl('p', '', '<b>' + E.ic + ' ' + E.n + '</b> ' + (tem ? (emo8().includes(id) ? '· está na sua roda' : '') : '· bloqueado')));
-    const bt = (t, cls, fn) => {
-      const b = B.appendChild(fvEl('button', cls, t));
-      b.onclick = fn;
-    };
-    bt('▶ TESTAR', 'emtB', () => {
-      fvFecha(P);
-      playEmote(id);
-    });
-    if (tem)
-      bt(id === emoVit() ? '✔ DANÇA DA VITÓRIA' : '🏆 DANÇAR AO VENCER', 'emtB y', () => {
-        PROF.emoVit = id;
-        saveProf();
-        toast('🏆 ' + E.n + ' agora é a sua dança da vitória');
-        emoTela();
-      });
-    else
-      bt('🛒 IR À LOJA', 'emtB y', () => {
-        fvFecha(P);
-        if (E.rl === 'ouro') return openRoyale('ouro');
-        if (E.rl === 'passe') return openPass();
-        openShop();
-        shopTab = 'e';
-        renderShop();
-      });
-  }
-}
 
 // ---------- v167: ARSENAL novo (tela escura no estilo FF) + opção de ficar SEM ARMA no lobby ----------
 const ARS = { cat: 'all', sel: null };
@@ -39219,6 +39454,7 @@ function renderVault() {
   document.querySelectorAll('#vTabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === vTab));
   const B = document.getElementById('vBody');
   B.innerHTML = '';
+  cfRoda(false); // v172: a roda só aparece na aba Emotes
   if (vTab === 'a' || vTab === 'b') return avVault(B, vTab); // v133
   const grid = () => {
     const g = document.createElement('div');
@@ -39282,6 +39518,7 @@ function renderVault() {
     const miss = GSKINS.length - owned.length;
     if (miss) note('🔒 Faltam ' + miss + ' skins — na Loja e no Royale de Armas', 'Ir ao Royale', () => (closeVault(), openRoyale('armas')));
   } else if (vTab === 'e') {
+    return cofreEmotes(B); // v172: igual FF (grade + roda pra equipar)
     note('😀 Toque para fazer o emote no lobby');
     const g = grid(),
       todos = Object.keys(EMOTES).filter((id) => !EMOTES[id].hide),
@@ -41336,7 +41573,6 @@ const FF_BAR = [
   ['lbVault', '🗄️', 'Cofre'],
   ['armBtn', '🔫', 'Arsenal'],
   ['lbChar', '🧍', 'Personagens'],
-  ['lbEmote', '😀', 'Emotes'],
   ['lbGuild', '🛡️', 'Guilda'],
 ];
 const FF_BANS = [
@@ -49891,7 +50127,7 @@ function setupTouch() {
   fl.addEventListener('touchcancel', flend);
   const eb = document.getElementById('emoBtn');
   eb.addEventListener('click', openEmoteWheel);
-  document.getElementById('lbEmote').addEventListener('click', () => emoTela()); // v168: botão do lobby monta a roda; tocar no boneco abre a roda
+  document.getElementById('lbEmote').addEventListener('click', () => openVault('e')); // v172: emotes se equipam no Cofre
   document.getElementById('emoWheel').addEventListener('click', closeEmoteWheel);
   const rb = document.getElementById('runBtn');
   rb.addEventListener('touchstart', (e) => {
