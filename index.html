@@ -11689,6 +11689,16 @@
     box-shadow: 0 0 14px #ffb02099;
     animation: crtPisca 1.4s ease-in-out infinite;
   }
+  /* v157: mira estilo FF (branca com contorno; vermelha no inimigo) */
+  #crosshair {
+    mix-blend-mode: normal !important;
+    box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007;
+    transition: border-color 0.08s, transform 0.12s;
+  }
+  #crosshair.alvo {
+    box-shadow: 0 0 6px #ff2b2baa, 0 0 0 1px #0007;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
 </style>
 </head>
 <body>
@@ -11702,7 +11712,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v156 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v157 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15148,7 +15158,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 156;
+const WB_VER = 157;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17168,6 +17178,77 @@ function specMiraCorpo() {
   if (SPM.g) SPM.g.visible = !(SPM.on && adsK > 0.5);
 }
 
+/* ============ v157: MIRA IGUAL FF ============
+   - Mira branca (com contorno pra ver em qualquer fundo) que fica VERMELHA quando está em cima
+     de um inimigo (e ele está à vista, sem parede no meio).
+   - "Gruda": com a mira em cima do inimigo, o arrasto fica mais pesado (a mira não escapa fácil)
+     e ela acompanha o inimigo andando. Atirando, a ajuda de mira que já existia puxa mais forte.
+   - Desligada em "Controle total". */
+const MFF = { t: 0, alvo: null, ang: 0 };
+function miraEmCima() {
+  const now = performance.now();
+  if (now - MFF.t < 90) return MFF.alvo;
+  MFF.t = now;
+  MFF.alvo = null;
+  if (phase !== 'ground' || dead || inLobby || driving || spec.on || holstered) return null;
+  const W = WEAPONS[curId],
+    cp = camera.getWorldPosition(new THREE.Vector3()),
+    cd = camera.getWorldDirection(new THREE.Vector3()),
+    eye = new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z),
+    alcance = Math.min(110, (W && W.range) || 60),
+    cone = Math.cos(((adsK > 0.5 ? 2.2 : 3.6) / zoomK) * (Math.PI / 180));
+  let best = null,
+    bc = cone;
+  for (const b of bots) {
+    if ((TM || SQ) && b.team === 0) continue;
+    if (b.dead || !b.group.visible) continue;
+    for (const hy of [1.15, 1.62, 0.55]) {
+      const p = new THREE.Vector3(b.group.position.x, b.group.position.y + (b.knock ? 0.4 : hy), b.group.position.z),
+        v = p.clone().sub(cp),
+        d = v.length();
+      if (d > alcance || d < 1) break;
+      const c = cd.dot(v.divideScalar(d));
+      if (c < bc) continue;
+      const e = p.clone().sub(eye),
+        ed = e.length();
+      e.divideScalar(ed);
+      _losRC.set(eye, e);
+      _losRC.far = ed;
+      if (_losRC.intersectObjects(nearSolids(eye, e, ed), true).length || terrainHit(eye, e, ed) < ed) continue;
+      best = b;
+      bc = c;
+      break;
+    }
+  }
+  MFF.alvo = best;
+  return best;
+}
+// cor da mira: branca normal, vermelha em cima do inimigo (a cor escolhida nas Configurações vale pro "normal")
+function miraCor() {
+  const c = document.getElementById('crosshair');
+  if (!c) return;
+  const on = !!miraEmCima(),
+    k = on ? 'r' : 'n' + S.crossColor;
+  if (c.dataset.mc === k) return;
+  c.dataset.mc = k;
+  c.classList.toggle('alvo', on);
+  c.style.borderColor = on ? '#ff2b2b' : S.crossColor || '#ffffff';
+  c.style.mixBlendMode = 'normal';
+}
+// "gruda": em cima do inimigo o arrasto pesa e a mira acompanha ele andando
+function miraGruda(dt) {
+  const A = ASSIST[aKey()];
+  if (!A) return 1;
+  const b = MFF.alvo;
+  if (!b || !bots.includes(b)) return 1;
+  const gp = b.group.position,
+    v = _capV.set(gp.x - camPiv.x, gp.y + 1.15 - camPiv.y, gp.z - camPiv.z),
+    yaw = Math.atan2(-v.x, -v.z);
+  // acompanha: puxa de leve pro inimigo (mais forte no Padrão que no Precisa)
+  camYaw += shortestAngle(camYaw, yaw) * Math.min(1, dt * (A === ASSIST.std ? 2.4 : 1.1));
+  return A === ASSIST.std ? 0.65 : 0.8; // freio do arrasto
+}
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -17567,6 +17648,7 @@ function animate() {
       capaAcc = 0;
     }
   }
+  MFF.fr = miraEmCima() && !(assistT > 0) ? miraGruda(dt) : 1; // v157: gruda
   updateCrosshair();
   updateADS(dt);
   zoomK += ((adsActive() ? WEAPONS[curId].zoom || 1 : SPM.on && spec.on && spec.target && WEAPONS[spec.target.w] ? WEAPONS[spec.target.w].zoom || 1 : 1) - zoomK) * Math.min(1, dt * 10); // v153
@@ -28297,7 +28379,7 @@ function aimDrag(dx, dy) {
       vl = v.length() || 1;
     if (up > 0) capTop = Math.max(camPitch, Math.asin(Math.max(-1, Math.min(1, v.y / vl))) + 0.012);
   }
-  const sm = sensMul(); // v136: sensibilidade do FF (geral / ponto vermelho / 2x / 4x / AWM)
+  const sm = sensMul() * (MFF.fr || 1); // v136: sensibilidade do FF / v157: em cima do inimigo o arrasto pesa (gruda)
   camYaw -= (dx * 0.005 * sm * fx) / zoomK;
   camPitch = Math.max(-0.8, Math.min(capTop, camPitch - ((dy * 0.004 * sm * fy) / zoomK) * (S.invY ? -1 : 1)));
 }
@@ -28305,6 +28387,9 @@ const _capV = new THREE.Vector3();
 
 // Mira amarela = grudada no corpo; vermelha = grudada na cabeça
 function updateCrosshair() {
+  return miraCor(); // v157: branca / vermelha no inimigo (igual FF)
+}
+function updateCrosshairAntigo() {
   const st = assistT > 0 && assistB ? (lockHead ? 'head' : 'body') : 'none';
   if (st === lastXC) return;
   lastXC = st;
