@@ -306,6 +306,9 @@ function bancoSupabase() {
     async todas() {
       return sbReq('GET', '?select=uid,usuario,criado,amigos,pedidos,enviados,perfil&order=criado.asc&limit=10000');
     },
+    async resumo() {
+      return sbReq('GET', '?select=uid,criado,visto,vf,banido,eventos&limit=20000');
+    },
     async onlineInfo(uids) {
       if (!uids.length) return [];
       return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto');
@@ -390,6 +393,9 @@ function bancoLocal() {
       return m ? String(m) : null;
     },
     async todas() {
+      return [...M.values()].map(cp);
+    },
+    async resumo() {
       return [...M.values()].map(cp);
     },
     async byOld(old) {
@@ -650,6 +656,30 @@ async function nomeLivre(nome, uid) {
   const L = await DB.byNome(nome);
   return !arr(L).some((x) => x.uid !== uid && String(x.nome || '').toLowerCase() === k);
 }
+// v158: números das contas pro Painel do Criador (guarda 1 minuto)
+const NUM = { t: 0, v: null };
+async function numerosContas() {
+  if (NUM.v && Date.now() - NUM.t < 60e3) return NUM.v;
+  const rows = arr(await DB.resumo().catch(() => []));
+  if (PROX_ID == null) await proxId().then(() => PROX_ID--);
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10),
+    dia = Date.now() - 864e5,
+    sem = Date.now() - 7 * 864e5,
+    T = obj(await XB.c.get('excluidas').catch(() => null));
+  const v = {
+    criadas: Math.max(rows.length, (PROX_ID || 100001) - 100001),
+    ativas: rows.length,
+    excluidas: Math.max(Object.keys(T).length, (PROX_ID || 100001) - 100001 - rows.length),
+    banidas: rows.filter((r) => { const B = banInfo(r); return B && (!B.ate || B.ate > Date.now()); }).length,
+    novasHoje: rows.filter((r) => String(r.criado || '').length && new Date(Date.parse(r.criado) - 3 * 3600e3).toISOString().slice(0, 10) === hoje).length,
+    ativos24h: rows.filter((r) => Date.parse(r.visto) > dia).length,
+    ativos7d: rows.filter((r) => Date.parse(r.visto) > sem).length,
+    verificadas: rows.filter((r) => (r.vf | 0) > 0).length,
+  };
+  NUM.t = Date.now();
+  NUM.v = v;
+  return v;
+}
 const nomeTrocas = (r) => arr(r.eventos).filter((x) => x === 'nm').length;
 const objOk = (o, max) => !!o && typeof o === 'object' && !Array.isArray(o) && JSON.stringify(o).length <= max;
 const arr = (a) => (Array.isArray(a) ? a : []);
@@ -812,8 +842,28 @@ async function quem(b) {
 async function alvo(uid) {
   if (!okUid(uid)) throw new Erro(400, 'ID inválido (são 6 números).');
   const r = await DB.get(uid);
-  if (!r) throw new Erro(404, 'Nenhum jogador com esse ID.');
+  if (!r) {
+    const sit = await situacaoId(uid);
+    const e = new Erro(404, sit.msg);
+    e.sit = sit;
+    throw e;
+  }
   return r;
+}
+// v158: o que aconteceu com um ID que não tem conta (excluída pelo jogador / nunca existiu)
+async function situacaoId(uid) {
+  const T = obj(await XB.c.get('excluidas').catch(() => null))[uid];
+  if (T) return { status: 'excluida', por: T.por || 'jogador', quando: T.q || null, msg: T.por === 'criador' ? 'Conta excluída pelo Criador.' : 'Conta excluída pelo jogador.' };
+  if (PROX_ID == null) await proxId().then(() => PROX_ID--); // descobre o maior ID sem gastar nenhum
+  if (ID6.test(uid) && +uid < PROX_ID) return { status: 'excluida', por: '?', quando: null, msg: 'Conta excluída (esse ID já existiu).' };
+  return { status: 'nao_existe', msg: 'Nenhum jogador com esse ID (ainda não foi criado).' };
+}
+async function lapide(uid, nome, por) {
+  const T = obj(await XB.c.get('excluidas').catch(() => null));
+  T[uid] = { n: nome || '', q: agora(), por };
+  const ks = Object.keys(T);
+  if (ks.length > 3000) for (const k of ks.slice(0, ks.length - 3000)) delete T[k];
+  await XB.c.set('excluidas', T).catch(() => {});
 }
 const sem = (a, x) => arr(a).filter((y) => y !== x);
 const com = (a, x, max) => (arr(a).includes(x) ? arr(a) : arr(a).concat(x).slice(-max));
@@ -1325,12 +1375,19 @@ const API = {
     return { jogadores: jog, total };
   },
   async jogador(b) {
-    const a = await alvo(String(b.uid || '').replace(/\D/g, ''));
+    let a;
+    try {
+      a = await alvo(String(b.uid || '').replace(/\D/g, ''));
+    } catch (e) {
+      if (e.sit) return { situacao: Object.assign({ uid: String(b.uid || '').replace(/\D/g, '') }, e.sit) }; // v158: excluída / não existe
+      throw e;
+    }
     // v141: ficha pública (perfil): só números do jogo, nada pessoal
     const st = a.stats && typeof a.stats === 'object' ? a.stats : {},
       ficha = {};
     for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k];
-    return { jogador: Object.assign(publico(a), { ficha, criado: a.criado || null }) };
+    const bi = banInfo(a);
+    return { jogador: Object.assign(publico(a), { ficha, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
   },
   // v143: curtir o perfil de alguém (1 vez por dia cada um)
   async curtir(b) {
@@ -1771,6 +1828,7 @@ const API = {
       if (g) await gTira(g, r.uid, r.nome + ' saiu da guilda').catch(() => {});
     }
     await DB.remove(r.uid);
+    await lapide(r.uid, r.nome, 'jogador'); // v158: pesquisando o ID aparece "Conta excluída pelo jogador"
     const S = porConta.get(r.uid);
     if (S) for (const c of S) (c.uid = null), (c.vf = 0);
     porConta.delete(r.uid);
@@ -1832,7 +1890,7 @@ const API = {
     if (b.acao === 'status') {
       let emSala = 0;
       for (const c of clients.values()) if (c.code) emSala++;
-      return { online: clients.size, contas: porConta.size, salas: roomCount(), emSala, v: GAME_VER, rein: REIN.ate > Date.now() ? REIN.ate : 0 };
+      return { online: clients.size, contas: porConta.size, salas: roomCount(), emSala, v: GAME_VER, rein: REIN.ate > Date.now() ? REIN.ate : 0, numeros: await numerosContas() };
     }
     if (b.acao === 'reinicio' || b.acao === 'reinicio_cancelar') {
       REIN.ate = b.acao === 'reinicio' ? Date.now() + Math.max(1, Math.min(10, Math.floor(+b.min || 3))) * 60e3 : 0;
@@ -1870,8 +1928,14 @@ const API = {
       CG.t = 0;
       return { ok: true, lista: (await correioGlobal(true)).map(cgPub) };
     }
-    const a = await alvo(String(b.uid || '').replace(/\D/g, '')),
-      ac = String(b.acao || ''),
+    let a;
+    try {
+      a = await alvo(String(b.uid || '').replace(/\D/g, ''));
+    } catch (e) {
+      if (e.sit && String(b.acao || '') === 'ver') return { situacao: Object.assign({ uid: String(b.uid || '').replace(/\D/g, '') }, e.sit) }; // v158
+      throw e;
+    }
+    const ac = String(b.acao || ''),
       de = r.nome,
       msg = limpaTxt(b.msg, 200);
     if (ac === 'ver')
