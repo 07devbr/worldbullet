@@ -12488,7 +12488,7 @@
   }
   .rcTiers {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
     gap: 8px;
     padding: 8px 14px;
   }
@@ -12724,6 +12724,19 @@
   }
   .ljEvRc small {
     font-size: 11px;
+  }
+  .rcIt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(40px, 13vh, 70px);
+    height: clamp(40px, 13vh, 70px);
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  .rcIt > * {
+    max-width: 100%;
+    max-height: 100%;
   }
   /* v167: tela de emotes (roda de 8 + vitória) */
   .emtMain {
@@ -13054,6 +13067,310 @@
     background: #ffffff22;
     color: #fff;
   }
+  /* v168: roda redonda de emotes */
+  #emoWheel.roda {
+    background: radial-gradient(circle at 50% 50%, #0006, #000a);
+  }
+  #emoWheel.roda .emoBox {
+    position: relative;
+    width: min(84vh, 340px);
+    height: min(84vh, 340px);
+    padding: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #1a2236ee 0 28%, #0b1020dd 29% 64%, #0b102088 65% 100%);
+    border: 2px solid #ffffff30;
+    box-shadow: 0 0 0 6px #ffffff0a, 0 0 40px #000a;
+  }
+  #emoWheel.roda .emoTop {
+    display: none;
+  }
+  #emoWheel.roda #emoGrid {
+    position: absolute;
+    inset: 0;
+    display: block;
+    max-height: none;
+    overflow: visible;
+  }
+  #emoWheel.roda #emoGrid button {
+    position: absolute;
+    width: 22%;
+    height: 22%;
+    transform: translate(-50%, -50%);
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 50%;
+    border: 2px solid #ffffff38;
+    background: radial-gradient(circle at 50% 35%, #2c3650, #141a2a);
+    font-size: 9px;
+    line-height: 1.05;
+  }
+  #emoWheel.roda #emoGrid button span {
+    font-size: clamp(18px, 6vh, 26px);
+  }
+  #emoWheel.roda #emoGrid button b {
+    max-width: 92%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #emoWheel.roda #emoGrid button:active,
+  #emoWheel.roda #emoGrid button:hover {
+    border-color: #ffc61a;
+    background: radial-gradient(circle at 50% 35%, #5a4300, #2a1f00);
+  }
+  #emoWheel.roda #emoGrid button.vazio {
+    opacity: 0.5;
+    border-style: dashed;
+  }
+  #emoWheel.roda #emoGrid .emoCentro {
+    left: 50%;
+    top: 50%;
+    width: 26%;
+    height: 26%;
+    border-color: #ffc61a88;
+    background: radial-gradient(circle, #3a2c00, #1a1300);
+  }
+  /* v168: escolhedor visual de itens + editor de evento de recarga */
+  #admPk {
+    z-index: 200;
+  }
+  .pkBox {
+    width: min(94vw, 760px) !important;
+    max-width: none !important;
+  }
+  .pkBusca {
+    width: 100%;
+    margin: 6px 0;
+    padding: 8px 10px;
+    border: 1px solid #ffffff2a;
+    border-radius: 6px;
+    background: #0008;
+    color: #fff;
+  }
+  .pkGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+    max-height: 56vh;
+    overflow: auto;
+  }
+  .pkC {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border: 1px solid #ffffff1f;
+    border-radius: 8px;
+    background: #ffffff0c;
+    color: #fff;
+    cursor: pointer;
+  }
+  .pkC:hover {
+    border-color: #ffc61a;
+  }
+  .pkC b {
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .pkC i {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    padding: 1px 4px;
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 900;
+    color: #1d1200;
+    background: #ffc61a;
+    border-radius: 3px;
+  }
+  .itAv,
+  .itCv,
+  .itEmo,
+  .itMoe {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  .itAv .avA,
+  .itAv svg,
+  .itCv svg,
+  .itCv > * {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .itEmo {
+    font-size: 34px;
+    background: #ffffff10;
+  }
+  .itMoe {
+    flex-direction: column;
+    font-size: 26px;
+    background: linear-gradient(180deg, #5a3a00, #2a1a00);
+  }
+  .itMoe b {
+    font-size: 11px;
+    color: #ffd54f;
+  }
+  .itBn {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3/1;
+    background-size: cover;
+    background-position: center;
+    border-radius: 5px;
+  }
+  .itBn.g {
+    width: 180px;
+  }
+  .itCh {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .pkSel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    padding: 4px 8px 4px 4px;
+    border: 1px solid #ffffff2a;
+    border-radius: 8px;
+    background: #ffffff10;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pkSel > span:last-child b {
+    display: block;
+    font-size: 13px;
+  }
+  .pkSel > span:last-child small {
+    font-size: 10px;
+    color: #aab4c4;
+  }
+  .pkSel .itAv,
+  .pkSel .itCv,
+  .pkSel .itEmo,
+  .pkSel .itMoe,
+  .pkSel .itCh {
+    width: 46px;
+    height: 46px;
+    flex: none;
+  }
+  .pkSel .itBn {
+    width: 120px;
+    flex: none;
+  }
+  .pkSel.grande {
+    width: 100%;
+    flex: none;
+  }
+  .admRc {
+    width: min(94vw, 760px) !important;
+    max-width: none !important;
+  }
+  .admRcL {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .admRcC {
+    padding: 6px;
+    border: 1px solid #ffffff22;
+    border-radius: 8px;
+    background: #ffffff08;
+  }
+  .admRcC.on {
+    border-color: #4ade80;
+  }
+  .admRcC.off {
+    opacity: 0.7;
+  }
+  .admRcBn {
+    position: relative;
+    height: 64px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-size: cover;
+    background-position: center;
+    text-shadow: 0 2px 4px #000;
+  }
+  .admRcBn b {
+    font-size: 16px;
+    font-style: italic;
+  }
+  .admRcBn span {
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 6px;
+    background: #000a;
+    border-radius: 4px;
+  }
+  .admRcC > small {
+    display: block;
+    margin: 4px 2px;
+    font-size: 11px;
+    color: #c9d2df;
+  }
+  .admRcT {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .admRcTi {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 104px;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 6px;
+    background: #ffffff0c;
+  }
+  .admRcTi b {
+    font-size: 12px;
+    color: #ffd54f;
+  }
+  .admRcTi small {
+    font-size: 10px;
+    color: #aab4c4;
+  }
+  .admRcEd {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .admRcR {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .admRcR input {
+    width: 80px;
+  }
+  .admLb {
+    font-size: 11px;
+    color: #aab4c4;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -13067,7 +13384,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v167 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v168 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16450,6 +16767,7 @@ async function admCorreioTodos() {
       o.textContent = t;
     });
   it.value = 'moedas';
+  admSelVisual(it); // v168: escolhe vendo o item
   const qt = l1.appendChild(ctEl('input'));
   qt.type = 'number';
   qt.value = 500;
@@ -16517,7 +16835,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 167;
+const WB_VER = 168;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18915,10 +19233,12 @@ function renderInv() {
 }
 
 // ---------- v165: EVENTO DE RECARGA + ANÚNCIOS AO ENTRAR (estilo FF) ----------
-// Mesmas datas e prêmios do servidor (quem manda de verdade é o servidor: ele conta os pedidos pagos).
-const RC_EV = {
+// v168: o evento vem do servidor (o Criador cria no Painel). Sem servidor (arquivo local) fica o da Lua de Sakura.
+let RC_EV = {
   id: 'rc_sakura',
-  nome: 'Recarga da Lua de Sakura',
+  nome: 'Lua de Sakura',
+  arte: 'bn_sakura',
+  ativo: true,
   ini: Date.parse('2026-12-01T00:00:00-03:00'),
   fim: Date.parse('2027-01-10T23:59:59-03:00'),
   tiers: [
@@ -18928,11 +19248,14 @@ const RC_EV = {
   ],
 };
 const RC = { info: null, err: null };
-const rcAtivo = () => Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim;
-function rcArte(k, grande) {
+const rcAtivo = () => !!RC_EV && RC_EV.ativo !== false && Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim;
+// ainda dá pra ver a aba (pegar prêmio) até 7 dias depois do fim
+const rcVisivel = () => !!RC_EV && Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim + 7 * 864e5;
+function rcArte(k) {
   const [cat, id] = k.split(':');
   if (cat === 'a') return '<span class="rcAv">' + avHTML(id) + '</span>';
-  return '<span class="rcBn' + (grande ? ' g' : '') + '" style="background-image:' + bnUrl(id) + '"></span>';
+  if (cat === 'b') return '<span class="rcBn" style="background-image:' + bnUrl(id) + '"></span>';
+  return '<span class="rcIt">' + itArte(k) + '</span>'; // emote, skin, paraquedas, personagem, moedas
 }
 // abre a tela de EVENTOS na aba do evento de recarga (igual FF)
 function rcAbre() {
@@ -18961,7 +19284,7 @@ async function rcBusca() {
 }
 // bolinha no botão Eventos: evento de diamante ativo e (ainda não viu ou tem prêmio pra pegar)
 function rcPonto() {
-  if (!rcAtivo()) return false;
+  if (!rcVisivel()) return false;
   if (typeof contaPode === 'function' && contaPode() && CONTA.tk && Date.now() - (RC.t || 0) > 300e3) {
     RC.t = Date.now();
     rcBusca(); // de vez em quando confere se tem prêmio pra pegar
@@ -18977,6 +19300,8 @@ function rcPonto() {
 function rcRender() {
   const P = RC.alvo;
   if (!P || !P.isConnected) return;
+  if (RC.info && 'ev' in RC.info) RC_EV = RC.info.ev; // o servidor manda o evento certo (ou nenhum)
+  if (!RC_EV) return (P.innerHTML = '<p class="ctInfo">Nenhum evento de recarga agora.</p>');
   const I = RC.info,
     total = I ? I.total | 0 : 0,
     pegos = I ? I.pegos : [],
@@ -18985,7 +19310,7 @@ function rcRender() {
   const box = P.appendChild(document.createElement('div'));
   box.className = 'rcBox';
   box.innerHTML =
-    '<div class="rcHero" style="background-image:' + bnUrl('bn_sakura') + '"><div class="rcTit"><small>EVENTO DE RECARGA</small><b>LUA DE SAKURA</b><em>⏱ ' + (rcAtivo() ? 'acaba em ' + fvTempo(RC_EV.fim - Date.now()) : Date.now() < RC_EV.ini ? 'começa em breve' : 'acabou') + '</em></div></div>' +
+    '<div class="rcHero" style="background-image:' + bnUrl(RC_EV.arte || 'bn_sakura') + '"><div class="rcTit"><small>EVENTO DE RECARGA</small><b>' + String(RC_EV.nome).toUpperCase().replace(/</g, '') + '</b><em>⏱ ' + (rcAtivo() ? 'acaba em ' + fvTempo(RC_EV.fim - Date.now()) : Date.now() < RC_EV.ini ? 'começa em breve' : 'acabou') + '</em></div></div>' +
     '<div class="rcProg"><span>Você recarregou <b>' + (I ? total.toLocaleString('pt-BR') : '—') + ' 💎</b> no evento</span><div class="rcBar"><i style="width:' + Math.min(100, (total / max) * 100).toFixed(1) + '%"></i>' + RC_EV.tiers.map((t) => '<u style="left:' + ((t.n / max) * 100).toFixed(1) + '%"></u>').join('') + '</div></div>' +
     '<div class="rcTiers"></div><div class="rcRodape"></div>';
   const T = box.querySelector('.rcTiers');
@@ -19008,7 +19333,9 @@ function rcRender() {
         }
         if (RC.info) RC.info.pegos = (RC.info.pegos || []).concat(t.k);
         sfx('coin', 0.9);
-        toast('🎁 Você ganhou: ' + t.nome + '! Use em Perfil → Avatar e Banner');
+        const cat = t.k.split(':')[0];
+        toast('🎁 Você ganhou: ' + t.nome + (j.correio ? '! Chegou no seu correio' : cat === 'a' || cat === 'b' ? '! Use em Perfil → Avatar e Banner' : '!'));
+        if (j.correio && typeof contaAtualiza === 'function') contaAtualiza();
         rcRender();
       } catch (e) {
         toast('😕 ' + e.message);
@@ -19037,7 +19364,7 @@ function rcRender() {
 // ---------- anúncios no BANNER do lobby (o que troca sozinho, em cima à esquerda) ----------
 // arte dos banners de anúncio (vira imagem de fundo)
 function anArte(k) {
-  if (k === 'recarga') return bnUrl('bn_sakura');
+  if (k === 'recarga') return bnUrl((RC_EV && RC_EV.arte) || 'bn_sakura');
   if (k === 'bandeirao') {
     try {
       return 'url(' + bandeiraoTex().image.toDataURL() + '), linear-gradient(120deg,#1d0f05,#4a1a06)';
@@ -19065,18 +19392,24 @@ function emo8() {
 function emoVit() {
   return PROF.emoVit && emoOwned(PROF.emoVit) ? PROF.emoVit : 'danca';
 }
-// roda dentro da partida (e no lobby pelo botão de testar): só os 8 escolhidos
+// v168: RODA redonda igual FF — 8 espaços em volta. No lobby abre tocando no personagem; na partida, no botão.
 function openEmoteWheel() {
-  if (inLobby && typeof emoTela === 'function' && !document.querySelector('#fvEmo.open')) return emoTela(); // lobby: abre a tela de montar a roda
   const W = document.getElementById('emoWheel'),
     G = document.getElementById('emoGrid');
+  W.classList.add('roda');
   G.innerHTML = '';
-  emo8().forEach((id) => {
-    const b = document.createElement('button');
+  emo8().forEach((id, i) => {
+    const b = document.createElement('button'),
+      a = ((-90 + i * 45) * Math.PI) / 180;
+    b.style.left = (50 + Math.cos(a) * 36).toFixed(1) + '%';
+    b.style.top = (50 + Math.sin(a) * 36).toFixed(1) + '%';
     if (!id) {
       b.className = 'vazio';
-      b.innerHTML = '<span>＋</span><b>Vazio</b>';
-      b.disabled = true;
+      b.innerHTML = '<span>＋</span>';
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (inLobby) (closeEmoteWheel(), (EMT.slot = i), emoTela());
+      });
     } else {
       const E = EMOTES[id];
       b.innerHTML = '<span>' + E.ic + '</span><b>' + E.n + '</b>';
@@ -19087,8 +19420,61 @@ function openEmoteWheel() {
     }
     G.appendChild(b);
   });
+  const c = document.createElement('button');
+  c.className = 'emoCentro';
+  c.innerHTML = inLobby ? '<span>⚙️</span><b>Editar</b>' : '<span>✕</span>';
+  c.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeEmoteWheel();
+    if (inLobby) emoTela();
+  });
+  G.appendChild(c);
   W.classList.add('open');
 }
+// lobby: tocar no personagem abre a roda
+const EMR = { x: 0, y: 0, t: 0 };
+function emoToqueBoneco(x, y) {
+  if (!inLobby || !player || document.querySelector('.fvScr.open, .ctBg.open, #emoWheel.open')) return false;
+  const B = new THREE.Box3().setFromObject(player);
+  if (B.isEmpty()) return false;
+  let x0 = 1e9,
+    y0 = 1e9,
+    x1 = -1e9,
+    y1 = -1e9;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).project(camera);
+    const sx = ((v.x + 1) / 2) * innerWidth,
+      sy = ((1 - v.y) / 2) * innerHeight;
+    x0 = Math.min(x0, sx);
+    x1 = Math.max(x1, sx);
+    y0 = Math.min(y0, sy);
+    y1 = Math.max(y1, sy);
+  }
+  const m = 10;
+  return x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m;
+}
+addEventListener(
+  'pointerdown',
+  (e) => {
+    EMR.x = e.clientX;
+    EMR.y = e.clientY;
+    EMR.t = performance.now();
+    EMR.alvo = e.target;
+  },
+  true,
+);
+addEventListener(
+  'pointerup',
+  (e) => {
+    try {
+      if (!inLobby || EMR.alvo !== e.target || e.target.tagName !== 'CANVAS') return;
+      if (Math.hypot(e.clientX - EMR.x, e.clientY - EMR.y) > 10 || performance.now() - EMR.t > 450) return; // foi arrastar, não tocar
+      if (emoToqueBoneco(e.clientX, e.clientY)) openEmoteWheel();
+    } catch (er) {}
+  },
+  true,
+);
 const EMT = { slot: 0, sel: null };
 function emoTela() {
   const P = fvTela('fvEmo', 'EMOTES'),
@@ -19261,6 +19647,257 @@ function arsLobby() {
     equipWeapon(id);
   }
   if (rig && rig.gun && !emoteSt) rig.gun.visible = true;
+}
+
+// ---------- v168: PAINEL DO CRIADOR com itens que dá pra VER (escolhedor visual) + editor de EVENTOS DE RECARGA ----------
+// arte de qualquer item: 'a:id' avatar, 'b:id' banner, 'e:id' emote, 'g:id' skin, 'p:id' paraquedas,
+// 'ch:id' personagem, 'm:N' / 'moedas' moedas, 'msg' só mensagem
+function itArte(k) {
+  if (k === 'msg') return '<span class="itEmo">✉️</span>';
+  if (k === 'moedas') return '<span class="itEmo">🪙</span>';
+  const [cat, id] = String(k).split(':');
+  try {
+    if (cat === 'm') return '<span class="itMoe">🪙<b>' + (+id).toLocaleString('pt-BR') + '</b></span>';
+    if (cat === 'a') return '<span class="itAv">' + avHTML(id) + '</span>';
+    if (cat === 'b') return '<span class="itBn" style="background-image:' + bnUrl(id) + '"></span>';
+    if (cat === 'ch') {
+      const im = typeof MX_THUMB === 'object' && MX_THUMB[id];
+      return im ? '<img class="itCh" src="' + im + '">' : '<span class="itEmo">🧍</span>';
+    }
+    const it = cosmFind(cat, id);
+    if (it) return '<span class="itCv">' + cosmPv(cat, it) + '</span>';
+  } catch (e) {}
+  return '<span class="itEmo">🎁</span>';
+}
+function itNome(k) {
+  const [cat, id] = String(k).split(':');
+  if (cat === 'm') return (+id).toLocaleString('pt-BR') + ' moedas';
+  const L = admItens().find(([c, i]) => c === cat && i === id);
+  return L ? L[2].replace(/^\S+\s/, '') : id || k;
+}
+const PK_CATS = [
+  ['a', '🖼️ Avatares'],
+  ['b', '🏳️ Banners'],
+  ['e', '😄 Emotes'],
+  ['g', '🔫 Skins'],
+  ['p', '🪂 Paraquedas'],
+  ['ch', '🧍 Personagens'],
+];
+// escolhedor visual: extra = lista de opções especiais [[valor, texto]] (moedas, mensagem); onPick(valor, nome)
+function admPick(titulo, extra, onPick, cats) {
+  let P = document.getElementById('admPk');
+  if (!P) {
+    P = ctEl('div', 'ctBg');
+    P.id = 'admPk';
+    document.body.appendChild(P);
+    P.addEventListener('click', (e) => e.target === P && P.classList.remove('open'));
+    P.addEventListener('keydown', (e) => e.stopPropagation());
+  }
+  const todos = admItens().concat(
+    AVATARS.filter((o) => o.oculto).map((o) => ['a', o.id, '🖼️ ' + o.name]),
+    BANNERS.filter((o) => o.oculto).map((o) => ['b', o.id, '🏳️ ' + o.name]),
+  );
+  const abas = (extra && extra.length ? [['x', '⭐ Especiais']] : []).concat(PK_CATS.filter(([c]) => (!cats || cats.includes(c)) && todos.some((t) => t[0] === c)));
+  let aba = abas[0][0],
+    q = '';
+  const desenha = () => {
+    P.innerHTML = '';
+    const box = P.appendChild(ctEl('div', 'ctBox pkBox'));
+    box.appendChild(ctEl('button', 'ctX', '✕')).onclick = () => P.classList.remove('open');
+    box.appendChild(ctEl('div', 'amgTop', '<b>' + titulo + '</b>'));
+    const tb = box.appendChild(ctEl('div', 'ctTabs'));
+    abas.forEach(([k, n]) => {
+      const b = tb.appendChild(ctEl('button', aba === k ? 'on' : ''));
+      b.textContent = n;
+      b.onclick = () => ((aba = k), desenha());
+    });
+    const s = box.appendChild(ctEl('input', 'pkBusca'));
+    s.placeholder = '🔎 Procurar pelo nome...';
+    s.value = q;
+    s.oninput = () => {
+      q = s.value.toLowerCase();
+      G.querySelectorAll('.pkC').forEach((c) => (c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none'));
+    };
+    const G = box.appendChild(ctEl('div', 'pkGrid'));
+    const L = aba === 'x' ? extra.map(([v, t]) => [v, t]) : todos.filter((t) => t[0] === aba).map(([c, id, n]) => [c + ':' + id, n.replace(/^\S+\s/, '')]);
+    L.forEach(([v, n]) => {
+      const it = v.includes(':') ? (v.startsWith('a:') ? AVATARS : v.startsWith('b:') ? BANNERS : null) : null,
+        oc = it && (it.find((o) => o.id === v.split(':')[1]) || {}).oculto,
+        c = G.appendChild(ctEl('button', 'pkC' + (oc ? ' oc' : ''), itArte(v) + '<b></b>' + (oc ? '<i>GUARDADO</i>' : '')));
+      c.querySelector('b').textContent = n;
+      c.onclick = () => {
+        P.classList.remove('open');
+        onPick(v, n);
+      };
+    });
+    if (q) s.oninput();
+  };
+  desenha();
+  P.classList.add('open');
+}
+// troca um <select> de itens por um botão com a arte do item (abre o escolhedor visual)
+function admSelVisual(sel) {
+  if (!sel || sel._vis) return;
+  sel._vis = 1;
+  sel.style.display = 'none';
+  const b = ctEl('button', 'pkSel');
+  b.type = 'button';
+  sel.parentNode.insertBefore(b, sel);
+  const extra = [...sel.options].filter((o) => !o.value.includes(':')).map((o) => [o.value, o.textContent]);
+  const mostra = () => {
+    const o = sel.options[sel.selectedIndex];
+    b.innerHTML = itArte(sel.value) + '<span><b class="pkN"></b><small>toque para trocar</small></span>';
+    b.querySelector('.pkN').textContent = o ? o.textContent.replace(/^\S+\s/, '') : '—';
+  };
+  b.onclick = () =>
+    admPick('Escolher item', extra, (v) => {
+      sel.value = v;
+      sel.dispatchEvent(new Event('change'));
+      if (typeof sel.onchange === 'function') sel.onchange();
+      mostra();
+    });
+  sel.addEventListener('change', mostra);
+  mostra();
+}
+// ---------- editor de eventos de recarga ----------
+const ADR = { lista: null, ed: null };
+async function admRecargas() {
+  const box = socAbre('admRcP', 'adm admRc');
+  box.appendChild(ctEl('div', 'amgTop', '<b>💎 EVENTOS DE RECARGA</b>'));
+  const L = box.appendChild(ctEl('div', 'admRcL'));
+  L.appendChild(ctEl('p', 'ctInfo', '⏳ Carregando...'));
+  try {
+    ADR.lista = (await contaApi('admin', { acao: 'recargas' })).recargas;
+  } catch (e) {
+    L.innerHTML = '';
+    return (L.appendChild(ctEl('p', 'ctErr')).textContent = e.message);
+  }
+  admRcLista(box, L);
+}
+function admRcLista(box, L) {
+  L.innerHTML = '';
+  const now = Date.now(),
+    dt = (t) => new Date(t).toLocaleDateString('pt-BR');
+  if (!ADR.lista.length) L.appendChild(ctEl('p', 'ctInfo', 'Nenhum evento ainda. Crie o primeiro!'));
+  ADR.lista
+    .slice()
+    .sort((a, b) => b.ini - a.ini)
+    .forEach((e) => {
+      const st = now < e.ini ? ['🕒 AGENDADO', 'ag'] : now <= e.fim ? ['🟢 ATIVO', 'on'] : ['⚫ ACABOU', 'off'],
+        c = L.appendChild(ctEl('div', 'admRcC ' + st[1]));
+      c.innerHTML = '<div class="admRcBn" style="background-image:' + bnUrl(e.arte) + '"><b></b><span>' + st[0] + '</span></div><small>📅 ' + dt(e.ini) + ' até ' + dt(e.fim) + '</small>';
+      c.querySelector('b').textContent = e.nome;
+      const T = c.appendChild(ctEl('div', 'admRcT'));
+      e.tiers.forEach((t, i) => {
+        const d = T.appendChild(ctEl('div', 'admRcTi', itArte(t.k) + '<b>' + t.n + ' 💎</b><small>' + (e.pegos ? e.pegos[i] : 0) + ' pegaram</small>'));
+        d.title = t.nome;
+      });
+      const A = c.appendChild(ctEl('div', 'ctRow'));
+      A.appendChild(ctEl('button', 'ctBtn sm', '✏️ Editar')).onclick = () => admRcEditor(JSON.parse(JSON.stringify(e)));
+      A.appendChild(ctEl('button', 'ctBtn sm', '🗑️ Apagar')).onclick = async (ev) => {
+        const b = ev.target;
+        if (!b._ok) {
+          b._ok = 1;
+          b.textContent = 'Toque de novo pra apagar';
+          return;
+        }
+        try {
+          ADR.lista = (await contaApi('admin', { acao: 'recarga_apagar', id: e.id })).recargas;
+          toast('🗑️ Evento apagado');
+          admRcLista(box, L);
+        } catch (er) {
+          toast('😕 ' + er.message);
+        }
+      };
+    });
+  const nv = L.appendChild(ctEl('button', 'ctOk', '＋ NOVO EVENTO DE RECARGA'));
+  nv.onclick = () => {
+    const ini = new Date(),
+      fim = new Date(Date.now() + 14 * 864e5);
+    admRcEditor({ id: '', nome: '', arte: 'bn_sakura', ini: ini.getTime(), fim: fim.getTime(), tiers: [] });
+  };
+}
+function admRcEditor(e) {
+  ADR.ed = e;
+  const box = socAbre('admRcP', 'adm admRc');
+  box.appendChild(ctEl('div', 'amgTop', '<b>' + (e.id ? '✏️ EDITAR EVENTO' : '＋ NOVO EVENTO') + '</b>'));
+  const dia = (t) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10); // horário de Brasília
+  const G = box.appendChild(ctEl('div', 'admGrid'));
+  const l1 = G.appendChild(ctEl('div', 'admLine'));
+  const nome = l1.appendChild(ctEl('input'));
+  nome.placeholder = 'Nome do evento (ex.: Recarga de Carnaval)';
+  nome.maxLength = 40;
+  nome.value = e.nome || '';
+  const l2 = G.appendChild(ctEl('div', 'admLine'));
+  l2.appendChild(ctEl('span', 'admLb', 'Começa'));
+  const ini = l2.appendChild(ctEl('input'));
+  ini.type = 'date';
+  ini.value = dia(e.ini);
+  l2.appendChild(ctEl('span', 'admLb', 'Termina'));
+  const fim = l2.appendChild(ctEl('input'));
+  fim.type = 'date';
+  fim.value = dia(e.fim);
+  // arte (banner)
+  box.appendChild(ctEl('div', 'amgSub', 'ARTE DO EVENTO (banner do lobby e da tela de Eventos)'));
+  const ar = box.appendChild(ctEl('button', 'pkSel grande'));
+  const mostraArte = () => (ar.innerHTML = '<span class="itBn g" style="background-image:' + bnUrl(e.arte) + '"></span><span><b class="pkN">' + itNome('b:' + e.arte) + '</b><small>toque para trocar</small></span>');
+  mostraArte();
+  ar.onclick = () => admPick('Arte do evento', [], (v) => ((e.arte = v.split(':')[1]), mostraArte()), ['b']);
+  // prêmios
+  box.appendChild(ctEl('div', 'amgSub', 'PRÊMIOS (recarregue X 💎 e ganhe)'));
+  const T = box.appendChild(ctEl('div', 'admRcEd'));
+  const desenhaT = () => {
+    T.innerHTML = '';
+    e.tiers.sort((a, b) => a.n - b.n);
+    e.tiers.forEach((t, i) => {
+      const r = T.appendChild(ctEl('div', 'admRcR'));
+      r.appendChild(ctEl('span', 'admLb', 'Recarregue'));
+      const n = r.appendChild(ctEl('input'));
+      n.type = 'number';
+      n.min = 1;
+      n.value = t.n;
+      n.onchange = () => (t.n = Math.max(1, Math.floor(+n.value || 1)));
+      r.appendChild(ctEl('span', 'admLb', '💎 e ganhe'));
+      const b = r.appendChild(ctEl('button', 'pkSel'));
+      b.innerHTML = itArte(t.k) + '<span><b class="pkN"></b><small>trocar</small></span>';
+      b.querySelector('.pkN').textContent = t.nome;
+      b.onclick = () => admRcPremio((k, nm) => ((t.k = k), (t.nome = nm), desenhaT()));
+      r.appendChild(ctEl('button', 'ctBtn sm', '✕')).onclick = () => (e.tiers.splice(i, 1), desenhaT());
+    });
+    if (e.tiers.length < 6) {
+      const add = T.appendChild(ctEl('button', 'ctBtn', '＋ Adicionar prêmio'));
+      add.onclick = () =>
+        admRcPremio((k, nm) => {
+          const ult = e.tiers.length ? e.tiers[e.tiers.length - 1].n : 0;
+          e.tiers.push({ n: ult ? ult * 2 : 100, k, nome: nm });
+          desenhaT();
+        });
+    }
+  };
+  desenhaT();
+  const R = box.appendChild(ctEl('div', 'ctRow c'));
+  R.appendChild(ctEl('button', 'ctBtn', '◀ Voltar')).onclick = () => admRecargas();
+  const sv = R.appendChild(ctEl('button', 'ctBtn y', '💾 SALVAR E PUBLICAR'));
+  sv.onclick = async () => {
+    sv.disabled = true;
+    try {
+      const j = await contaApi('admin', {
+        acao: 'recarga_salvar',
+        ev: { id: e.id, nome: nome.value, arte: e.arte, ini: ini.value + 'T00:00:00-03:00', fim: fim.value + 'T23:59:59-03:00', tiers: e.tiers.map((t) => ({ n: t.n, k: t.k, nome: t.nome })) },
+      });
+      ADR.lista = j.recargas;
+      toast('✅ Evento salvo! Já aparece pra todo mundo no período');
+      evBusca && evBusca();
+      admRecargas();
+    } catch (er) {
+      toast('😕 ' + er.message);
+      sv.disabled = false;
+    }
+  };
+}
+// escolhe o prêmio: item do jogo ou moedas
+function admRcPremio(cb) {
+  admPick('Escolher prêmio', [500, 1000, 2000, 3000, 5000, 10000].map((n) => ['m:' + n, n.toLocaleString('pt-BR') + ' moedas']), (v, n) => cb(v, n));
 }
 
 function init() {
@@ -36853,6 +37490,89 @@ BANNERS.push({ id: 'bn_sakura', name: 'Lua de Sakura', rar: 'l', rl: 'recarga' }
 BN_ART2.bn_sakura = (g, R) => [g('#160a33', '#160a33'), rcSakuraBanner(++_avN, R)];
 BN_ART2.bn_sombrio = (g, R) => [g('#050106', '#050106'), rcSombrioBanner(++_avN, R)];
 
+// ---------- v168: prêmios GUARDADOS para os próximos eventos de recarga ----------
+// Não aparecem na loja nem na tela de avatar/banner até alguém ganhar. O Criador usa nos eventos.
+MASC.av_raposa = (k) =>
+  mcFundo(k, '#ff7a1a', '#3a1000', '#ffd0a0', 81) +
+  mcSym(
+    mcP('55,30 74,2 82,32', '#e8631a') + mcF('59,29 73,10 77,30', '#3a1a0a') +
+    mcP('50,24 62,25 80,33 92,50 82,56 86,64 70,68 60,82 50,90', '#f07a22') +
+    mcF('50,24 58,25 55,44 50,46', '#c95510') + mcF('80,33 92,50 82,56 76,44', '#d4661a') +
+    mcP('58,56 86,64 70,68 60,82 50,90 50,62', '#fff4e6') +
+    mcP('53,44 70,39 68,43 56,47', MC_O) +
+    '<polygon points="56,47 68,43 64,51" fill="#7dff4a" filter="url(#mcG' + k + ')"/><polygon points="61.5,44.5 63,44 62,50" fill="' + MC_O + '"/>' +
+    mcP('50,76 55,76 53,81 50,82', '#14161d') +
+    '<path d="M50 84 L54 85" stroke="' + MC_O + '" stroke-width="1.4"/>',
+  ) +
+  mcMoldura(MC_RAR.l);
+
+function rc2Fenix(k, R) {
+  let s =
+    '<defs>' + vfDefs(k) +
+    '<linearGradient id="fxP1' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".45" stop-color="#ffb020"/><stop offset="1" stop-color="#e0300a"/></linearGradient>' +
+    '<linearGradient id="fxP2' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7c4"/><stop offset="1" stop-color="#ff7a18"/></linearGradient>' +
+    '<linearGradient id="fxC' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0402"/><stop offset=".55" stop-color="#5a0e04"/><stop offset="1" stop-color="#c2410c"/></linearGradient>' +
+    '<radialGradient id="fxL' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6c0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffb020" stop-opacity=".55"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="fxCorpo' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#ff9a1a"/><stop offset="1" stop-color="#d42a08"/></linearGradient></defs>';
+  s += '<rect width="300" height="100" fill="url(#fxC' + k + ')"/>';
+  s += '<circle cx="211" cy="48" r="62" fill="url(#fxL' + k + ')"><animate attributeName="r" values="58;64;58" dur="2.4s" repeatCount="indefinite"/></circle>';
+  // cauda de fogo
+  s += '<g opacity=".95"><path d="M211 62 C200 80 186 92 160 100 L176 100 C196 92 206 82 211 70 C216 82 226 92 246 100 L262 100 C236 92 222 80 211 62z" fill="url(#fxP1' + k + ')"/><path d="M211 64 C206 80 200 90 190 100 L232 100 C222 90 216 80 211 64z" fill="#fff3a0" opacity=".8"/></g>';
+  const P = { a: ['url(#fxP1' + k + ')', '#ffe07a'], b: ['url(#fxP2' + k + ')', '#ffb020'], c: ['#ffd24a', '#ff8a1a'], d: ['#fff1a8', '#ffb020'] };
+  s += '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="2.6s" repeatCount="indefinite"/>';
+  s += vfAsa(205, 50, -1, 56, k, P) + vfAsa(217, 50, 1, 56, k, P);
+  // corpo, cabeça, bico e crista
+  s += '<path d="M211 30 C219 34 221 46 218 58 C216 66 213 70 211 72 C209 70 206 66 204 58 C201 46 203 34 211 30z" fill="url(#fxCorpo' + k + ')" stroke="#7a1a02" stroke-width="1"/>';
+  s += '<circle cx="211" cy="28" r="6" fill="#ffd24a" stroke="#7a1a02" stroke-width="1"/><path d="M211 31 L208 37 L214 37z" fill="#5a2a00"/>';
+  s += '<path d="M207 26.5 L209.5 27 L208.2 28.4z M215 26.5 L212.5 27 L213.8 28.4z" fill="#3a0a00"/>';
+  s += '<path d="M206 23 C204 14 208 10 210 6 C210 12 212 14 211 22z M216 23 C219 15 216 10 214 7 C214 13 213 15 212 22z M211 22 C210 14 212 8 211 2 C214 8 214 15 212 22z" fill="#ffb020" stroke="#c2410c" stroke-width=".6"><animate attributeName="opacity" values="1;.7;1" dur=".9s" repeatCount="indefinite"/></path>';
+  s += '</g>';
+  for (let i = 0; i < 26; i++) {
+    const x = R() * 300,
+      d = (2.6 + R() * 3).toFixed(1);
+    s += '<circle cx="' + x.toFixed(0) + '" cy="104" r="' + (0.6 + R() * 1.3).toFixed(1) + '" fill="' + (R() < 0.5 ? '#ffd24a' : '#ff7a1a') + '"><animate attributeName="cy" from="104" to="-6" dur="' + d + 's" begin="-' + (R() * 5).toFixed(1) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="' + d + 's" begin="-' + (R() * 5).toFixed(1) + 's" repeatCount="indefinite"/></circle>';
+  }
+  s += '<rect x="1.2" y="1.2" width="297.6" height="97.6" fill="none" stroke="url(#vfOuro' + k + ')" stroke-width="2.2"/>';
+  s += '<rect x="-80" y="0" width="30" height="100" fill="#fff6c0" opacity=".14" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="3.4s" repeatCount="indefinite"/></rect>';
+  return s;
+}
+function rc2Neon(k, R) {
+  let s =
+    '<defs><linearGradient id="nnC' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030f"/><stop offset=".7" stop-color="#1b0d3a"/><stop offset="1" stop-color="#2a0f4a"/></linearGradient>' +
+    '<filter id="nnG' + k + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  s += '<rect width="300" height="100" fill="url(#nnC' + k + ')"/>';
+  // prédios no fundo
+  for (let i = 0; i < 16; i++) {
+    const x = i * 20 - 6 + R() * 8,
+      w = 14 + R() * 12,
+      h = 34 + R() * 46;
+    s += '<rect x="' + x.toFixed(0) + '" y="' + (82 - h).toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" fill="#0d0820" stroke="#3a2a6a" stroke-width=".5"/>';
+    for (let j = 0; j < 8; j++)
+      if (R() < 0.45) s += '<rect x="' + (x + 2 + R() * (w - 5)).toFixed(1) + '" y="' + (82 - h + 3 + R() * (h - 8)).toFixed(1) + '" width="2" height="1.6" fill="' + (R() < 0.5 ? '#ff3ad8' : '#3af0ff') + '" opacity=".75"/>';
+  }
+  // letreiros
+  const placa = (x, y, w, h, cor, txt, d) =>
+    '<g filter="url(#nnG' + k + ')"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" fill="none" stroke="' + cor + '" stroke-width="1.2"/><text x="' + (x + w / 2) + '" y="' + (y + h * 0.72) + '" font-size="' + h * 0.62 + '" font-weight="900" text-anchor="middle" fill="' + cor + '" font-family="sans-serif">' + txt + '</text><animate attributeName="opacity" values="1;1;.25;1;1;1;.4;1" dur="' + d + 's" repeatCount="indefinite"/></g>';
+  s += placa(26, 24, 30, 11, '#ff3ad8', 'WB', 3.2) + placa(120, 34, 40, 10, '#3af0ff', 'BULLET', 4.4) + placa(250, 20, 34, 12, '#ffe14a', '24H', 5.1);
+  // chão molhado com reflexo
+  s += '<rect y="82" width="300" height="18" fill="#090514"/><rect y="82" width="300" height="1.2" fill="#3af0ff" opacity=".5"/>';
+  s += '<rect x="26" y="84" width="30" height="10" fill="#ff3ad8" opacity=".18"/><rect x="120" y="84" width="40" height="8" fill="#3af0ff" opacity=".15"/>';
+  // figura de capuz com visor
+  s += '<g transform="translate(212 50)"><path d="M-9 34 L-7 8 C-7 -2 -4 -8 0 -9 C4 -8 7 -2 7 8 L9 34z" fill="#06040c"/><path d="M-6 -1 C-6 -10 6 -10 6 -1 L5 3 L-5 3z" fill="#06040c"/><rect x="-4.5" y="-3" width="9" height="2.2" rx="1" fill="#3af0ff" filter="url(#nnG' + k + ')"/><path d="M7 8 L15 26" stroke="#ff3ad8" stroke-width="1.4" filter="url(#nnG' + k + ')"/></g>';
+  // chuva
+  for (let i = 0; i < 70; i++) {
+    const x = R() * 320,
+      d = (0.5 + R() * 0.5).toFixed(2);
+    s += '<line x1="' + x.toFixed(0) + '" y1="-10" x2="' + (x - 3).toFixed(0) + '" y2="0" stroke="#9fd8ff" stroke-width=".6" opacity=".55"><animateTransform attributeName="transform" type="translate" values="0 0;-12 112" dur="' + d + 's" begin="-' + (R() * 1).toFixed(2) + 's" repeatCount="indefinite"/></line>';
+  }
+  s += '<rect x="1.2" y="1.2" width="297.6" height="97.6" fill="none" stroke="#ff3ad8" stroke-width="2"/><rect x="3.5" y="3.5" width="293" height="93" fill="none" stroke="#3af0ff" stroke-width=".8" opacity=".7"/>';
+  return s;
+}
+AVATARS.push({ id: 'av_raposa', name: 'Raposa', ic: '🦊', rar: 'l', rl: 'recarga', oculto: true, svg: (k) => MASC.av_raposa(k) });
+BANNERS.push({ id: 'bn_fenix', name: 'Fênix', rar: 'l', rl: 'recarga', oculto: true }, { id: 'bn_neon_chuva', name: 'Chuva Neon', rar: 'l', rl: 'recarga', oculto: true });
+BN_ART2.bn_fenix = (g, R) => [g('#1a0402', '#1a0402'), rc2Fenix(++_avN, R)];
+BN_ART2.bn_neon_chuva = (g, R) => [g('#05030f', '#05030f'), rc2Neon(++_avN, R)];
+
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
 COSM_N.a = 'Avatar';
@@ -37072,8 +37792,8 @@ function avEscolher(aba) {
   if (aba === 'a') {
     lista.push({ id: 'avc', name: 'Meu personagem', livre: 1 });
     CHARS.filter((c) => chOwned(c.id) && MX_THUMB[c.id]).forEach((c) => lista.push({ id: 'avc_' + c.id, name: c.n, livre: 1 }));
-    AVATARS.forEach((it) => lista.push(it));
-  } else BANNERS.forEach((it) => lista.push(it));
+    AVATARS.forEach((it) => (!it.oculto || ownsCosm(it)) && lista.push(it)); // v168: guardados só aparecem pra quem ganhou
+  } else BANNERS.forEach((it) => (!it.oculto || ownsCosm(it)) && lista.push(it));
   const atual = aba === 'a' ? avMeu() : bnMeu();
   lista.forEach((it) => {
     const tem = it.livre || ownsCosm(it),
@@ -40700,7 +41420,7 @@ function fvCorreio(aba, sel) {
 // ===== EVENTOS =====
 function fvEvLista() {
   const L = [];
-  if (rcAtivo()) L.push({ k: 'recarga', n: 'Evento de Recarga', ic: '💎', cor: ['#e86a9a', '#160a33'], d: '', t: RC_EV.fim - Date.now(), go: null, render: rcMonta }); // v166
+  if (rcVisivel()) L.push({ k: 'recarga', n: RC_EV.nome, ic: '💎', cor: ['#e86a9a', '#160a33'], d: '', t: RC_EV.fim - Date.now(), go: null, render: rcMonta }); // v166
   EVT.list
     .filter((e) => e.fim > Date.now() + EVT.delta)
     .forEach((e) =>
@@ -44659,6 +45379,7 @@ function admRender() {
   at.appendChild(ctEl('button', 'ctBtn sm', '📢 Correio p/ todos')).onclick = admCorreioTodos; // v132
   at.appendChild(ctEl('button', 'ctBtn sm', '🔄 Atualizar jogo')).onclick = admAtualizar; // v134
   at.appendChild(ctEl('button', 'ctBtn sm', '💰 Vendas')).onclick = admVendas;
+  at.appendChild(ctEl('button', 'ctBtn sm', '💎 Recarga')).onclick = admRecargas; // v168
   const f = box.appendChild(ctEl('form', 'amgAdd'));
   const i = f.appendChild(ctEl('input'));
   i.placeholder = 'ID do jogador (6 números)';
@@ -44764,6 +45485,7 @@ function admRender() {
     o.value = c + ':' + id;
     o.textContent = n;
   });
+  admSelVisual(sel); // v168: mostra a arte do item
   const ib = ir.appendChild(ctEl('button', 'ctBtn y', '🎁 Enviar item'));
   ib.onclick = () => {
     const [c, id] = sel.value.split(':'),
@@ -45817,6 +46539,7 @@ async function evBusca() {
     EVT.pegos = j.pegos || [];
     EVT.delta = (j.agora || Date.now()) - Date.now();
     EVT.t = Date.now();
+    if ('recarga' in j) RC_EV = j.recarga; // v168: evento de recarga que o Criador configurou
   } catch (e) {}
   evBar();
   // presente de evento: quem tem conta ganha uma vez
@@ -45933,6 +46656,7 @@ async function admEventos() {
     o.value = c + ':' + id;
     o.textContent = n;
   });
+  admSelVisual(it); // v168: escolhe vendo o item
   const qt = l3.appendChild(ctEl('input'));
   qt.type = 'number';
   qt.value = 500;
@@ -46454,8 +47178,8 @@ function lojaRender() {
     if (typeof rcAtivo === 'function' && rcAtivo()) {
       // v165: faixa do evento de recarga
       const ev = L.appendChild(ctEl('button', 'ljEvRc'));
-      ev.style.backgroundImage = bnUrl('bn_sakura');
-      ev.innerHTML = '<b>🌸 EVENTO DE RECARGA</b><small>Recarregue 100 💎 e ganhe o Avatar Samurai · toque para ver</small>';
+      ev.style.backgroundImage = bnUrl(RC_EV.arte || 'bn_sakura');
+      ev.innerHTML = '<b>💎 EVENTO DE RECARGA · ' + String(RC_EV.nome).replace(/</g, '') + '</b><small>Recarregue ' + RC_EV.tiers[0].n + ' 💎 e ganhe ' + String(RC_EV.tiers[0].nome).replace(/</g, '') + ' · toque para ver</small>';
       ev.onclick = () => (socFecha('dmP'), rcAbre());
     }
     const G = L.appendChild(ctEl('div', 'ljPacs'));
@@ -48656,7 +49380,7 @@ function setupTouch() {
   fl.addEventListener('touchcancel', flend);
   const eb = document.getElementById('emoBtn');
   eb.addEventListener('click', openEmoteWheel);
-  document.getElementById('lbEmote').addEventListener('click', openEmoteWheel);
+  document.getElementById('lbEmote').addEventListener('click', () => emoTela()); // v168: botão do lobby monta a roda; tocar no boneco abre a roda
   document.getElementById('emoWheel').addEventListener('click', closeEmoteWheel);
   const rb = document.getElementById('runBtn');
   rb.addEventListener('touchstart', (e) => {

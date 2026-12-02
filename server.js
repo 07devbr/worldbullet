@@ -1004,29 +1004,82 @@ const ITENS_D = {
   'e:bandeirao': [199, 'Bandeirão'], // v160: emote lendário
 };
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
-// v165: EVENTO DE RECARGA — conta os diamantes comprados (pedidos pagos) dentro do período e libera prêmios.
-// Os prêmios entram em itens_pagos (nunca se perdem, igual item comprado com diamante).
-const RECARGA = {
+// v168: EVENTOS DE RECARGA configuráveis pelo Painel do Criador (guardados em config 'recargas').
+// Conta os diamantes comprados (pedidos pagos) dentro do período de cada evento e libera os prêmios.
+// Itens entram em itens_pagos (nunca se perdem); moedas vão pro correio. Quem pegou fica marcado em
+// "eventos" como 'rcp|<evento>|<prêmio>'.
+const RC_RESGATE = 7 * 864e5; // dá para pegar o prêmio até 7 dias depois do fim
+const RC_SAKURA = {
   id: 'rc_sakura',
-  nome: 'Recarga da Lua de Sakura',
+  nome: 'Lua de Sakura',
+  arte: 'bn_sakura',
   ini: Date.parse('2026-12-01T00:00:00-03:00'),
   fim: Date.parse('2027-01-10T23:59:59-03:00'),
-  resgate: 7 * 864e5, // dá para pegar o prêmio até 7 dias depois do fim
   tiers: [
     { n: 100, k: 'a:av_samurai', nome: 'Avatar Samurai' },
     { n: 200, k: 'b:bn_sakura', nome: 'Banner Lua de Sakura' },
     { n: 500, k: 'b:bn_sombrio', nome: 'Banner Asas Sombrias' },
   ],
 };
-async function recargaTotal(uid) {
+const RCG = { t: 0, list: null };
+async function recargas(forca) {
+  if (forca || !RCG.list || Date.now() - RCG.t > 20e3) {
+    try {
+      const v = await XB.c.get('recargas');
+      RCG.list = Array.isArray(v) ? v : [RC_SAKURA]; // ainda não configurou: fica o da Lua de Sakura
+    } catch (e) {
+      if (!RCG.list) RCG.list = [RC_SAKURA];
+    }
+    RCG.t = Date.now();
+  }
+  return RCG.list;
+}
+// o evento que vale agora (ou o último que acabou há menos de 7 dias, pra pegar prêmio)
+async function recargaAtual() {
+  const now = Date.now(),
+    L = await recargas();
+  const at = L.filter((e) => e.ini <= now && now <= e.fim).sort((a, b) => a.fim - b.fim)[0];
+  if (at) return { ev: at, ativo: true };
+  const rec = L.filter((e) => e.fim < now && now <= e.fim + RC_RESGATE).sort((a, b) => b.fim - a.fim)[0];
+  return rec ? { ev: rec, ativo: false } : null;
+}
+const rcPub = (e, ativo) => (e ? { id: e.id, nome: e.nome, arte: e.arte || 'bn_sakura', ini: e.ini, fim: e.fim, ativo: !!ativo, tiers: arr(e.tiers).map((x) => ({ n: x.n, k: x.k, nome: x.nome })) } : null);
+const rcPego = (r, ev, k) => arr(r.eventos).includes('rcp|' + ev.id + '|' + k) || (!k.startsWith('m:') && ev.id === 'rc_sakura' && arr(r.itens_pagos).includes(k));
+async function recargaTotal(uid, ev) {
   const L = await XB.p.lista(uid);
   return arr(L)
     .filter((q) => q && q.status === 'pago')
     .filter((q) => {
       const t = Date.parse(q.pago || q.criado);
-      return t >= RECARGA.ini && t <= RECARGA.fim;
+      return t >= ev.ini && t <= ev.fim;
     })
     .reduce((a, q) => a + n0(q.diamantes), 0);
+}
+// confere o evento que o Criador mandou salvar
+const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm'];
+function rcValida(b) {
+  const nome = limpaTxt(b.nome, 40),
+    ini = Date.parse(String(b.ini || '')),
+    fim = Date.parse(String(b.fim || ''));
+  if (!nome) throw new Erro(400, 'Dê um nome pro evento.');
+  if (!(ini > 0) || !(fim > ini)) throw new Erro(400, 'Datas inválidas (o fim tem que ser depois do começo).');
+  if (fim - ini > 120 * 864e5) throw new Erro(400, 'O evento pode durar no máximo 120 dias.');
+  const tiers = arr(b.tiers)
+    .slice(0, 6)
+    .map((x) => {
+      const n = Math.floor(+x.n),
+        k = String(x.k || ''),
+        [cat, id] = k.split(':');
+      if (!(n >= 1 && n <= 100000)) throw new Erro(400, 'Quantidade de diamantes inválida em um prêmio.');
+      if (!RC_CATS.includes(cat) || !id || !/^[a-z0-9_]{1,40}$/.test(id)) throw new Erro(400, 'Prêmio inválido.');
+      if (cat === 'm' && !(+id >= 1 && +id <= 1e6)) throw new Erro(400, 'Quantidade de moedas inválida.');
+      return { n, k, nome: limpaTxt(x.nome, 40) || id };
+    })
+    .sort((a, b) => a.n - b.n);
+  if (!tiers.length) throw new Erro(400, 'Coloque pelo menos 1 prêmio.');
+  if (new Set(tiers.map((x) => x.k)).size !== tiers.length) throw new Erro(400, 'Tem prêmio repetido.');
+  const arte = /^bn_[a-z0-9_]{1,30}$/.test(String(b.arte || '')) ? String(b.arte) : 'bn_sakura';
+  return { id: /^rc_[a-z0-9]{3,20}$/.test(String(b.id || '')) ? String(b.id) : 'rc_' + Date.now().toString(36), nome, arte, ini, fim, tiers };
 }
 // uma mexida de diamantes por vez por conta (duas compras juntas não somem com nada)
 const FILA_DM = new Map();
@@ -1581,26 +1634,36 @@ const API = {
     const L = await XB.p.lista(r.uid);
     return { compras: L.filter((q) => q.status === 'pago').map((q) => ({ id: q.id, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado })) };
   },
-  // v165: evento de recarga (ver o progresso / pegar o prêmio)
+  // v168: evento de recarga (ver o progresso / pegar o prêmio)
   async recarga(b) {
     const r0 = await quem(b),
-      ev = { id: RECARGA.id, nome: RECARGA.nome, ini: RECARGA.ini, fim: RECARGA.fim, tiers: RECARGA.tiers.map((x) => ({ n: x.n, k: x.k, nome: x.nome })) };
+      A = await recargaAtual();
+    if (!A) return { ev: null, total: 0, pegos: [], agora: Date.now() };
+    const ev = A.ev;
     if (b.acao !== 'pegar') {
-      const total = await recargaTotal(r0.uid);
-      return { ev, total, pegos: RECARGA.tiers.filter((x) => arr(r0.itens_pagos).includes(x.k)).map((x) => x.k), agora: Date.now() };
+      const total = await recargaTotal(r0.uid, ev);
+      return { ev: rcPub(ev, A.ativo), total, pegos: arr(ev.tiers).filter((x) => rcPego(r0, ev, x.k)).map((x) => x.k), agora: Date.now() };
     }
-    const T = RECARGA.tiers.find((x) => x.k === String(b.k || ''));
+    const T = arr(ev.tiers).find((x) => x.k === String(b.k || ''));
     if (!T) throw new Erro(400, 'Prêmio inválido.');
-    if (Date.now() < RECARGA.ini || Date.now() > RECARGA.fim + RECARGA.resgate) throw new Erro(400, 'Esse evento já acabou.');
     if (estourou('rc:' + r0.uid, 20, 60e3)) throw new Erro(429, 'Calma, muitas tentativas seguidas.');
     return filaDm(r0.uid, async () => {
       const r = await DB.get(r0.uid);
-      if (arr(r.itens_pagos).includes(T.k)) return { ok: true, ja: true, itensPagos: arr(r.itens_pagos) };
-      const total = await recargaTotal(r.uid);
+      if (rcPego(r, ev, T.k)) return { ok: true, ja: true, itensPagos: arr(r.itens_pagos) };
+      const total = await recargaTotal(r.uid, ev);
       if (total < T.n) throw new Erro(400, 'Faltam ' + (T.n - total) + ' 💎 de recarga para esse prêmio.');
-      const r2 = await DB.update(r.uid, { itens_pagos: arr(r.itens_pagos).concat(T.k) });
-      console.log('🎁 recarga', r.uid, T.k, total);
-      return { ok: true, item: T.k, nome: T.nome, itensPagos: arr((r2 && r2.itens_pagos) || arr(r.itens_pagos).concat(T.k)) };
+      const marca = arr(r.eventos).concat('rcp|' + ev.id + '|' + T.k).slice(-300),
+        [cat, id] = T.k.split(':');
+      let patch = { eventos: marca };
+      if (cat === 'm') {
+        // moedas: chegam no correio
+        const caixa = arr(r.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: +id, msg: '💎 Prêmio do evento de recarga ' + ev.nome }).slice(-50);
+        patch.caixa = caixa;
+      } else if (!arr(r.itens_pagos).includes(T.k)) patch.itens_pagos = arr(r.itens_pagos).concat(T.k);
+      const r2 = await DB.update(r.uid, patch);
+      if (cat === 'm') avisa(r.uid, { t: 'ct' });
+      console.log('🎁 recarga', r.uid, ev.id, T.k, total);
+      return { ok: true, item: T.k, nome: T.nome, correio: cat === 'm', itensPagos: arr((r2 && r2.itens_pagos) || patch.itens_pagos || r.itens_pagos) };
     });
   },
   async gastar(b) {
@@ -1697,7 +1760,8 @@ const API = {
       const r = await contaDoToken(uid).catch(() => null);
       if (r) meus = arr(r.eventos);
     }
-    return { eventos: A.map(evPub), pegos: meus, agora: Date.now() };
+    const RA = await recargaAtual().catch(() => null);
+    return { eventos: A.map(evPub), pegos: meus, agora: Date.now(), recarga: RA ? rcPub(RA.ev, RA.ativo) : null }; // v168
   },
   async evento_resgatar(b) {
     const r = await quem(b),
@@ -1938,6 +2002,31 @@ const API = {
       EV.t = 0;
       for (const S of porConta.values()) for (const c of S) send(c, { t: 'ev' });
       return { ok: true, eventos: (await eventosAtivos(true)).map(evPub) };
+    }
+    // v168: eventos de recarga (criar, editar, apagar e ver quantos pegaram cada prêmio)
+    if (b.acao === 'recargas' || b.acao === 'recarga_salvar' || b.acao === 'recarga_apagar') {
+      let L = (await recargas(true)).slice();
+      if (b.acao === 'recarga_salvar') {
+        const e = rcValida(b.ev || {});
+        const i = L.findIndex((x) => x.id === e.id);
+        if (i >= 0) L[i] = e;
+        else L.push(e);
+        L = L.filter((x) => x.fim + RC_RESGATE + 60 * 864e5 > Date.now()).slice(-30); // os bem velhos saem
+        await XB.c.set('recargas', L);
+      } else if (b.acao === 'recarga_apagar') {
+        L = L.filter((x) => x.id !== String(b.id || ''));
+        await XB.c.set('recargas', L);
+      }
+      RCG.t = 0;
+      if (b.acao !== 'recargas') for (const S of porConta.values()) for (const c of S) send(c, { t: 'ev' }); // aparece na hora pra quem tá online
+      // quantos pegaram cada prêmio
+      let rows = [];
+      try {
+        rows = await DB.resumo();
+      } catch (e) {}
+      const cont = {};
+      for (const x of rows) for (const s of arr(x.eventos)) if (typeof s === 'string' && s.startsWith('rcp|')) cont[s] = (cont[s] || 0) + 1;
+      return { recargas: (await recargas(true)).map((e) => Object.assign(rcPub(e, e.ini <= Date.now() && Date.now() <= e.fim), { pegos: arr(e.tiers).map((x) => cont['rcp|' + e.id + '|' + x.k] || 0) })), agora: Date.now() };
     }
     // v134: quantos estão online e aviso de atualização
     if (b.acao === 'status') {
