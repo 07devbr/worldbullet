@@ -11801,7 +11801,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v158 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v159 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15247,7 +15247,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 158;
+const WB_VER = 159;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17345,6 +17345,8 @@ function miraGruda(dt) {
   camYaw += shortestAngle(camYaw, yaw) * Math.min(1, dt * (A === ASSIST.std ? 2.4 : 1.1));
   return A === ASSIST.std ? 0.65 : 0.8; // freio do arrasto
 }
+// v159: altura da câmera (= altura da mira no boneco). FF: a mira fica na altura do ombro.
+let CAM_FF_H = 1.42;
 
 function init() {
   scene = new THREE.Scene();
@@ -17763,7 +17765,7 @@ function animate() {
     // da tela e a mira logo acima da cabeça). Mirando, vai para a altura dos olhos (primeira pessoa).
     ff = S.cam !== 'far',
     off = (ff ? 0.55 : 0.7) * (1 - adsK) + 0.08 * adsK, // v154: câmera estilo FF (mais alta e mais perto) // boneco um pouco à esquerda: a mira fica do lado direito, perto do ombro
-    hgt = (ff ? 1.78 : 1.5) * (1 - adsK) + 1.62 * adsK,
+    hgt = (ff ? CAM_FF_H : 1.5) * (1 - adsK) + 1.62 * adsK, // v159
     dst = (ff ? 3.1 : 5.2) * (1 - adsK) + 0.2 * adsK;
   if (phase === 'plane' && plane) {
     PX = plane.position.x;
@@ -29373,7 +29375,7 @@ function startBooyah() {
     emoteSt = { id: 'comemorar', t: 0 };
   } else if (vic.ally) vic.ally.emo = { id: 'comemorar', t: 0 };
   const O = document.getElementById('booyah');
-  document.getElementById('byStats').textContent = '🏆 1º LUGAR · 🎯 ' + kills + (kills === 1 ? ' abate' : ' abates') + (SQ ? ' · 🛡️ Esquadrão' : '');
+  document.getElementById('byStats').textContent = (vic.fim ? '🏆 ' + vic.fim[1].split(' · ')[0] + ' · 🎯 ' : '🏆 1º LUGAR · 🎯 ') + kills + (kills === 1 ? ' abate' : ' abates') + (SQ ? ' · 🛡️ Esquadrão' : '');
   const cf = document.getElementById('byConf');
   cf.innerHTML = '';
   const em = ['🎉', '🎊', '⭐', '✨', '🏆', '💛'];
@@ -29400,6 +29402,7 @@ function startBooyah() {
 }
 function stopBooyah() {
   vic.on = false;
+  vic.fim = null;
   vic.tg = vic.ally = null;
   document.body.classList.remove('booyah');
   const O = document.getElementById('booyah');
@@ -29421,7 +29424,11 @@ function booyahCam(dt) {
   if (!vic.shown && vic.t > 3.6) {
     vic.shown = true;
     document.getElementById('booyah').classList.add('end');
-    showEnd('VITÓRIA!', SQ ? 'Seu esquadrão é o último de pé!' : 'Você é o último sobrevivente!', '1º lugar', true);
+    if (vic.fim) {
+      const a = vic.fim;
+      vic.fim = null;
+      showEnd(...a);
+    } else showEnd('VITÓRIA!', SQ ? 'Seu esquadrão é o último de pé!' : 'Você é o último sobrevivente!', '1º lugar', true);
   }
 }
 // fanfarra da vitória (composta para o jogo): metais, baixo e bateria
@@ -36041,7 +36048,13 @@ function tmMatchEnd() {
     saveStats();
   }
   if (isTeamRank() && !rkApplied) rkResult = applyTeamRanked(win);
-  showEnd(win ? '🏆 VITÓRIA!' : '💀 DERROTA', 'Placar ' + TM.score[0] + ' x ' + TM.score[1] + ' · ' + (NET.cs ? NET.cs.n + 'v' + NET.cs.n : '4v4') + ' em ' + TM.area.n, win ? 'Seu time venceu!' : 'O time vermelho venceu', win);
+  const fimA = [win ? '🏆 VITÓRIA!' : '💀 DERROTA', 'Placar ' + TM.score[0] + ' x ' + TM.score[1] + ' · ' + (NET.cs ? NET.cs.n + 'v' + NET.cs.n : '4v4') + ' em ' + TM.area.n, win ? 'Seu time venceu!' : 'O time vermelho venceu', win];
+  if (win) {
+    vic.fim = fimA; // v159: VITÓRIA! grandona + comemoração; o placar vem depois
+    startBooyah();
+    return;
+  }
+  showEnd(...fimA);
   if (win) {
     playTune(JINGLE, 170, 'triangle');
     vib(200);
