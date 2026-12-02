@@ -13504,6 +13504,94 @@
   .crtArt.st {
     background: linear-gradient(150deg, #ffd54a, #7a4a00);
   }
+  /* v171: perfil de outro jogador */
+  .pjMain {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr minmax(150px, 30%);
+    gap: 10px;
+    padding: 0 calc(10px + env(safe-area-inset-right, 0px)) 6px 8px;
+    min-height: 0;
+    overflow: auto;
+  }
+  .pjMain .fvCard {
+    min-height: 0;
+    overflow: auto;
+  }
+  .pjSig {
+    margin: 6px 0;
+    font-style: italic;
+    font-size: 13px;
+    color: #dfe6f1;
+  }
+  .pjDesde {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #aab4c4;
+  }
+  .pjChar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: radial-gradient(ellipse at 50% 60%, #6a3cff44, #0000 70%);
+    border: 1px solid #ffffff1a;
+  }
+  .pjChar img {
+    width: 88%;
+    max-height: 70%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 12px #000a);
+  }
+  .pjChar span {
+    font-size: 60px;
+  }
+  .pjChar b {
+    font-style: italic;
+    font-size: 14px;
+  }
+  .pjBar {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 6px calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+  }
+  .pjBar p {
+    margin: 0;
+    font-size: 12px;
+    color: #c9d2df;
+  }
+  .pjB {
+    padding: 8px 16px;
+    border: 0;
+    background: #ffffff22;
+    color: #fff;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 12px;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+    cursor: pointer;
+  }
+  .pjB.y {
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    color: #1d1200;
+  }
+  .jgClic {
+    cursor: pointer;
+  }
+  .jgClic:hover b,
+  .jgClic:active b {
+    text-decoration: underline;
+  }
+  #fvJog {
+    z-index: 180;
+  }
 </style>
 </head>
 <body>
@@ -13517,7 +13605,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v170 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v171 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16968,7 +17056,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 170;
+const WB_VER = 171;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -17335,7 +17423,7 @@ function jgCard(a) {
   P.classList.add('on');
 }
 // perfil de outro jogador (números do jogo)
-async function jgPerfil(a) {
+async function jgPerfilAntigo(a) {
   const P = document.getElementById('jgP'),
     box = P && P.querySelector('.jgBox');
   if (!box) return;
@@ -20152,6 +20240,154 @@ function mailBotoes(P, aba, atual) {
     const b = pe.insertBefore(fvEl('button', 'mailDelT', '🗑️ EXCLUIR LIDOS'), pe.firstChild);
     b.onclick = () => mailApagaLidos(aba);
   }
+}
+
+// ---------- v171: PERFIL COMPLETO de outro jogador (igual FF: toca no jogador → Ver perfil) ----------
+// Tela cheia: banner com avatar, nível, nick, ID, guilda, curtidas; frase; patentes BR e 4v4;
+// números; personagem; e botões (curtir, adicionar, convidar, mais ações).
+const PJ = { a: null, j: null, aba: 'geral' };
+async function jgPerfil(a, aba) {
+  if (!a || !a.uid) return;
+  if (a.uid === PROF.uid) return (jgFecha(), fvPerfil());
+  jgFecha();
+  PJ.aba = aba || 'geral';
+  if (!PJ.j || PJ.a !== a.uid) {
+    PJ.a = a.uid;
+    PJ.j = null;
+    pjDesenha(a);
+    try {
+      const r = await contaApi('jogador', { uid: a.uid });
+      if (r.situacao) {
+        const P = fvTela('fvJog', 'PERFIL');
+        P.appendChild(fvEl('div', 'pjMain')).appendChild(contaSituacaoCard(r.situacao));
+        return;
+      }
+      PJ.j = r.jogador;
+    } catch (e) {
+      const P = fvTela('fvJog', 'PERFIL');
+      P.appendChild(fvEl('div', 'pjMain')).appendChild(fvEl('p', 'ctErr')).textContent = '😕 ' + e.message;
+      return;
+    }
+  }
+  pjDesenha(Object.assign({}, a, PJ.j));
+}
+function pjDesenha(a) {
+  const P = fvTela('fvJog', 'PERFIL'),
+    j = PJ.j,
+    f = (j && j.ficha) || {};
+  fvAbas(
+    P,
+    [
+      ['geral', 'Visão geral'],
+      ['rank', 'Ranqueado'],
+    ],
+    PJ.aba,
+    (k) => ((PJ.aba = k), pjDesenha(a)),
+  );
+  const M = P.appendChild(fvEl('div', 'pjMain')),
+    card = M.appendChild(fvEl('div', 'fvCard'));
+  const h = card.appendChild(fvEl('div', 'fvCardH avBn'));
+  h.style.backgroundImage = 'linear-gradient(90deg,#000b,#0005 60%,#0002),' + bnUrl(a.bn || 'bn_padrao');
+  const av = h.appendChild(fvEl('span', 'fvCardAv'));
+  av.innerHTML = avHTML(a.av || 'avc', a.ch);
+  const lv = f.nvxp != null ? nvInfo(f.nvxp).lv : 1;
+  av.appendChild(fvEl('i', 'fvLv')).textContent = lv;
+  h.appendChild(fvEl('span', 'fvLikes', '👍 ' + (f.likes || 0)));
+  const nm = h.appendChild(fvEl('div', 'fvCardN'));
+  const b = nm.appendChild(fvEl('b'));
+  b.textContent = a.nome || '...';
+  verMark(b, a.vf > 0);
+  nm.appendChild(fvEl('small')).textContent = 'ID ' + fmtId(a.uid) + ' · ' + (a.on ? (a.st === 'play' ? '🎮 jogando' : '🟢 online') : a.visto ? '⚫ ' + jgTempo(a.visto) : '⚫ offline');
+  if (a.guilda && a.guilda.tag) nm.appendChild(fvEl('em', 'fvTag')).textContent = '[' + a.guilda.tag + '] ' + (a.guilda.nome || '');
+  if (!j) {
+    card.appendChild(fvEl('p', 'ctInfo', '⏳ Carregando perfil...'));
+    return;
+  }
+  if (a.suspensa) card.appendChild(fvEl('div', 'admSit ban', '⛔ <b>Conta suspensa</b>'));
+  card.appendChild(fvEl('div', 'pjSig')).textContent = a.sig ? '“' + a.sig + '”' : 'Esse jogador ainda não escreveu uma frase.';
+  const ri = rankInfo(f.rp || 0),
+    r4 = starInfo(f.st4 || 0),
+    bd = card.appendChild(fvEl('div', 'fvBadges'));
+  const bg = (ic, t, s) => {
+    const d = bd.appendChild(fvEl('div', 'fvBadge'));
+    d.appendChild(fvEl('span')).innerHTML = patHTML(ic);
+    d.appendChild(fvEl('b')).textContent = t;
+    d.appendChild(fvEl('small')).textContent = s;
+  };
+  bg(ri, ri.name, 'BATTLE ROYALE');
+  bg(r4, r4.name || 'Bronze', '4v4');
+  const pk = rankInfo((f.rk && f.rk.peak) || f.rp || 0);
+  bg(pk, pk.name, 'MELHOR PATENTE');
+  const S = card.appendChild(fvEl('div', 'fvStats'));
+  const st = (n, v) => {
+    const d = S.appendChild(fvEl('div'));
+    d.appendChild(fvEl('b')).textContent = v;
+    d.appendChild(fvEl('small')).textContent = n;
+  };
+  if (PJ.aba === 'rank') {
+    const k = f.rk || {},
+      k4 = f.rk4 || {};
+    st('Ranqueadas BR', k.m || 0);
+    st('Vitórias BR', k.w || 0);
+    st('Abates BR', k.k || 0);
+    st('Partidas 4v4', k4.m || 0);
+    st('Vitórias 4v4', k4.w || 0);
+    st('Pontos BR', f.rp || 0);
+  } else {
+    const m = f.matches || 0,
+      k = f.kills || 0;
+    st('Partidas', m);
+    st('Booyahs', f.wins || 0);
+    st('Abates', k);
+    st('Abates/partida', m ? (k / m).toFixed(1) : '0');
+    st('Mais abates', f.best || 0);
+    st('Nível', lv);
+  }
+  card.appendChild(fvEl('small', 'pjDesde')).textContent = '📅 Jogando desde ' + (a.criado ? new Date(a.criado).toLocaleDateString('pt-BR') : '—');
+  // personagem (direita)
+  const C = M.appendChild(fvEl('div', 'pjChar')),
+    ch = CHAR_BY[a.ch] ? a.ch : CHAR_DEF[0].id,
+    im = typeof MX_THUMB === 'object' && MX_THUMB[ch];
+  C.innerHTML = (im ? '<img src="' + im + '">' : '<span>🧍</span>') + '<b>' + ((CHAR_BY[ch] && CHAR_BY[ch].n) || 'Personagem') + '</b>';
+  // ações (embaixo)
+  const B = P.appendChild(fvEl('div', 'pjBar')),
+    d = CONTA.d || { amigos: [], pedidos: [], enviados: [] },
+    amigo = (d.amigos || []).some((x) => x.uid === a.uid),
+    enviado = (d.enviados || []).some((x) => x.uid === a.uid),
+    pediu = (d.pedidos || []).some((x) => x.uid === a.uid);
+  const bt = (t, cls, fn) => {
+    const x = B.appendChild(fvEl('button', 'pjB ' + (cls || ''), t));
+    x.onclick = () => fn(x);
+    return x;
+  };
+  if (!CONTA.tk) B.appendChild(fvEl('p', '', 'Entre na sua conta pra curtir e adicionar amigos.'));
+  else {
+    bt('👍 CURTIR', 'y', (x) => jgCurtir(a, x));
+    if (amigo) {
+      if (a.on && a.st !== 'play') bt('🎮 CONVIDAR', 'y', (x) => amgConvida(a, x));
+      if (a.on && a.st === 'play' && a.sala) bt('👁️ ASSISTIR', '', () => (fvFecha(P), obsAssistir(a)));
+    } else if (pediu) bt('✔ ACEITAR PEDIDO', 'y', async (x) => ((x.disabled = true), await jgAmigos('aceitar', a.uid).catch((e) => toast('😕 ' + e.message)), pjDesenha(a)));
+    else if (enviado) bt('⏳ PEDIDO ENVIADO', '', () => {});
+    else if (!jgBloq(a.uid)) bt('➕ ADICIONAR', 'y', async (x) => ((x.disabled = true), await jgAmigos('pedir', a.uid).catch((e) => toast('😕 ' + e.message)), pjDesenha(a)));
+  }
+  bt('📋 COPIAR ID', '', () => {
+    try {
+      navigator.clipboard.writeText(a.uid).then(() => toast('🆔 ID copiado!'));
+    } catch (e) {
+      toast('🆔 ' + a.uid);
+    }
+  });
+  if (CONTA.tk) bt('⋯ MAIS', '', () => (fvFecha(P), jgCard(a)));
+}
+// deixa um nome/linha clicável pra abrir o cartão do jogador
+function jgToque(el, a) {
+  if (!el || !a || !a.uid || a.uid === PROF.uid) return;
+  el.classList.add('jgClic');
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('button,select,input')) return;
+    e.stopPropagation();
+    jgCard(a);
+  });
 }
 
 function init() {
@@ -45949,6 +46185,7 @@ function rkTopRender() {
       eu = r.uid === PROF.uid,
       row = L.appendChild(ctEl('div', 'rkRow' + (i < 3 ? ' p' + (i + 1) : '') + (eu ? ' eu' : '')));
     row.appendChild(ctEl('span', 'rkPos', i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)));
+    jgToque(row, r); // v171: toca no jogador → cartão / ver perfil
     const tx = row.appendChild(ctEl('div', 'amgTx'));
     const nm = tx.appendChild(ctEl('b'));
     nm.textContent = (r.tag ? '[' + r.tag + '] ' : '') + r.nome + (eu ? ' (você)' : '');
@@ -47170,6 +47407,7 @@ function gdDentro(box) {
     g.membros.forEach((m) => {
       const r = L.appendChild(ctEl('div', 'amgRow' + (m.on ? ' on' : '')));
       avPoe(r.appendChild(ctEl('span', 'amgAv')), m);
+      jgToque(r, m); // v171
       const t = r.appendChild(ctEl('div', 'amgTx'));
       const nm = t.appendChild(ctEl('b'));
       nm.textContent = m.nome + (m.uid === PROF.uid ? ' (você)' : '');
@@ -47209,6 +47447,7 @@ function gdDentro(box) {
         const n = r.appendChild(ctEl('b'));
         n.textContent = m.n;
         verMark(n, m.vf > 0);
+        jgToque(n, { uid: m.u, nome: m.n, vf: m.vf }); // v171
       }
       r.appendChild(ctEl('span')).textContent = m.m;
       r.appendChild(ctEl('small')).textContent = socHora(m.t);

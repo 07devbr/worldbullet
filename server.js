@@ -1472,9 +1472,18 @@ const API = {
     // v141: ficha pública (perfil): só números do jogo, nada pessoal
     const st = a.stats && typeof a.stats === 'object' ? a.stats : {},
       ficha = {};
-    for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k];
+    for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes', 'nvxp']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k];
+    for (const k of ['rk', 'rk4']) if (st[k] && typeof st[k] === 'object') ficha[k] = { m: n0(st[k].m), w: n0(st[k].w), k: n0(st[k].k), peak: n0(st[k].peak) }; // v171: ranqueado
     const bi = banInfo(a);
-    return { jogador: Object.assign(publico(a), { ficha, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
+    // v171: perfil completo (frase do perfil e guilda)
+    const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
+      sig = typeof pf.sig === 'string' ? limpaTxt(pf.sig, 60) : '';
+    let gd = null;
+    try {
+      await guildasCache();
+      if (a.guilda && GC.by[a.guilda]) gd = { tag: GC.by[a.guilda].tag, nome: GC.by[a.guilda].nome };
+    } catch (e) {}
+    return { jogador: Object.assign(publico(a), { ficha, sig, guilda: gd, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
   },
   // v143: curtir o perfil de alguém (1 vez por dia cada um)
   async curtir(b) {
