@@ -12395,7 +12395,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v163 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v164 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15845,7 +15845,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 163;
+const WB_VER = 164;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -35184,18 +35184,18 @@ const BANNERS = [
 ];
 // ---------- v163: mais avatares e banners + kit exclusivo dos VERIFICADOS ----------
 AVATARS.push(
-  { id: 'av_futebol', name: 'Craque', ic: '⚽', rar: 'c', p: 400, c: '#2e7d32' },
-  { id: 'av_cobra', name: 'Cobra', ic: '🐍', rar: 'r', p: 750, c: '#558b2f' },
-  { id: 'av_tubarao', name: 'Tubarão', ic: '🦈', rar: 'r', p: 800, c: '#0277bd' },
-  { id: 'av_lobo', name: 'Lobo', ic: '🐺', rar: 'r', p: 800, c: '#455a64' },
-  { id: 'av_militar', name: 'Soldado', ic: '🪖', rar: 'r', p: 900, c: '#556b2f' },
-  { id: 'av_mascara', name: 'Carnaval', ic: '🎭', rar: 'r', p: 900, c: '#8e24aa' },
-  { id: 'av_fantasma', name: 'Fantasma', ic: '👻', rar: 'e', p: 1400, c: '#7e57c2' },
-  { id: 'av_diabo', name: 'Capeta', ic: '😈', rar: 'e', p: 1500, c: '#c62828' },
-  { id: 'av_tigre', name: 'Tigre', ic: '🐅', rar: 'e', p: 1500, c: '#ef6c00' },
-  { id: 'av_aguia', name: 'Águia', ic: '🦅', rar: 'e', p: 1600, c: '#6d4c41' },
-  { id: 'av_unicornio', name: 'Unicórnio', ic: '🦄', rar: 'l', p: 2800, c: '#ec407a' },
-  { id: 'av_diamante', name: 'Diamante', ic: '💎', rar: 'l', p: 3200, c: '#00b8d4' },
+  { id: 'av_futebol', name: 'Craque', ic: '⚽', rar: 'c', p: 400, c: '#2e7d32' , svg: (k) => MASC['av_futebol'](k) },
+  { id: 'av_cobra', name: 'Cobra', ic: '🐍', rar: 'r', p: 750, c: '#558b2f' , svg: (k) => MASC['av_cobra'](k) },
+  { id: 'av_tubarao', name: 'Tubarão', ic: '🦈', rar: 'r', p: 800, c: '#0277bd' , svg: (k) => MASC['av_tubarao'](k) },
+  { id: 'av_lobo', name: 'Lobo', ic: '🐺', rar: 'r', p: 800, c: '#455a64' , svg: (k) => MASC['av_lobo'](k) },
+  { id: 'av_militar', name: 'Soldado', ic: '🪖', rar: 'r', p: 900, c: '#556b2f' , svg: (k) => MASC['av_militar'](k) },
+  { id: 'av_mascara', name: 'Carnaval', ic: '🎭', rar: 'r', p: 900, c: '#8e24aa' , svg: (k) => MASC['av_mascara'](k) },
+  { id: 'av_fantasma', name: 'Fantasma', ic: '👻', rar: 'e', p: 1400, c: '#7e57c2' , svg: (k) => MASC['av_fantasma'](k) },
+  { id: 'av_diabo', name: 'Capeta', ic: '😈', rar: 'e', p: 1500, c: '#c62828' , svg: (k) => MASC['av_diabo'](k) },
+  { id: 'av_tigre', name: 'Tigre', ic: '🐅', rar: 'e', p: 1500, c: '#ef6c00' , svg: (k) => MASC['av_tigre'](k) },
+  { id: 'av_aguia', name: 'Águia', ic: '🦅', rar: 'e', p: 1600, c: '#6d4c41' , svg: (k) => MASC['av_aguia'](k) },
+  { id: 'av_unicornio', name: 'Unicórnio', ic: '🦄', rar: 'l', p: 2800, c: '#ec407a' , svg: (k) => MASC['av_unicornio'](k) },
+  { id: 'av_diamante', name: 'Diamante', ic: '💎', rar: 'l', p: 3200, c: '#00b8d4' , svg: (k) => MASC['av_diamante'](k) },
   {
     id: 'av_verificado',
     name: 'Verificado',
@@ -35204,15 +35204,7 @@ AVATARS.push(
     rl: 'vf',
     vf: true,
     c: '#1565c0',
-    // escudo azul com o "check" e brilho girando
-    svg: (k) =>
-      '<defs><linearGradient id="vs' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ec6ff"/><stop offset="1" stop-color="#0d47a1"/></linearGradient><radialGradient id="vb' + k + '" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#42a5f5"/><stop offset="1" stop-color="#06173d"/></radialGradient></defs>' +
-      '<rect width="100" height="100" fill="url(#vb' + k + ')"/>' +
-      '<g><animateTransform attributeName="transform" type="rotate" from="0 50 52" to="360 50 52" dur="9s" repeatCount="indefinite"/>' +
-      Array.from({ length: 8 }, (_, i) => '<path d="M50 52 L' + (50 + 70 * Math.cos(i * 0.785)).toFixed(1) + ' ' + (52 + 70 * Math.sin(i * 0.785)).toFixed(1) + ' L' + (50 + 70 * Math.cos(i * 0.785 + 0.2)).toFixed(1) + ' ' + (52 + 70 * Math.sin(i * 0.785 + 0.2)).toFixed(1) + 'z" fill="#bfe6ff" opacity=".22"/>').join('') +
-      '</g><path d="M50 14 L80 25 V48 C80 68 66 80 50 88 C34 80 20 68 20 48 V25z" fill="url(#vs' + k + ')" stroke="#e3f2fd" stroke-width="3"/>' +
-      '<path d="M35 50 L46 61 L67 38" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M28 27 L50 19 L72 27" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>',
+    svg: (k) => vfAvatarSvg(k), // v164: asas, auréola e escudo (arte celestial)
   },
 );
 BANNERS.push(
@@ -35312,18 +35304,7 @@ const BN_ART2 = {
     return [g('#006064', '#00e5ff', '#00acc1'), s];
   },
   bn_verificado(g, R) {
-    let s = '';
-    for (let x = -100; x < 320; x += 24) s += '<path d="M' + x + ' 100 L' + (x + 60) + ' 0 L' + (x + 70) + ' 0 L' + (x + 10) + ' 100z" fill="#90caf9" opacity=".08"/>';
-    for (let i = 0; i < 9; i++) {
-      const x = 20 + i * 34 + (i % 2) * 6,
-        y = 22 + (i % 3) * 26;
-      s += '<g opacity=".18" transform="translate(' + x + ' ' + y + ') scale(.32)"><path d="M0 -30 L26 -20 V0 C26 18 14 28 0 34 C-14 28 -26 18 -26 0 V-20z" fill="#fff"/></g>';
-    }
-    s += '<g transform="translate(262 50)"><path d="M0 -36 L30 -24 V0 C30 22 16 34 0 42 C-16 34 -30 22 -30 0 V-24z" fill="#1e88e5" stroke="#e3f2fd" stroke-width="3"/><path d="M-13 1 L-3 11 L15 -9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>';
-    s += '<text x="14" y="88" font-size="13" font-weight="900" font-style="italic" fill="#e3f2fd" opacity=".85" font-family="sans-serif" letter-spacing="2">VERIFICADO</text>';
-    s += '<rect x="-80" y="0" width="34" height="100" fill="#fff" opacity=".22" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="3s" repeatCount="indefinite"/></rect>';
-    s += '<rect x="2" y="2" width="296" height="96" fill="none" stroke="#64b5f6" stroke-width="2"/>';
-    return [g('#0d47a1', '#1976d2', '#0b2f6b'), s];
+    return [g('#081a4d', '#081a4d'), vfBannerSvg(++_avN, R)]; // v164: asas de anjo, auréola, luz e nuvens
   },
 };
 // perdeu o selo? volta o avatar e o banner padrão do jogo
@@ -35340,6 +35321,406 @@ function vfItensChecar() {
   toast('💙 Você não é mais verificado: voltou o avatar e o banner padrão');
 }
 
+// ---------- v164: arte do kit VERIFICADO (tema celestial: asas, auréola, luz) ----------
+// Tudo desenhado aqui (SVG), nada copiado: asas de penas em leque, auréola dourada, raios de luz,
+// nuvens, penas flutuando e o escudo com o check.
+function vfPena(x, y, ang, len, wid, fill, stroke) {
+  // pena: base no (x,y), aponta para "ang" (graus, 0 = direita, 90 = cima)
+  const a = (ang * Math.PI) / 180,
+    dx = Math.cos(a),
+    dy = -Math.sin(a),
+    nx = -dy,
+    ny = dx,
+    tx = x + dx * len,
+    ty = y + dy * len,
+    m = (t, s) => [(x + dx * len * t + nx * wid * s).toFixed(1), (y + dy * len * t + ny * wid * s).toFixed(1)];
+  const [ax, ay] = m(0.55, 1),
+    [bx, by] = m(0.55, -1),
+    [cx, cy] = m(0.92, 0.55),
+    [ex, ey] = m(0.92, -0.62);
+  return (
+    '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Q' + ax + ' ' + ay + ' ' + cx + ' ' + cy + ' Q' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ' ' + ex + ' ' + ey + ' Q' + bx + ' ' + by + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + 'z" fill="' + fill + '" stroke="' + stroke + '" stroke-width=".5"/>' +
+    '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' L' + m(0.88, 0).join(' ') + '" stroke="' + stroke + '" stroke-width=".45" opacity=".7"/>'
+  );
+}
+// uma asa de anjo (lado = 1 direita, -1 esquerda), raiz em (x,y), tamanho s.
+// O "braço" da asa sobe para fora; as penas penduram dele: perto do corpo apontam pra baixo,
+// na ponta apontam pra cima e pra fora (desenho clássico de asa aberta).
+function vfAsa(x, y, lado, s, k) {
+  let o = '';
+  const A = (g) => (lado > 0 ? g : 180 - g),
+    arm = (u) => {
+      // braço curvado: sobe e abre
+      const a = ((38 - u * 8) * Math.PI) / 180;
+      return [x + lado * Math.cos(a) * s * 0.62 * u, y - Math.sin(a) * s * 0.62 * u - Math.sin(u * Math.PI) * s * 0.06];
+    },
+    camada = (n, u0, u1, ang0, ang1, l0, l1, w, fill, st) => {
+      for (let i = n - 1; i >= 0; i--) {
+        const u = u0 + ((u1 - u0) * i) / (n - 1),
+          [px, py] = arm(u),
+          t = Math.pow((u - u0) / (u1 - u0 || 1), 1.15),
+          ang = ang0 + (ang1 - ang0) * t,
+          len = s * (l0 + (l1 - l0) * t);
+        o += vfPena(px, py, A(ang), len, s * w, fill, st);
+      }
+    };
+  // rêmiges (as compridas), do corpo até a ponta
+  camada(14, 0.05, 1, -96, 38, 0.5, 0.78, 0.07, 'url(#vfP1' + k + ')', '#e8c15a');
+  // segunda fileira
+  camada(12, 0.05, 0.95, -92, 30, 0.34, 0.5, 0.068, 'url(#vfP2' + k + ')', '#a9cdff');
+  // coberteiras (curtinhas, bem brancas) em cima do braço
+  camada(11, 0.02, 0.9, -80, 20, 0.2, 0.26, 0.065, '#ffffff', '#cfe3ff');
+  camada(8, 0.0, 0.7, -60, 10, 0.12, 0.15, 0.06, '#ffffff', '#e1edff');
+  return o;
+}
+function vfDefs(k) {
+  return (
+    '<linearGradient id="vfP1' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d6e9ff"/><stop offset="1" stop-color="#7fb0ff"/></linearGradient>' +
+    '<linearGradient id="vfP2' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bcd9ff"/></linearGradient>' +
+    '<linearGradient id="vfOuro' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".45" stop-color="#ffd54a"/><stop offset="1" stop-color="#c88a00"/></linearGradient>' +
+    '<linearGradient id="vfEsc' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ab4ff"/><stop offset="1" stop-color="#0b3d9a"/></linearGradient>' +
+    '<radialGradient id="vfLuz' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="#cfe8ff" stop-opacity=".55"/><stop offset="1" stop-color="#5aa0ff" stop-opacity="0"/></radialGradient>' +
+    '<filter id="vfBlur' + k + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+    '<filter id="vfGlow' + k + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+  );
+}
+// escudo com check (centro cx,cy; tamanho s)
+function vfEscudo(cx, cy, s, k) {
+  const p = (x, y) => (cx + x * s).toFixed(1) + ' ' + (cy + y * s).toFixed(1);
+  return (
+    '<g filter="url(#vfGlow' + k + ')">' +
+    '<path d="M' + p(0, -1) + ' L' + p(0.82, -0.66) + ' V' + p(0.82, 0.02).split(' ')[1] + ' C' + p(0.82, 0.62) + ' ' + p(0.42, 0.95) + ' ' + p(0, 1.15) + ' C' + p(-0.42, 0.95) + ' ' + p(-0.82, 0.62) + ' ' + p(-0.82, 0.02) + ' V' + p(-0.82, -0.66).split(' ')[1] + 'z" fill="url(#vfOuro' + k + ')"/>' +
+    '<path d="M' + p(0, -0.82) + ' L' + p(0.66, -0.54) + ' V' + p(0.66, 0.02).split(' ')[1] + ' C' + p(0.66, 0.5) + ' ' + p(0.34, 0.78) + ' ' + p(0, 0.95) + ' C' + p(-0.34, 0.78) + ' ' + p(-0.66, 0.5) + ' ' + p(-0.66, 0.02) + ' V' + p(-0.66, -0.54).split(' ')[1] + 'z" fill="url(#vfEsc' + k + ')"/>' +
+    '<path d="M' + p(-0.66, -0.54) + ' L' + p(0, -0.82) + ' L' + p(0.66, -0.54) + ' V' + p(0.66, -0.1).split(' ')[1] + ' C' + p(0.2, 0.05) + ' ' + p(-0.3, -0.2) + ' ' + p(-0.66, 0.1) + 'z" fill="#ffffff" opacity=".16"/>' +
+    '<path d="M' + p(-0.34, 0.05) + ' L' + p(-0.08, 0.32) + ' L' + p(0.38, -0.2) + '" fill="none" stroke="#ffffff" stroke-width="' + (s * 0.17).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</g>'
+  );
+}
+// auréola dourada (elipse com brilho)
+function vfAureola(cx, cy, rx, ry, k) {
+  return (
+    '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="#fff3b0" stroke-width="' + (ry * 0.9).toFixed(1) + '" opacity=".45" filter="url(#vfBlur' + k + ')"/>' +
+    '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="url(#vfOuro' + k + ')" stroke-width="' + (ry * 0.38).toFixed(1) + '"/>' +
+    '<ellipse cx="' + cx + '" cy="' + (cy - ry * 0.12).toFixed(1) + '" rx="' + (rx * 0.92).toFixed(1) + '" ry="' + (ry * 0.75).toFixed(1) + '" fill="none" stroke="#fffbe0" stroke-width="' + (ry * 0.1).toFixed(1) + '" opacity=".9"/>'
+  );
+}
+function vfBrilhos(n, W, H, R, cor) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const x = (R() * W).toFixed(0),
+      y = (R() * H).toFixed(0),
+      r = 0.6 + R() * 1.6,
+      d = (1.5 + R() * 2.5).toFixed(1);
+    s += '<path d="M' + x + ' ' + (y - r * 2.4).toFixed(1) + ' L' + (+x + r * 0.5).toFixed(1) + ' ' + (y - r * 0.5).toFixed(1) + ' L' + (+x + r * 2.4).toFixed(1) + ' ' + y + ' L' + (+x + r * 0.5).toFixed(1) + ' ' + (+y + r * 0.5).toFixed(1) + ' L' + x + ' ' + (+y + r * 2.4).toFixed(1) + ' L' + (x - r * 0.5).toFixed(1) + ' ' + (+y + r * 0.5).toFixed(1) + ' L' + (x - r * 2.4).toFixed(1) + ' ' + y + ' L' + (x - r * 0.5).toFixed(1) + ' ' + (y - r * 0.5).toFixed(1) + 'z" fill="' + cor + '"><animate attributeName="opacity" values="0;1;0" dur="' + d + 's" begin="' + (R() * 3).toFixed(1) + 's" repeatCount="indefinite"/></path>';
+  }
+  return s;
+}
+// BANNER 300 x 100
+function vfBannerSvg(k, R) {
+  let s = '<defs>' + vfDefs(k) + '<linearGradient id="vfCeu' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081a4d"/><stop offset=".55" stop-color="#1d4fa8"/><stop offset="1" stop-color="#7fb8ff"/></linearGradient>' +
+    '<linearGradient id="vfRaio' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
+  s += '<rect width="300" height="100" fill="url(#vfCeu' + k + ')"/>';
+  // estrelinhas no alto
+  for (let i = 0; i < 40; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 45).toFixed(0) + '" r="' + (0.3 + R() * 0.8).toFixed(1) + '" fill="#fff" opacity="' + (0.3 + R() * 0.6).toFixed(2) + '"/>';
+  // raios de luz saindo de trás das asas
+  s += '<g opacity=".85"><animate attributeName="opacity" values=".55;.95;.55" dur="4s" repeatCount="indefinite"/>';
+  for (let i = 0; i < 9; i++) {
+    const a = -1.25 + i * 0.31;
+    s += '<path d="M211 50 L' + (211 + Math.cos(a) * 160).toFixed(0) + ' ' + (50 + Math.sin(a) * 160).toFixed(0) + ' L' + (211 + Math.cos(a + 0.1) * 160).toFixed(0) + ' ' + (50 + Math.sin(a + 0.1) * 160).toFixed(0) + 'z" fill="url(#vfRaio' + k + ')" opacity=".35"/>';
+  }
+  s += '</g>';
+  // luz grande atrás
+  s += '<circle cx="211" cy="50" r="58" fill="url(#vfLuz' + k + ')"/>';
+  // nuvens embaixo
+  const nuv = (x, y, r, o) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r * 0.42).toFixed(1) + '" fill="#ffffff" opacity="' + o + '" filter="url(#vfBlur' + k + ')"/>';
+  for (let i = 0; i < 14; i++) s += nuv((i * 24 + R() * 10).toFixed(0), (92 + R() * 8).toFixed(0), 18 + R() * 16, (0.35 + R() * 0.35).toFixed(2));
+  // asas (balançam devagar)
+  s += '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1.6;0 0" dur="3.2s" repeatCount="indefinite"/>';
+  s += vfAsa(204, 54, -1, 54, k) + vfAsa(218, 54, 1, 54, k);
+  s += vfAureola(211, 17, 14, 4, k);
+  s += vfEscudo(211, 50, 16, k);
+  s += '</g>';
+  // penas soltas caindo
+  for (let i = 0; i < 6; i++) {
+    const x = 20 + R() * 270,
+      d = (5 + R() * 4).toFixed(1);
+    s += '<g opacity=".8"><animateTransform attributeName="transform" type="translate" values="0 -20;' + (R() * 16 - 8).toFixed(0) + ' 115" dur="' + d + 's" begin="-' + (R() * 6).toFixed(1) + 's" repeatCount="indefinite"/>' + vfPena(x, 0, 250 + R() * 40, 9 + R() * 4, 1.6, '#ffffff', '#bcd9ff') + '</g>';
+  }
+  s += vfBrilhos(16, 300, 90, R, '#fff7c9');
+  // moldura dourada fininha
+  s += '<rect x="1.2" y="1.2" width="297.6" height="97.6" fill="none" stroke="url(#vfOuro' + k + ')" stroke-width="2.2"/>';
+  s += '<path d="M8 6 H70 M230 94 H292" stroke="#fff3b0" stroke-width="1" opacity=".7"/>';
+  // brilho passando
+  s += '<rect x="-80" y="0" width="34" height="100" fill="#fff" opacity=".16" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="3.6s" repeatCount="indefinite"/></rect>';
+  return s;
+}
+// AVATAR 100 x 100
+function vfAvatarSvg(k) {
+  let s = '<defs>' + vfDefs(k) + '<radialGradient id="vfAvF' + k + '" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#4f9dff"/><stop offset=".6" stop-color="#123a8c"/><stop offset="1" stop-color="#050f2e"/></radialGradient></defs>';
+  s += '<rect width="100" height="100" fill="url(#vfAvF' + k + ')"/>';
+  s += '<g><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="14s" repeatCount="indefinite"/>';
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    s += '<path d="M50 50 L' + (50 + Math.cos(a) * 80).toFixed(1) + ' ' + (50 + Math.sin(a) * 80).toFixed(1) + ' L' + (50 + Math.cos(a + 0.18) * 80).toFixed(1) + ' ' + (50 + Math.sin(a + 0.18) * 80).toFixed(1) + 'z" fill="#cfe6ff" opacity=".12"/>';
+  }
+  s += '</g><circle cx="50" cy="52" r="34" fill="url(#vfLuz' + k + ')"/>';
+  s += vfAsa(45, 58, -1, 35, k) + vfAsa(55, 58, 1, 35, k);
+  s += vfAureola(50, 18, 13, 3.6, k);
+  s += vfEscudo(50, 52, 17, k);
+  let a = 9;
+  const R = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296);
+  s += vfBrilhos(7, 100, 100, R, '#fff7c9');
+  s += '<rect x="1.5" y="1.5" width="97" height="97" rx="8" fill="none" stroke="url(#vfOuro' + k + ')" stroke-width="3"/>';
+  return s;
+}
+
+// ---------- v164: AVATARES no estilo mascote de e-sports (arte nossa, em SVG) ----------
+// Traço escuro grosso, 2-3 tons por parte, olhos brilhando e fundo com estilhaços na cor da raridade.
+const MC_O = '#0b0b12';
+function mcP(pts, fill, extra) {
+  return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + MC_O + '" stroke-width="2.2" stroke-linejoin="round"' + (extra || '') + '/>';
+}
+function mcF(pts, fill, op) {
+  // forma sem contorno (sombra / brilho)
+  return '<polygon points="' + pts + '" fill="' + fill + '"' + (op != null ? ' opacity="' + op + '"' : '') + '/>';
+}
+// desenha a metade direita e espelha para a esquerda
+function mcSym(meio) {
+  // cada peça: se encosta no meio (2 pontos seguidos em x = 50) vira UM polígono inteiro (sem costura);
+  // senão é desenhada dos dois lados (espelhada).
+  let out = '';
+  (meio.match(/<[^>]+\/>/g) || []).forEach((tag) => {
+    const m = tag.match(/^<polygon points="([^"]+)"/);
+    if (m) {
+      const P = m[1].trim().split(/\s+/).map((q) => q.split(',').map(Number)),
+        n = P.length,
+        c = P.map((q, i) => (Math.abs(q[0] - 50) < 1e-6 ? i : -1)).filter((i) => i >= 0);
+      if (c.length === 2 && ((c[1] - c[0] === 1) || (c[0] === 0 && c[1] === n - 1))) {
+        // gira a lista para começar num ponto do meio e terminar no outro
+        const ini = c[1] - c[0] === 1 ? c[1] : 0,
+          L = P.slice(ini).concat(P.slice(0, ini)),
+          esp = L.slice(1, -1)
+            .reverse()
+            .map((q) => [100 - q[0], q[1]]),
+          tudo = L.concat(esp)
+            .map((q) => +q[0].toFixed(2) + ',' + +q[1].toFixed(2))
+            .join(' ');
+        out += tag.replace(m[1], tudo);
+        return;
+      }
+    }
+    out += tag + '<g transform="translate(100 0) scale(-1 1)">' + tag + '</g>';
+  });
+  return out;
+}
+function mcGlow(k) {
+  return '<filter id="mcG' + k + '" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+}
+// fundo: degradê, estilhaços e moldura
+function mcFundo(k, c1, c2, c3, seed) {
+  let a = seed || 7;
+  const R = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let s = '<defs><radialGradient id="mcB' + k + '" cx="50%" cy="40%" r="78%"><stop offset="0" stop-color="' + c1 + '"/><stop offset=".62" stop-color="' + c2 + '"/><stop offset="1" stop-color="#05060c"/></radialGradient>' + mcGlow(k) + '</defs>';
+  s += '<rect width="100" height="100" fill="url(#mcB' + k + ')"/>';
+  for (let i = 0; i < 14; i++) {
+    const ang = R() * Math.PI * 2,
+      r0 = 28 + R() * 10,
+      r1 = 60 + R() * 30,
+      w = 0.06 + R() * 0.08;
+    s += '<polygon points="' + [
+      [50 + Math.cos(ang) * r0, 50 + Math.sin(ang) * r0],
+      [50 + Math.cos(ang + w) * r1, 50 + Math.sin(ang + w) * r1],
+      [50 + Math.cos(ang - w) * r1, 50 + Math.sin(ang - w) * r1],
+    ]
+      .map((p) => p.map((v) => v.toFixed(1)).join(','))
+      .join(' ') + '" fill="' + c3 + '" opacity="' + (0.12 + R() * 0.2).toFixed(2) + '"/>';
+  }
+  return s;
+}
+function mcMoldura(cor) {
+  return '<rect x="1.5" y="1.5" width="97" height="97" rx="8" fill="none" stroke="' + cor + '" stroke-width="3"/><rect x="4.5" y="4.5" width="91" height="91" rx="6" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="1"/>';
+}
+const MC_RAR = { c: '#aab4c3', r: '#4aa3ff', e: '#b46bff', l: '#ffcc33' };
+const MASC = {
+  av_lobo: (k) =>
+    mcFundo(k, '#3d6f9e', '#10233d', '#8fd3ff', 3) +
+    mcSym(
+      mcP('56,30 70,6 78,34', '#6b7a8c') + mcF('60,30 69,13 73,31', '#2b3340') +
+      mcP('50,22 62,23 77,33 86,50 79,55 84,66 71,70 61,83 50,87', '#8f9db0') +
+      mcF('50,22 58,23 55,46 50,48', '#5b6878') + mcF('77,33 86,50 79,55 72,46', '#6d7b8e') +
+      mcP('50,56 58,57 63,70 56,79 50,81', '#eef2f6') +
+      mcP('54,44 71,37 69,42 57,47', MC_O) +
+      '<polygon points="57,47 69,42 65,51" fill="#22e6ff" filter="url(#mcG' + k + ')"/>' +
+      mcP('50,59 56,59 54,66 50,67', '#14161d') +
+      '<path d="M50 73 L57 74" stroke="' + MC_O + '" stroke-width="1.6"/>' + mcF('53,73 56,73.5 54.5,78', '#fff'),
+    ) +
+    mcMoldura(MC_RAR.r),
+  av_tigre: (k) =>
+    mcFundo(k, '#ff8a1f', '#5a1d00', '#ffd27a', 11) +
+    mcSym(
+      mcP('58,27 71,13 81,31', '#ef8a17') + mcF('62,27 70,18 76,30', '#ffe0b8') +
+      mcP('50,20 64,22 81,31 89,47 85,61 77,73 63,83 50,87', '#f59a1b') +
+      mcF('81,31 89,47 85,61 79,50', '#d9770c') +
+      mcP('62,62 85,58 77,73 64,79', '#fff4e3') +
+      mcP('50,57 58,57 62,68 56,77 50,79', '#ffffff') +
+      mcF('50,24 54,24 52,37 50,39', MC_O) + mcF('58,26 62,25 57,35', MC_O) + mcF('80,43 89,46 78,50', MC_O) + mcF('82,54 87,58 77,57', MC_O) + mcF('70,26 74,28 68,34', MC_O) +
+      mcP('54,42 70,37 69,41 56,45', MC_O) +
+      '<polygon points="56,45 69,41 64,50" fill="#c6ff3d" filter="url(#mcG' + k + ')"/><polygon points="62,42.5 63.6,42 62.6,48.5" fill="' + MC_O + '"/>' +
+      mcP('50,57 57,56 53,62 50,63', '#b0124a') +
+      mcP('50,67 58,66 61,73 55,78 50,79', '#6d0a18') + mcF('53,67 56.5,67 54.8,74', '#fff'),
+    ) +
+    mcMoldura(MC_RAR.e),
+  av_aguia: (k) =>
+    mcFundo(k, '#c58a3c', '#3a1d05', '#ffe0a3', 21) +
+    mcP('50,72 61,86 73,78 78,95 46,97 38,84', '#6d4c41') + mcF('61,86 73,78 76,90 64,93', '#4e342e') +
+    mcP('80,30 93,31 85,39 95,45 85,50 91,58 80,61', '#e8ecf1') +
+    mcP('40,28 62,21 80,30 87,46 81,62 72,79 60,87 50,73 44,58 30,52 27,44', '#f5f7fa') +
+    mcF('62,21 80,30 87,46 81,62 74,52 70,36', '#d3dae3') +
+    mcP('41,30 27,36 14,46 18,57 26,52 32,56 43,52 45,40', '#ffc21a') +
+    mcF('26,52 32,56 43,52 36,49', '#d69200') + mcP('14,46 11,55 18,57', '#e6a100') +
+    mcP('40,34 61,26 63,31 46,39', '#2b2b2b') +
+    '<polygon points="46,39 60,32 56,41" fill="#ffe14a" filter="url(#mcG' + k + ')"/><circle cx="55" cy="36.5" r="1.6" fill="' + MC_O + '"/>' +
+    mcMoldura(MC_RAR.e),
+  av_fantasma: (k) =>
+    mcFundo(k, '#6a3fc4', '#140a2e', '#c9a7ff', 5) +
+    mcSym(
+      mcP('50,9 65,15 77,33 81,60 88,92 50,97', '#3b1d6e') +
+      mcF('65,15 72,24 76,42 69,31', '#6c45b8', 0.9) + mcF('77,40 81,60 86,86 79,70', '#2a1250') +
+      mcP('50,22 61,26 69,44 67,71 50,79', '#06040c') +
+      '<polygon points="54,47 65,45 61,53" fill="#c38bff" filter="url(#mcG' + k + ')"/>',
+    ) +
+    '<g opacity=".55"><animate attributeName="opacity" values=".35;.7;.35" dur="3s" repeatCount="indefinite"/><ellipse cx="50" cy="96" rx="44" ry="8" fill="#b388ff" filter="url(#mcG' + k + ')"/></g>' +
+    mcMoldura(MC_RAR.e),
+  av_diabo: (k) =>
+    mcFundo(k, '#ff3d3d', '#3a0000', '#ff9a7a', 13) +
+    mcSym(
+      mcP('58,28 65,12 80,3 75,16 69,31', '#1c1c22') + mcF('66,13 78,5 74,13 68,20', '#5a5a66') +
+      mcP('50,20 62,24 75,32 81,46 79,62 71,76 59,86 50,88', '#d62828') +
+      mcF('75,32 81,46 79,62 72,54', '#951515') + mcF('50,22 58,24 54,36', '#ff6b6b', 0.7) +
+      mcP('52,42 73,34 71,39 55,46', MC_O) +
+      '<polygon points="55,46 71,39 65,49" fill="#ffd21f" filter="url(#mcG' + k + ')"/>' +
+      mcP('50,63 66,59 71,63 63,74 50,77', '#2a0505') +
+      mcF('50,63 54,63 52,67.5', '#fff') + mcF('56,62.5 60,62 58,66.5', '#fff') + mcF('62,61 66,60 64.5,64.5', '#fff') + mcF('54,75 58,74 56,71', '#fff') +
+      mcP('50,82 56,84 50,97', '#1c1c22'),
+    ) +
+    mcMoldura(MC_RAR.e),
+  av_tubarao: (k) =>
+    mcFundo(k, '#1e88e5', '#041a3a', '#80d8ff', 17) +
+    mcSym(
+      mcP('50,13 66,17 82,33 89,50 80,53 64,47 50,47', '#5f7f92') +
+      mcF('66,17 82,33 89,50 78,40', '#3f5d70') + mcF('50,15 60,17 56,30 50,32', '#86a4b6', 0.8) +
+      mcP('50,47 64,47 80,53 73,69 60,77 50,79', '#4a0d16') +
+      mcF('50,47 54,47 52,53', '#fff') + mcF('56,47 60,47.5 58,54', '#fff') + mcF('62,48 66,48.5 64,55', '#fff') + mcF('68,50 72,51 69.5,56.5', '#fff') + mcF('74,52 78,53 75,58', '#fff') +
+      mcF('50,79 54,79 52,72', '#fff') + mcF('56,78 60,77 58,70.5', '#fff') + mcF('62,75 66,73 63,68', '#fff') + mcF('68,71 71,68.5 68,64.5', '#fff') +
+      mcP('50,79 60,77 73,69 80,53 87,61 77,81 63,91 50,93', '#eceff1') +
+      mcP('68,33 79,30 77,34', MC_O) + '<circle cx="74" cy="37" r="2.4" fill="' + MC_O + '"/><circle cx="74.8" cy="36.2" r=".7" fill="#fff"/>' +
+      '<path d="M82 58 L79 66 M85 61 L82 69" stroke="#9fb3bf" stroke-width="1.4"/>',
+    ) +
+    mcMoldura(MC_RAR.r),
+  av_cobra: (k) =>
+    mcFundo(k, '#43a047', '#06200b', '#b9ff8a', 9) +
+    mcSym(
+      mcP('50,17 64,21 81,38 87,60 79,80 64,91 50,93', '#2e7d32') +
+      mcF('64,21 81,38 87,60 78,52', '#1b5e20') +
+      mcP('50,41 62,43 71,59 64,77 50,81', '#9ccc65') +
+      mcF('50,48 56,50 50,58', '#33691e') + mcF('50,64 57,67 50,74', '#33691e') + mcF('62,55 66,60 61,62', '#33691e') +
+      mcP('50,19 58,21 63,32 59,44 50,46', '#4caf50') + mcF('50,20 56,21 53,30 50,31', '#81c784', 0.8) +
+      mcP('53,29 61,27 59,33', MC_O) +
+      '<polygon points="54,32 60,30 58,34" fill="#ffeb3b" filter="url(#mcG' + k + ')"/>' +
+      mcF('53.5,42 56,42 54.5,48', '#fff'),
+    ) +
+    '<path d="M50 46 L50 54 L46 58 M50 54 L54 58" stroke="#e53935" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+    mcMoldura(MC_RAR.r),
+  av_militar: (k) =>
+    mcFundo(k, '#7d8a3a', '#151a06', '#d9e39a', 23) +
+    mcSym(
+      mcP('50,78 70,76 90,86 97,100 50,100', '#4b5320') + mcF('60,84 68,82 66,90', '#2f3514') + mcF('78,88 86,90 82,96', '#2f3514') +
+      mcP('50,60 62,60 65,77 50,81', '#1f1f24') +
+      mcP('50,26 62,28 69,40 69,58 61,66 50,68', '#2a2a30') + mcF('62,28 69,40 69,58 64,46', '#18181c') +
+      mcP('50,13 66,15 77,28 79,40 69,40 62,31 50,29', '#5d6b2e') + mcF('66,15 77,28 79,40 72,30', '#434e1f') + mcF('50,14 58,15 55,22 50,23', '#7f8f43', 0.8) +
+      mcP('50,40 69,40 69,49 50,49', '#111') +
+      '<polygon points="53,41.5 66,41.5 65,47.5 54,47.5" fill="#28f0ff" opacity=".9" filter="url(#mcG' + k + ')"/>' +
+      '<path d="M66 50 L68 58" stroke="#3a3a42" stroke-width="1.2"/>',
+    ) +
+    mcP('46,17 54,17 55,27 45,27', '#2b2f1a') + '<circle cx="50" cy="22" r="2.4" fill="#ff3b3b" filter="url(#mcG' + k + ')"/>' +
+    mcMoldura(MC_RAR.r),
+  av_mascara: (k) => {
+    let s = mcFundo(k, '#c2185b', '#2a0420', '#ffd1f0', 31);
+    const pena = (ang, len, cor) => {
+      const a = (ang * Math.PI) / 180,
+        x = 50 + Math.cos(a) * len,
+        y = 44 - Math.sin(a) * len;
+      return '<path d="M50 44 Q' + (50 + Math.cos(a + 0.3) * len * 0.6).toFixed(1) + ' ' + (44 - Math.sin(a + 0.3) * len * 0.6).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Q' + (50 + Math.cos(a - 0.3) * len * 0.6).toFixed(1) + ' ' + (44 - Math.sin(a - 0.3) * len * 0.6).toFixed(1) + ' 50 44z" fill="' + cor + '" stroke="' + MC_O + '" stroke-width="1.4"/>';
+    };
+    [
+      [150, 40, '#7b1fa2'],
+      [30, 40, '#7b1fa2'],
+      [130, 44, '#00bcd4'],
+      [50, 44, '#00bcd4'],
+      [110, 46, '#ffd54f'],
+      [70, 46, '#ffd54f'],
+      [90, 44, '#ff4081'],
+    ].forEach(([a, l, c]) => (s += pena(a, l, c)));
+    s += mcSym(
+      mcP('50,46 60,40 75,40 86,47 81,58 68,62 58,59 50,63', '#ffca28') + mcF('60,40 75,40 86,47 72,45', '#fff3b0', 0.8) + mcF('68,62 81,58 76,55', '#c79100') +
+      mcP('60,46 72,45 70,53 62,53', MC_O) +
+      '<circle cx="80" cy="47" r="2.2" fill="#00e5ff" stroke="' + MC_O + '" stroke-width="1"/>',
+    );
+    s += '<polygon points="47,50 53,50 50,56" fill="#e91e63" stroke="' + MC_O + '" stroke-width="1.2"/>';
+    s += '<path d="M44 70 Q50 76 56 70" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>';
+    return s + mcMoldura(MC_RAR.r);
+  },
+  av_futebol: (k) => {
+    let s = mcFundo(k, '#2e7d32', '#04200a', '#b9f6ca', 41);
+    s += '<g filter="url(#mcG' + k + ')"><path d="M50 96 C22 92 18 66 30 48 C30 60 36 62 38 56 C34 40 44 22 52 8 C52 24 64 28 62 42 C68 36 70 30 68 22 C82 40 82 62 74 76 C70 88 62 95 50 96z" fill="#ff5a1f" opacity=".95"/>' +
+      '<path d="M50 94 C32 90 30 72 38 60 C40 68 44 68 46 62 C44 50 50 40 54 30 C56 42 64 46 62 56 C66 52 68 48 66 44 C74 56 72 72 66 82 C62 90 56 94 50 94z" fill="#ffc21a"/></g>';
+    s += '<circle cx="50" cy="64" r="21" fill="#fafafa" stroke="' + MC_O + '" stroke-width="2.4"/>';
+    s += '<polygon points="50,55 58.5,61 55.3,71 44.7,71 41.5,61" fill="' + MC_O + '"/>';
+    [
+      [50, 43.5, 50, 49],
+      [70, 58, 64.5, 59],
+      [63, 82, 60, 77],
+      [37, 82, 40, 77],
+      [30, 58, 35.5, 59],
+    ].forEach(([x, y, x2, y2]) => (s += '<line x1="' + x2 + '" y1="' + y2 + '" x2="' + x + '" y2="' + y + '" stroke="' + MC_O + '" stroke-width="2"/>'));
+    s += '<path d="M50 49 L58.5 61 M50 49 L41.5 61 M64.5 59 L58.5 61 M60 77 L55.3 71 M40 77 L44.7 71 M35.5 59 L41.5 61" stroke="' + MC_O + '" stroke-width="1.6"/>';
+    s += '<path d="M36 52 A18 18 0 0 1 52 45" stroke="#fff" stroke-width="2.4" fill="none" opacity=".9"/>';
+    return s + mcMoldura(MC_RAR.c);
+  },
+  av_unicornio: (k) => {
+    let s = mcFundo(k, '#f06292', '#3a0a3a', '#ffd6f2', 51);
+    const juba = (cor, d) => '<path d="' + d + '" fill="' + cor + '" stroke="' + MC_O + '" stroke-width="1.6" stroke-linejoin="round"/>';
+    s += mcSym(
+      juba('#ff5252', 'M66 26 C86 30 94 50 88 70 C84 84 90 92 96 96 C80 96 72 86 72 72 C72 60 70 46 64 36z') +
+        juba('#ffd740', 'M68 32 C82 38 86 52 82 66 C80 76 84 84 88 90 C76 88 72 80 72 70 C72 60 70 48 66 40z') +
+        juba('#40c4ff', 'M68 40 C76 46 78 56 76 66 C75 72 77 78 80 82 C72 80 70 74 70 66 C70 58 69 50 67 46z') +
+        mcP('58,27 65,11 70,30', '#fafafa') + mcF('61,27 65,16 67,28', '#ff8ac6') +
+        mcP('50,22 61,24 69,34 71,52 67,72 61,88 50,92', '#fbfbff') + mcF('69,34 71,52 67,72 64,52', '#dfe3f3') +
+        mcP('53,45 66,42 64,50 56,50', '#6a1b9a') + '<circle cx="61" cy="45.5" r="1.4" fill="#fff"/>' + '<path d="M66 42 L70 39 M64.5 41.6 L67.5 38" stroke="' + MC_O + '" stroke-width="1.2"/>' +
+        mcF('52,82 56,80 55,85', '#c48fb0'),
+    );
+    s += '<g filter="url(#mcG' + k + ')">' + mcP('46,25 50,1 54,25', '#ffd54f') + '</g><path d="M47 20 L53 17 M47.6 14 L52.4 11.4 M48.4 8.4 L51.6 6.6" stroke="#b8860b" stroke-width="1.2"/>';
+    return s + mcMoldura(MC_RAR.l);
+  },
+  av_diamante: (k) => {
+    let s = mcFundo(k, '#00e5ff', '#002f3a', '#e0ffff', 61);
+    s += '<defs><linearGradient id="mcD' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0ffff"/><stop offset=".5" stop-color="#26c6da"/><stop offset="1" stop-color="#00596b"/></linearGradient></defs>';
+    s += '<g filter="url(#mcG' + k + ')"><polygon points="30,36 70,36 84,50 50,92 16,50" fill="url(#mcD' + k + ')" stroke="' + MC_O + '" stroke-width="2.4" stroke-linejoin="round"/></g>';
+    s += mcF('30,36 40,50 16,50', '#b2ebf2') + mcF('70,36 60,50 84,50', '#4dd0e1') + mcF('40,50 50,36 60,50', '#e0f7fa') + mcF('40,50 60,50 50,92', '#00acc1') + mcF('16,50 40,50 50,92', '#26c6da') + mcF('60,50 84,50 50,92', '#00838f');
+    s += '<path d="M30 36 L40 50 L50 36 L60 50 L70 36 M16 50 H84 M40 50 L50 92 L60 50" stroke="' + MC_O + '" stroke-width="1.3" fill="none"/>';
+    s += '<polygon points="34,40 38,40 33,47" fill="#fff" opacity=".9"/>';
+    let a = 5;
+    const R = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < 6; i++) {
+      const x = 12 + R() * 76,
+        y = 10 + R() * 30,
+        r = 1.5 + R() * 2;
+      s += '<path d="M' + x + ' ' + (y - r * 2) + ' L' + (x + r * 0.4) + ' ' + (y - r * 0.4) + ' L' + (x + r * 2) + ' ' + y + ' L' + (x + r * 0.4) + ' ' + (y + r * 0.4) + ' L' + x + ' ' + (y + r * 2) + ' L' + (x - r * 0.4) + ' ' + (y + r * 0.4) + ' L' + (x - r * 2) + ' ' + y + ' L' + (x - r * 0.4) + ' ' + (y - r * 0.4) + 'z" fill="#fff"><animate attributeName="opacity" values="0;1;0" dur="' + (1.6 + R() * 2).toFixed(1) + 's" begin="' + (R() * 2).toFixed(1) + 's" repeatCount="indefinite"/></path>';
+    }
+    return s + mcMoldura(MC_RAR.l);
+  },
+};
+
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
 COSM_N.a = 'Avatar';
@@ -35350,6 +35731,7 @@ function avRnd(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 function avSvg(it) {
+  if (it.svg) return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' + it.svg(++_avN) + '</svg>'; // v164: arte própria
   const k = ++_avN,
     R = AV_RAR[it.rar] || AV_RAR.c,
     c = it.c || R[0];
