@@ -12382,6 +12382,344 @@
     height: 100%;
     display: block;
   }
+  /* v165: evento de recarga + anúncios */
+  #rcP,
+  #anP {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 170;
+    background: #000b;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ffF, system-ui), sans-serif;
+  }
+  #rcP.open,
+  #anP.open {
+    display: flex;
+    animation: pl4In 0.22s ease-out;
+  }
+  .rcBox {
+    position: relative;
+    width: min(94vw, 760px);
+    max-height: 94vh;
+    overflow: auto;
+    background: linear-gradient(180deg, #1a0c2a, #0d0716);
+    border: 2px solid #f0b6ce;
+    box-shadow: 0 0 40px #ff7fb055;
+    color: #fff;
+  }
+  .rcX,
+  .anX {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    z-index: 3;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: #0008;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .rcHero {
+    height: clamp(80px, 26vh, 170px);
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+  }
+  .rcTit {
+    padding: 8px 14px;
+    background: linear-gradient(90deg, #000b, #0000);
+  }
+  .rcTit small,
+  .anTxt small {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #ffc1d9;
+  }
+  .rcTit b {
+    display: block;
+    font-size: clamp(20px, 6vh, 32px);
+    font-weight: 900;
+    font-style: italic;
+    text-shadow: 0 2px 0 #7a1a46, 0 0 14px #ff7fb0;
+  }
+  .rcTit em {
+    font-style: normal;
+    font-size: 11px;
+    color: #ffe0ec;
+  }
+  .rcProg {
+    padding: 8px 14px 2px;
+    font-size: 12px;
+  }
+  .rcProg b {
+    color: #ffd54f;
+  }
+  .rcBar {
+    position: relative;
+    height: 8px;
+    margin-top: 5px;
+    background: #ffffff1c;
+  }
+  .rcBar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #ff7fb0, #ffd54f);
+  }
+  .rcBar u {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 14px;
+    margin-left: -2px;
+    background: #fff;
+  }
+  .rcTiers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  .rcT {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 6px;
+    background: #ffffff0d;
+    border: 1px solid #ffffff22;
+    text-align: center;
+  }
+  .rcT.pode {
+    border-color: #ffd54f;
+    box-shadow: inset 0 0 16px #ffd54f33;
+  }
+  .rcT.ja {
+    opacity: 0.75;
+  }
+  .rcT small {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: #c9b3d6;
+  }
+  .rcT > b {
+    font-size: 15px;
+    color: #ffd54f;
+  }
+  .rcT span:not(.rcAv):not(.rcBn) {
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .rcAv {
+    display: block;
+    width: clamp(40px, 13vh, 70px);
+    height: clamp(40px, 13vh, 70px);
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  .rcAv .avA,
+  .rcAv svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .rcBn {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3/1;
+    max-height: 13vh;
+    background-size: cover;
+    background-position: center;
+    border-radius: 4px;
+  }
+  .rcT button,
+  .rcGo,
+  .anGo {
+    border: 0;
+    padding: 6px 12px;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 12px;
+    color: #1d1200;
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+    cursor: pointer;
+  }
+  .rcT button:disabled {
+    background: #ffffff22;
+    color: #fff;
+    cursor: default;
+  }
+  .rcRodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 14px 12px;
+  }
+  .rcRodape p {
+    margin: 0;
+    font-size: 11px;
+    color: #c9b3d6;
+  }
+  .rcGo {
+    padding: 9px 22px;
+    font-size: 14px;
+  }
+  /* anúncios */
+  .anBox {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(120px, 22%) 1fr;
+    width: min(94vw, 900px);
+    height: min(86vh, 470px);
+    background: #0c111c;
+    border: 1px solid #ffffff2a;
+    box-shadow: 0 10px 50px #000c;
+  }
+  .anTabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: #070a12;
+    overflow: auto;
+  }
+  .anTabs button {
+    text-align: left;
+    padding: 9px 8px;
+    border: 0;
+    border-left: 3px solid transparent;
+    background: #ffffff0a;
+    color: #c9d2df;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .anTabs button.on {
+    border-left-color: #ffc61a;
+    background: linear-gradient(90deg, #ffc61a33, #ffffff08);
+    color: #fff;
+  }
+  .anHero {
+    position: relative;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+  }
+  .anTxt {
+    position: relative;
+    z-index: 1;
+    max-width: 62%;
+    padding: 16px 18px;
+    color: #fff;
+    text-shadow: 0 2px 6px #000;
+  }
+  .anTxt b {
+    display: block;
+    font-size: clamp(20px, 6.4vh, 34px);
+    font-weight: 900;
+    font-style: italic;
+    line-height: 1.05;
+  }
+  .anTxt p {
+    margin: 6px 0 0;
+    font-size: clamp(11px, 3vh, 14px);
+  }
+  .anTxt i {
+    color: #ffd54f;
+    font-style: normal;
+    font-weight: 800;
+  }
+  .anPreco {
+    font-weight: 900;
+    color: #ffd54f;
+  }
+  .anPr {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+  }
+  .anPr .rcAv {
+    width: 54px;
+    height: 54px;
+  }
+  .anPr .rcBn {
+    width: 120px;
+  }
+  .anHero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #000a 0%, #0005 45%, #0000 75%);
+  }
+  .anImg {
+    position: absolute;
+    right: 4%;
+    top: 8%;
+    width: 46%;
+    filter: drop-shadow(0 6px 18px #ff7a1a88);
+    transform: rotate(-4deg);
+  }
+  .anMasc {
+    position: absolute;
+    right: 3%;
+    top: 7%;
+    width: 46%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .anMasc span {
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  .anMasc .avA,
+  .anMasc svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .anGo {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    z-index: 2;
+    padding: 10px 26px;
+    font-size: 15px;
+  }
+  .ljEvRc {
+    display: block;
+    width: 100%;
+    margin: 0 0 8px;
+    padding: 12px 12px;
+    border: 1px solid #f0b6ce;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    text-shadow: 0 2px 4px #000;
+  }
+  .ljEvRc b {
+    display: block;
+    font-size: 15px;
+    font-style: italic;
+  }
+  .ljEvRc small {
+    font-size: 11px;
+  }
 </style>
 </head>
 <body>
@@ -12395,7 +12733,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v164 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v165 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15845,7 +16183,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 164;
+const WB_VER = 165;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18241,6 +18579,202 @@ function renderInv() {
     });
   }
 }
+
+// ---------- v165: EVENTO DE RECARGA + ANÚNCIOS AO ENTRAR (estilo FF) ----------
+// Mesmas datas e prêmios do servidor (quem manda de verdade é o servidor: ele conta os pedidos pagos).
+const RC_EV = {
+  id: 'rc_sakura',
+  nome: 'Recarga da Lua de Sakura',
+  ini: Date.parse('2026-12-01T00:00:00-03:00'),
+  fim: Date.parse('2027-01-10T23:59:59-03:00'),
+  tiers: [
+    { n: 100, k: 'a:av_samurai', nome: 'Avatar Samurai' },
+    { n: 200, k: 'b:bn_sakura', nome: 'Banner Lua de Sakura' },
+    { n: 500, k: 'b:bn_sombrio', nome: 'Banner Asas Sombrias' },
+  ],
+};
+const RC = { info: null, err: null };
+const rcAtivo = () => Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim;
+function rcArte(k, grande) {
+  const [cat, id] = k.split(':');
+  if (cat === 'a') return '<span class="rcAv">' + avHTML(id) + '</span>';
+  return '<span class="rcBn' + (grande ? ' g' : '') + '" style="background-image:' + bnUrl(id) + '"></span>';
+}
+async function rcAbre() {
+  let P = document.getElementById('rcP');
+  if (!P) {
+    P = document.createElement('div');
+    P.id = 'rcP';
+    document.body.appendChild(P);
+    P.addEventListener('click', (e) => e.target === P && P.classList.remove('open'));
+  }
+  P.classList.add('open');
+  RC.info = null;
+  RC.err = null;
+  rcRender();
+  if (typeof contaPode === 'function' && contaPode() && CONTA.tk)
+    try {
+      RC.info = await contaApi('recarga', {});
+    } catch (e) {
+      RC.err = e.message;
+    }
+  rcRender();
+}
+function rcRender() {
+  const P = document.getElementById('rcP');
+  if (!P || !P.classList.contains('open')) return;
+  const I = RC.info,
+    total = I ? I.total | 0 : 0,
+    pegos = I ? I.pegos : [],
+    max = RC_EV.tiers[RC_EV.tiers.length - 1].n;
+  P.innerHTML = '';
+  const box = P.appendChild(document.createElement('div'));
+  box.className = 'rcBox';
+  box.innerHTML =
+    '<button class="rcX">✕</button>' +
+    '<div class="rcHero" style="background-image:' + bnUrl('bn_sakura') + '"><div class="rcTit"><small>EVENTO DE RECARGA</small><b>LUA DE SAKURA</b><em>⏱ ' + (rcAtivo() ? 'acaba em ' + fvTempo(RC_EV.fim - Date.now()) : Date.now() < RC_EV.ini ? 'começa em breve' : 'acabou') + '</em></div></div>' +
+    '<div class="rcProg"><span>Você recarregou <b>' + (I ? total.toLocaleString('pt-BR') : '—') + ' 💎</b> no evento</span><div class="rcBar"><i style="width:' + Math.min(100, (total / max) * 100).toFixed(1) + '%"></i>' + RC_EV.tiers.map((t) => '<u style="left:' + ((t.n / max) * 100).toFixed(1) + '%"></u>').join('') + '</div></div>' +
+    '<div class="rcTiers"></div><div class="rcRodape"></div>';
+  box.querySelector('.rcX').onclick = () => P.classList.remove('open');
+  const T = box.querySelector('.rcTiers');
+  RC_EV.tiers.forEach((t) => {
+    const ja = pegos.includes(t.k) || (CONTA.d && (CONTA.d.itensPagos || []).includes(t.k)),
+      pode = I && total >= t.n && !ja,
+      c = T.appendChild(document.createElement('div'));
+    c.className = 'rcT' + (ja ? ' ja' : pode ? ' pode' : '');
+    c.innerHTML = '<small>RECARREGUE</small><b>' + t.n + ' 💎</b>' + rcArte(t.k) + '<span>' + t.nome + '</span>';
+    const bt = c.appendChild(document.createElement('button'));
+    bt.textContent = ja ? '✔ RESGATADO' : pode ? 'PEGAR' : I ? 'Faltam ' + (t.n - total) + ' 💎' : '🔒';
+    bt.disabled = !pode;
+    bt.onclick = async () => {
+      bt.disabled = true;
+      try {
+        const j = await contaApi('recarga', { acao: 'pegar', k: t.k });
+        if (CONTA.d) {
+          CONTA.d.itensPagos = j.itensPagos || (CONTA.d.itensPagos || []).concat(t.k);
+          dmJuntaItens(CONTA.d);
+        }
+        if (RC.info) RC.info.pegos = (RC.info.pegos || []).concat(t.k);
+        sfx('coin', 0.9);
+        toast('🎁 Você ganhou: ' + t.nome + '! Use em Perfil → Avatar e Banner');
+        rcRender();
+      } catch (e) {
+        toast('😕 ' + e.message);
+        bt.disabled = false;
+      }
+    };
+  });
+  const F = box.querySelector('.rcRodape');
+  if (!(typeof contaPode === 'function' && contaPode())) F.innerHTML = '<p>O evento funciona no site do WorldBullet (com conta).</p>';
+  else if (!CONTA.tk) {
+    F.innerHTML = '<p>Entre na sua conta para participar.</p>';
+    const b = F.appendChild(document.createElement('button'));
+    b.className = 'rcGo';
+    b.textContent = 'ENTRAR';
+    b.onclick = () => (P.classList.remove('open'), contaAbre('entrar'));
+  } else {
+    if (RC.err) F.appendChild(document.createElement('p')).textContent = '😕 ' + RC.err;
+    else F.appendChild(document.createElement('p')).textContent = 'Todo diamante comprado durante o evento conta. Os prêmios são seus pra sempre.';
+    const b = F.appendChild(document.createElement('button'));
+    b.className = 'rcGo';
+    b.textContent = '💎 RECARREGAR';
+    b.disabled = !rcAtivo();
+    b.onclick = () => (P.classList.remove('open'), lojaAbre('comprar'));
+  }
+}
+// ---------- anúncios ao entrar no lobby (uma vez por dia) ----------
+function anSlides() {
+  const L = [];
+  if (rcAtivo())
+    L.push({
+      tab: '💎 Evento de Recarga',
+      bg: bnUrl('bn_sakura'),
+      html: '<small>EVENTO DE RECARGA</small><b>RECARREGUE E GANHE</b><p>Recarregue 100 💎 e ganhe o <i>Avatar Samurai</i>. 200 💎: <i>Lua de Sakura</i>. 500 💎: <i>Asas Sombrias</i>!</p><div class="anPr">' + RC_EV.tiers.map((t) => rcArte(t.k)).join('') + '</div>',
+      bt: 'IR AGORA',
+      go: rcAbre,
+    });
+  L.push({
+    tab: '🏴 Bandeirão',
+    bg: 'linear-gradient(120deg,#1d0f05,#4a1a06 55%,#120705)',
+    img: (() => {
+      try {
+        return bandeiraoTex().image.toDataURL();
+      } catch (e) {
+        return '';
+      }
+    })(),
+    html: '<small>EMOTE LENDÁRIO</small><b>BANDEIRÃO</b><p>Finque a bandeira gigante do WorldBullet e comemore a vitória em grande estilo.</p><p class="anPreco">⭐ 3.500 · 💎 199</p>',
+    bt: 'VER NA LOJA',
+    go: () => {
+      openShop();
+      shopTab = 'e';
+      renderShop();
+    },
+  });
+  L.push({
+    tab: '🐺 Avatares novos',
+    bg: 'linear-gradient(120deg,#0d1b3a,#3a0d3a)',
+    masc: ['av_lobo', 'av_tigre', 'av_diabo', 'av_tubarao', 'av_unicornio', 'av_fantasma'],
+    html: '<small>NOVIDADE</small><b>AVATARES DE E-SPORTS</b><p>Lobo, Tigre, Capeta, Tubarão, Unicórnio e muito mais. Deixe seu perfil brabo!</p>',
+    bt: 'ESCOLHER',
+    go: () => avEscolher('a'),
+  });
+  L.push({
+    tab: '💙 Kit Verificado',
+    bg: bnUrl('bn_verificado'),
+    html: '<small>EXCLUSIVO</small><b>KIT CELESTIAL</b><p>Contas verificadas recebem o avatar e o banner Verificado no correio.</p>',
+  });
+  return L;
+}
+const AN = { i: 0 };
+function anAbre(i) {
+  const S = anSlides();
+  let P = document.getElementById('anP');
+  if (!P) {
+    P = document.createElement('div');
+    P.id = 'anP';
+    document.body.appendChild(P);
+  }
+  AN.i = Math.max(0, Math.min(S.length - 1, i | 0));
+  const s = S[AN.i];
+  P.innerHTML =
+    '<div class="anBox"><div class="anTabs">' + S.map((x, j) => '<button class="' + (j === AN.i ? 'on' : '') + '" data-i="' + j + '">' + x.tab + '</button>').join('') + '</div>' +
+    '<div class="anHero" style="background-image:' + s.bg + '">' +
+    (s.img ? '<img class="anImg" src="' + s.img + '">' : '') +
+    (s.masc ? '<div class="anMasc">' + s.masc.map((id) => '<span>' + avHTML(id) + '</span>').join('') + '</div>' : '') +
+    '<div class="anTxt">' + s.html + '</div>' + (s.bt ? '<button class="anGo">' + s.bt + ' ▶</button>' : '') + '</div><button class="anX">✕</button></div>';
+  P.classList.add('open');
+  P.querySelectorAll('.anTabs button').forEach((b) => (b.onclick = () => anAbre(+b.dataset.i)));
+  P.querySelector('.anX').onclick = () => P.classList.remove('open');
+  const g = P.querySelector('.anGo');
+  if (g)
+    g.onclick = () => {
+      P.classList.remove('open');
+      s.go();
+    };
+}
+// mostra sozinho uma vez por dia, quando o lobby estiver livre (sem outra janela aberta)
+let _anT = 0;
+function anTick() {
+  if (!inLobby || document.hidden) return;
+  if (++_anT < 3) return; // espera o lobby aparecer
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  let ja = '';
+  try {
+    ja = localStorage.getItem('wb_an') || '';
+  } catch (e) {}
+  if (ja === hoje) return;
+  if (document.querySelector('#dailyPanel.open, .ctBg.open, #anP.open, #rcP.open, #modeSel.open, #splash:not(.fora)')) return;
+  try {
+    localStorage.setItem('wb_an', hoje);
+  } catch (e) {}
+  anAbre(0);
+}
+setInterval(() => {
+  try {
+    anTick();
+  } catch (e) {}
+}, 1500);
 
 function init() {
   scene = new THREE.Scene();
@@ -35346,8 +35880,9 @@ function vfPena(x, y, ang, len, wid, fill, stroke) {
 // uma asa de anjo (lado = 1 direita, -1 esquerda), raiz em (x,y), tamanho s.
 // O "braço" da asa sobe para fora; as penas penduram dele: perto do corpo apontam pra baixo,
 // na ponta apontam pra cima e pra fora (desenho clássico de asa aberta).
-function vfAsa(x, y, lado, s, k) {
+function vfAsa(x, y, lado, s, k, P) {
   let o = '';
+  P = P || { a: ['url(#vfP1' + k + ')', '#e8c15a'], b: ['url(#vfP2' + k + ')', '#a9cdff'], c: ['#ffffff', '#cfe3ff'], d: ['#ffffff', '#e1edff'] }; // v165: cores (asas sombrias usam outras)
   const A = (g) => (lado > 0 ? g : 180 - g),
     arm = (u) => {
       // braço curvado: sobe e abre
@@ -35365,12 +35900,12 @@ function vfAsa(x, y, lado, s, k) {
       }
     };
   // rêmiges (as compridas), do corpo até a ponta
-  camada(14, 0.05, 1, -96, 38, 0.5, 0.78, 0.07, 'url(#vfP1' + k + ')', '#e8c15a');
+  camada(14, 0.05, 1, -96, 38, 0.5, 0.78, 0.07, P.a[0], P.a[1]);
   // segunda fileira
-  camada(12, 0.05, 0.95, -92, 30, 0.34, 0.5, 0.068, 'url(#vfP2' + k + ')', '#a9cdff');
+  camada(12, 0.05, 0.95, -92, 30, 0.34, 0.5, 0.068, P.b[0], P.b[1]);
   // coberteiras (curtinhas, bem brancas) em cima do braço
-  camada(11, 0.02, 0.9, -80, 20, 0.2, 0.26, 0.065, '#ffffff', '#cfe3ff');
-  camada(8, 0.0, 0.7, -60, 10, 0.12, 0.15, 0.06, '#ffffff', '#e1edff');
+  camada(11, 0.02, 0.9, -80, 20, 0.2, 0.26, 0.065, P.c[0], P.c[1]);
+  camada(8, 0.0, 0.7, -60, 10, 0.12, 0.15, 0.06, P.d[0], P.d[1]);
   return o;
 }
 function vfDefs(k) {
@@ -35721,6 +36256,119 @@ const MASC = {
   },
 };
 
+// ---------- v165: arte do EVENTO DE RECARGA (Lua de Sakura) ----------
+// Avatar Samurai (mascote), banner Lua de Sakura (cena) e banner Asas Sombrias (lendário).
+MASC.av_samurai = (k) =>
+  mcFundo(k, '#c62828', '#2a0508', '#ffb3c6', 71) +
+  mcSym(
+    mcP('58,78 82,76 97,94 98,100 56,100', '#b71c1c') + mcF('62,84 86,82 90,88 64,90', '#7f0000') + '<path d="M60 88 L92 86 M58 95 L96 93" stroke="#ffca28" stroke-width="1.4"/>' +
+    mcP('73,29 92,44 91,58 77,52', '#a31515') + '<path d="M76 36 L91 48 M77 44 L91 55" stroke="#ffca28" stroke-width="1.2"/>' +
+    mcP('50,13 64,15 75,25 79,38 50,38', '#1d2442') + mcF('64,15 75,25 79,38 70,30', '#121830') + '<path d="M57 15 L60 37 M66 18 L70 37" stroke="#3b4672" stroke-width="1"/>' +
+    mcP('53,23 70,4 78,1 73,8 58,27', '#ffc928') + mcF('70,4 78,1 75,5', '#fff3b0') +
+    mcP('50,38 80,38 80,42 50,42', '#ffc928') +
+    mcP('50,42 64,42 70,50 68,65 60,77 50,81', '#c62828') + mcF('64,42 70,50 68,65 63,54', '#8e1212') +
+    mcP('50,42 70,42 68,50 50,50', '#0b0b12') +
+    mcP('50,64 58,62 56,70 50,71', '#2a0505') + mcF('51,64 54,63.4 52.5,67', '#fff') + mcF('55,63 57.5,62.6 56,66.5', '#fff') +
+    mcP('58,58 68,55 66,60 59,61', '#f5f5f5'),
+  ) +
+  '<polygon points="56,44 66,44 63,48.5" fill="#ff3030" filter="url(#mcG' + k + ')"/><polygon points="44,44 34,44 37,48.5" fill="#ff3030" filter="url(#mcG' + k + ')"/>' +
+  '<circle cx="50" cy="25" r="4.2" fill="#ffc928" stroke="' + MC_O + '" stroke-width="1.6"/><path d="M50 21.8 L51 24 L53.2 24.2 L51.5 25.6 L52 27.8 L50 26.6 L48 27.8 L48.5 25.6 L46.8 24.2 L49 24z" fill="#b71c1c"/>' +
+  mcMoldura(MC_RAR.l);
+
+// pétala de sakura (x, y, tamanho, giro)
+function rcPetala(x, y, s, r, cor) {
+  return '<path transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + r.toFixed(0) + ') scale(' + s.toFixed(2) + ')" d="M0 -5 C3 -5 4 -1 0 4 C-4 -1 -3 -5 0 -5 M0 -5 L.8 -3.4 L0 -2.6 L-.8 -3.4z" fill="' + (cor || '#ffb7d0') + '"/>';
+}
+function rcFlores(x, y, n, R, raio) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2,
+      d = R() * raio,
+      cx = x + Math.cos(a) * d,
+      cy = y + Math.sin(a) * d * 0.7,
+      cs = ['#ffc1d9', '#ff9ec4', '#ffe0ec', '#f78fb3'];
+    s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (1.6 + R() * 2.6).toFixed(1) + '" fill="' + cs[Math.floor(R() * 4)] + '" opacity="' + (0.75 + R() * 0.25).toFixed(2) + '"/>';
+  }
+  return s;
+}
+function rcSakuraBanner(k, R) {
+  let s =
+    '<defs><linearGradient id="rcC' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160a33"/><stop offset=".55" stop-color="#5b1d6b"/><stop offset="1" stop-color="#e86a9a"/></linearGradient>' +
+    '<radialGradient id="rcL' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6f9"/><stop offset=".7" stop-color="#ffd6e6"/><stop offset="1" stop-color="#ffb3cf"/></radialGradient>' +
+    '<radialGradient id="rcH' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd6e6" stop-opacity=".7"/><stop offset="1" stop-color="#ff7fb0" stop-opacity="0"/></radialGradient>' +
+    '<filter id="rcB' + k + '"><feGaussianBlur stdDeviation="2"/></filter>' +
+    '<linearGradient id="rcO' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#c8891a"/></linearGradient></defs>';
+  s += '<rect width="300" height="100" fill="url(#rcC' + k + ')"/>';
+  for (let i = 0; i < 40; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 50).toFixed(0) + '" r="' + (0.3 + R() * 0.8).toFixed(1) + '" fill="#fff" opacity="' + (0.3 + R() * 0.6).toFixed(2) + '"/>';
+  // lua enorme
+  s += '<circle cx="222" cy="42" r="52" fill="url(#rcH' + k + ')"/><circle cx="222" cy="42" r="30" fill="url(#rcL' + k + ')"/>';
+  s += '<circle cx="212" cy="34" r="5" fill="#f4c6d6" opacity=".5"/><circle cx="232" cy="50" r="3.5" fill="#f4c6d6" opacity=".45"/><circle cx="226" cy="30" r="2" fill="#f4c6d6" opacity=".45"/>';
+  // montanhas e pagode
+  s += '<path d="M0 78 L40 58 L70 70 L110 48 L150 72 L190 60 L230 74 L270 56 L300 66 V100 H0z" fill="#3a1450" opacity=".85"/>';
+  s += '<g fill="#1a0826"><rect x="122" y="50" width="2" height="24"/><path d="M112 52 L134 52 L128 48 L118 48z"/><path d="M114 60 L132 60 L127 56 L119 56z"/><path d="M116 68 L130 68 L126 64 L120 64z"/><rect x="117" y="68" width="12" height="8"/></g>';
+  s += '<ellipse cx="150" cy="80" rx="190" ry="10" fill="#ffc1d9" opacity=".22" filter="url(#rcB' + k + ')"/>';
+  // morro e samurai na frente da lua
+  s += '<path d="M168 100 Q200 70 240 74 Q270 76 300 90 V100z" fill="#12051c"/>';
+  s +=
+    '<g fill="#0a0310" transform="translate(222 52)">' +
+    '<path d="M-3 -6 L3 -6 L4 4 L6 22 L2 22 L0 10 L-2 22 L-6 22 L-4 4z"/>' + // corpo e pernas
+    '<path d="M-6 -6 L6 -6 L9 6 L-9 6z"/>' + // ombreiras / armadura
+    '<circle cx="0" cy="-10" r="3.6"/>' +
+    '<path d="M-6 -12 L0 -15 L6 -12 L4 -10 L-4 -10z"/>' + // chapéu
+    '<path d="M-1 -15 L-6 -22 L-4 -22 L0 -16 L4 -22 L6 -22 L1 -15z"/>' + // chifres do elmo
+    '<path d="M6 -2 L22 -14 L23 -13 L7 0z"/>' + // katana
+    '<path d="M-6 -2 C-14 4 -16 12 -14 20 C-10 14 -8 8 -5 4z" opacity=".9"/>' + // capa ao vento
+    '</g>';
+  // galho de cerejeira no alto à esquerda
+  s += '<path d="M-4 8 C30 14 52 10 78 22 C92 28 104 26 118 20 M40 13 C52 24 58 32 70 36 M78 22 C84 12 92 8 104 6 M18 10 C22 22 30 30 28 42" stroke="#2b0d1a" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  s += rcFlores(70, 30, 26, R, 12) + rcFlores(108, 14, 22, R, 12) + rcFlores(40, 16, 26, R, 14) + rcFlores(28, 40, 18, R, 9) + rcFlores(96, 6, 14, R, 8) + rcFlores(10, 8, 16, R, 10);
+  // pétalas caindo
+  for (let i = 0; i < 16; i++) {
+    const x = R() * 300,
+      d = (6 + R() * 5).toFixed(1),
+      dx = (20 + R() * 40).toFixed(0);
+    s += '<g><animateTransform attributeName="transform" type="translate" values="0 -10;' + dx + ' 110" dur="' + d + 's" begin="-' + (R() * 8).toFixed(1) + 's" repeatCount="indefinite"/>' + rcPetala(x, 0, 0.7 + R() * 0.6, R() * 360) + '</g>';
+  }
+  s += '<rect x="1.2" y="1.2" width="297.6" height="97.6" fill="none" stroke="url(#rcO' + k + ')" stroke-width="2.2"/>';
+  s += '<rect x="-80" y="0" width="30" height="100" fill="#fff" opacity=".12" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="4s" repeatCount="indefinite"/></rect>';
+  return s;
+}
+function rcSombrioBanner(k, R) {
+  let s =
+    '<defs>' + vfDefs(k) +
+    '<linearGradient id="rsP1' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a33"/><stop offset=".6" stop-color="#121218"/><stop offset="1" stop-color="#5a0a12"/></linearGradient>' +
+    '<linearGradient id="rsP2' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset="1" stop-color="#16161c"/></linearGradient>' +
+    '<linearGradient id="rsC' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050106"/><stop offset=".6" stop-color="#2a0309"/><stop offset="1" stop-color="#6b0a14"/></linearGradient>' +
+    '<radialGradient id="rsL' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".9"/><stop offset=".45" stop-color="#c4101e" stop-opacity=".45"/><stop offset="1" stop-color="#5a0010" stop-opacity="0"/></radialGradient></defs>';
+  s += '<rect width="300" height="100" fill="url(#rsC' + k + ')"/>';
+  // lua vermelha e raios
+  s += '<circle cx="211" cy="44" r="56" fill="url(#rsL' + k + ')"/><circle cx="211" cy="44" r="20" fill="#ff3b2f" opacity=".85"/><circle cx="205" cy="40" r="4" fill="#c4101e" opacity=".5"/>';
+  const raio = (x, d) => '<polyline points="' + x + ',0 ' + (x - 7) + ',22 ' + (x + 3) + ',24 ' + (x - 9) + ',52" stroke="#ff6b5a" stroke-width="1.4" fill="none"><animate attributeName="opacity" values="0;0;1;.2;1;0;0" dur="' + d + 's" repeatCount="indefinite"/></polyline>';
+  s += raio(40, 3.4) + raio(280, 4.6) + raio(150, 5.8);
+  // asas escuras com borda vermelha
+  const P = { a: ['url(#rsP1' + k + ')', '#ff2b3a'], b: ['url(#rsP2' + k + ')', '#8a1020'], c: ['#1c1c22', '#5a0a12'], d: ['#26262e', '#3a0a10'] };
+  s += '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur="3.6s" repeatCount="indefinite"/>';
+  s += vfAsa(204, 54, -1, 56, k, P) + vfAsa(218, 54, 1, 56, k, P);
+  // chifres e joia no meio
+  s += '<path d="M200 44 C196 30 200 20 206 14 C204 24 206 32 210 40z M222 44 C226 30 222 20 216 14 C218 24 216 32 212 40z" fill="#0d0d12" stroke="#ff2b3a" stroke-width="1"/>';
+  s += '<path d="M211 36 L220 48 L211 64 L202 48z" fill="#1a0a0e" stroke="#ff2b3a" stroke-width="1.4"/><path d="M211 41 L216 48 L211 57 L206 48z" fill="#ff1f3a" filter="url(#vfGlow' + k + ')"><animate attributeName="opacity" values="1;.55;1" dur="1.8s" repeatCount="indefinite"/></path>';
+  s += '</g>';
+  // brasas subindo
+  for (let i = 0; i < 22; i++) {
+    const x = R() * 300,
+      d = (3 + R() * 4).toFixed(1);
+    s += '<circle cx="' + x.toFixed(0) + '" cy="104" r="' + (0.6 + R() * 1.2).toFixed(1) + '" fill="#ff7a3c"><animate attributeName="cy" from="104" to="-6" dur="' + d + 's" begin="-' + (R() * 6).toFixed(1) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="' + d + 's" begin="-' + (R() * 6).toFixed(1) + 's" repeatCount="indefinite"/></circle>';
+  }
+  s += '<path d="M0 100 L0 86 Q40 78 80 88 T160 84 T240 90 T300 82 V100z" fill="#000" opacity=".7"/>';
+  s += '<rect x="1.2" y="1.2" width="297.6" height="97.6" fill="none" stroke="#b3121f" stroke-width="2.2"/>';
+  s += '<rect x="-80" y="0" width="30" height="100" fill="#ff8a8a" opacity=".1" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="4.2s" repeatCount="indefinite"/></rect>';
+  return s;
+}
+AVATARS.push({ id: 'av_samurai', name: 'Samurai', ic: '🗡️', rar: 'l', rl: 'recarga', svg: (k) => MASC.av_samurai(k) });
+BANNERS.push({ id: 'bn_sakura', name: 'Lua de Sakura', rar: 'l', rl: 'recarga' }, { id: 'bn_sombrio', name: 'Asas Sombrias', rar: 'l', rl: 'recarga' });
+BN_ART2.bn_sakura = (g, R) => [g('#160a33', '#160a33'), rcSakuraBanner(++_avN, R)];
+BN_ART2.bn_sombrio = (g, R) => [g('#050106', '#050106'), rcSombrioBanner(++_avN, R)];
+
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
 COSM_N.a = 'Avatar';
@@ -35948,7 +36596,7 @@ function avEscolher(aba) {
       b = G.appendChild(fvEl('button', 'avOp' + (it.id === atual ? ' on' : '') + (tem ? '' : ' lock') + (it.rar ? ' rar-' + it.rar : '')));
     b.innerHTML = '<div class="avOpArt">' + (aba === 'a' ? avHTML(it.id) : '<span class="bnPv" style="background-image:' + bnUrl(it.id) + '"></span>') + '</div>';
     b.appendChild(fvEl('b')).textContent = it.name;
-    b.appendChild(fvEl('small')).textContent = it.id === atual ? '✓ Usando' : tem ? 'Usar' : it.rl === 'vf' ? '💙 Verificados' : it.rl ? '🎰 Royale' : '⭐ ' + it.p;
+    b.appendChild(fvEl('small')).textContent = it.id === atual ? '✓ Usando' : tem ? 'Usar' : it.rl === 'vf' ? '💙 Verificados' : it.rl === 'recarga' ? '💎 Recarga' : it.rl ? '🎰 Royale' : '⭐ ' + it.p;
     b.onclick = () => {
       if (tem) {
         if (aba === 'a') PROF.av = it.id;
@@ -35959,6 +36607,7 @@ function avEscolher(aba) {
         return avEscolher(aba);
       }
       if (it.rl === 'vf') return toast('💙 Exclusivo de conta verificada (chega no correio)');
+      if (it.rl === 'recarga') return rcAbre(); // v165
       if (it.rl) return toast('🎰 Esse só sai no Royale!');
       if (b._conf) {
         if ((STATS.coins || 0) < it.p) return toast('Faltam ⭐ ' + (it.p - (STATS.coins || 0)) + ' moedas');
@@ -39182,8 +39831,9 @@ function fvTick() {
         ['🎖️', 'Passe', fvTempo(fim), () => document.getElementById('lbPass').click()],
       ];
       if (ativos[0]) itens.unshift(['🎉', ativos[0].nome, fvTempo(ativos[0].fim - Date.now() - EVT.delta), () => fvEventos()]);
+      if (rcAtivo()) itens.unshift(['💎', 'Evento de Recarga', fvTempo(RC_EV.fim - Date.now()), () => rcAbre()]); // v165
       ic.innerHTML = '';
-      itens.slice(0, 3).forEach(([e, n, t, go]) => {
+      itens.slice(0, 4).forEach(([e, n, t, go]) => {
         const b = ic.appendChild(fvEl('button', 'fvEvB', '<span>' + e + '</span><small>⏱ ' + t + '</small>'));
         b.title = n;
         b.onclick = go;
@@ -45305,6 +45955,13 @@ function lojaRender() {
   const L = box.appendChild(ctEl('div', 'ljL'));
   if (LJ.tab === 'comprar') {
     if (!LJ.info.ligada) L.appendChild(ctEl('p', 'ctInfo', '🔒 A loja ainda não foi aberta. Volte em breve!'));
+    if (typeof rcAtivo === 'function' && rcAtivo()) {
+      // v165: faixa do evento de recarga
+      const ev = L.appendChild(ctEl('button', 'ljEvRc'));
+      ev.style.backgroundImage = bnUrl('bn_sakura');
+      ev.innerHTML = '<b>🌸 EVENTO DE RECARGA</b><small>Recarregue 100 💎 e ganhe o Avatar Samurai · toque para ver</small>';
+      ev.onclick = () => rcAbre();
+    }
     const G = L.appendChild(ctEl('div', 'ljPacs'));
     LJ.info.pacotes.forEach((p, i) => {
       const c = G.appendChild(ctEl('button', 'ljPac'));

@@ -1004,6 +1004,30 @@ const ITENS_D = {
   'e:bandeirao': [199, 'Bandeirão'], // v160: emote lendário
 };
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
+// v165: EVENTO DE RECARGA — conta os diamantes comprados (pedidos pagos) dentro do período e libera prêmios.
+// Os prêmios entram em itens_pagos (nunca se perdem, igual item comprado com diamante).
+const RECARGA = {
+  id: 'rc_sakura',
+  nome: 'Recarga da Lua de Sakura',
+  ini: Date.parse('2026-12-01T00:00:00-03:00'),
+  fim: Date.parse('2027-01-10T23:59:59-03:00'),
+  resgate: 7 * 864e5, // dá para pegar o prêmio até 7 dias depois do fim
+  tiers: [
+    { n: 100, k: 'a:av_samurai', nome: 'Avatar Samurai' },
+    { n: 200, k: 'b:bn_sakura', nome: 'Banner Lua de Sakura' },
+    { n: 500, k: 'b:bn_sombrio', nome: 'Banner Asas Sombrias' },
+  ],
+};
+async function recargaTotal(uid) {
+  const L = await XB.p.lista(uid);
+  return arr(L)
+    .filter((q) => q && q.status === 'pago')
+    .filter((q) => {
+      const t = Date.parse(q.pago || q.criado);
+      return t >= RECARGA.ini && t <= RECARGA.fim;
+    })
+    .reduce((a, q) => a + n0(q.diamantes), 0);
+}
 // uma mexida de diamantes por vez por conta (duas compras juntas não somem com nada)
 const FILA_DM = new Map();
 function filaDm(uid, fn) {
@@ -1556,6 +1580,28 @@ const API = {
     const r = await quem(b);
     const L = await XB.p.lista(r.uid);
     return { compras: L.filter((q) => q.status === 'pago').map((q) => ({ id: q.id, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado })) };
+  },
+  // v165: evento de recarga (ver o progresso / pegar o prêmio)
+  async recarga(b) {
+    const r0 = await quem(b),
+      ev = { id: RECARGA.id, nome: RECARGA.nome, ini: RECARGA.ini, fim: RECARGA.fim, tiers: RECARGA.tiers.map((x) => ({ n: x.n, k: x.k, nome: x.nome })) };
+    if (b.acao !== 'pegar') {
+      const total = await recargaTotal(r0.uid);
+      return { ev, total, pegos: RECARGA.tiers.filter((x) => arr(r0.itens_pagos).includes(x.k)).map((x) => x.k), agora: Date.now() };
+    }
+    const T = RECARGA.tiers.find((x) => x.k === String(b.k || ''));
+    if (!T) throw new Erro(400, 'Prêmio inválido.');
+    if (Date.now() < RECARGA.ini || Date.now() > RECARGA.fim + RECARGA.resgate) throw new Erro(400, 'Esse evento já acabou.');
+    if (estourou('rc:' + r0.uid, 20, 60e3)) throw new Erro(429, 'Calma, muitas tentativas seguidas.');
+    return filaDm(r0.uid, async () => {
+      const r = await DB.get(r0.uid);
+      if (arr(r.itens_pagos).includes(T.k)) return { ok: true, ja: true, itensPagos: arr(r.itens_pagos) };
+      const total = await recargaTotal(r.uid);
+      if (total < T.n) throw new Erro(400, 'Faltam ' + (T.n - total) + ' 💎 de recarga para esse prêmio.');
+      const r2 = await DB.update(r.uid, { itens_pagos: arr(r.itens_pagos).concat(T.k) });
+      console.log('🎁 recarga', r.uid, T.k, total);
+      return { ok: true, item: T.k, nome: T.nome, itensPagos: arr((r2 && r2.itens_pagos) || arr(r.itens_pagos).concat(T.k)) };
+    });
   },
   async gastar(b) {
     const r0 = await quem(b),
