@@ -13778,6 +13778,10 @@
   .jgClic:active b {
     text-decoration: underline;
   }
+  .pjEsc {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
   #fvJog {
     z-index: 180;
   }
@@ -13794,7 +13798,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v174 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v175 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17245,7 +17249,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 174;
+const WB_VER = 175;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20497,6 +20501,12 @@ async function jgPerfil(a, aba) {
   if (!a || !a.uid) return;
   if (a.uid === PROF.uid) return (jgFecha(), fvPerfil());
   jgFecha();
+  // v175: esconde a tela de trás (Amigos, Ranking, Guilda...) pra aparecer o palco com o personagem;
+  // ela volta quando fecha o perfil
+  if (!document.querySelector('#fvJog.open')) {
+    PJ.esc = [...document.querySelectorAll('.ctBg.open, .fvScr.open, .sheetBg.open')].filter((e) => e.id !== 'fvJog');
+    PJ.esc.forEach((e) => e.classList.add('pjEsc'));
+  }
   PJ.aba = aba || 'geral';
   if (!PJ.j || PJ.a !== a.uid) {
     PJ.a = a.uid;
@@ -20636,8 +20646,8 @@ function jgToque(el, a) {
 // mostra o personagem do outro jogador no palco do lobby (volta o seu quando fecha)
 function pjBoneco(ch) {
   if (!inLobby || typeof CHAR_BY !== 'object') return;
-  const alvo = CHAR_BY[ch] ? ch : null;
-  if ((chPrev || null) === alvo || (!alvo && !chPrev)) return;
+  const alvo = CHAR_BY[ch] ? ch : CHAR_DEF[0].id; // sem personagem salvo: o padrão do jogo (não o seu)
+  if (chPrev === alvo) return;
   chPrev = alvo;
   try {
     makePlayer();
@@ -20646,6 +20656,9 @@ function pjBoneco(ch) {
   } catch (e) {}
 }
 function pjFechou() {
+  (PJ.esc || []).forEach((e) => e.classList.remove('pjEsc')); // a tela de trás volta
+  PJ.esc = null;
+  PJ.a = null;
   if (!chPrev) return;
   chPrev = null;
   try {
@@ -38334,6 +38347,173 @@ AVATARS.push({ id: 'av_raposa', name: 'Raposa', ic: '🦊', rar: 'l', rl: 'recar
 BANNERS.push({ id: 'bn_fenix', name: 'Fênix', rar: 'l', rl: 'recarga', oculto: true }, { id: 'bn_neon_chuva', name: 'Chuva Neon', rar: 'l', rl: 'recarga', oculto: true });
 BN_ART2.bn_fenix = (g, R) => [g('#1a0402', '#1a0402'), rc2Fenix(++_avN, R)];
 BN_ART2.bn_neon_chuva = (g, R) => [g('#05030f', '#05030f'), rc2Neon(++_avN, R)];
+
+// ---------- v175: os AVATARES ANTIGOS (que eram emoji) redesenhados no estilo mascote ----------
+const mcEstrela = (cx, cy, r, cor) => {
+  let p = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5,
+      rr = i % 2 ? r * 0.45 : r;
+    p += (cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1) + ' ';
+  }
+  return mcP(p, cor);
+};
+Object.assign(MASC, {
+  av_noel: (k) =>
+    mcFundo(k, '#e53935', '#3a0606', '#ffd0d0', 91) +
+    mcSym(
+      mcP('50,60 60,58 72,64 74,76 66,90 50,96', '#f5f5f5') + mcF('60,58 72,64 74,76 68,72', '#d9dde3') +
+      mcP('50,36 62,36 70,44 70,58 62,64 50,66', '#ffcfb0') + mcF('62,36 70,44 70,58 66,50', '#f0b08e') +
+      mcP('50,10 64,14 76,30 72,36 50,34', '#d32f2f') + mcF('64,14 76,30 72,36 68,26', '#a51c1c') +
+      mcP('50,32 74,32 76,39 50,40', '#fafafa') +
+      mcP('54,44 64,43 62,47 55,47', MC_O) + '<circle cx="59" cy="45.4" r=".9" fill="#fff"/>' +
+      mcF('62,52 68,51 66,56 62,56', '#ff8a8a', 0.8) +
+      mcP('50,58 58,56 62,60 56,63 50,63', '#ffffff'),
+    ) +
+    mcP('46,52 54,52 52,57 48,57', '#ff7961') +
+    '<path d="M76 30 C86 28 90 34 88 40" stroke="' + MC_O + '" stroke-width="2.2" fill="none"/><circle cx="88" cy="42" r="6" fill="#fafafa" stroke="' + MC_O + '" stroke-width="2"/>' +
+    mcMoldura(MC_RAR.c),
+  av_mira: (k) => {
+    let s = mcFundo(k, '#455a64', '#0b1218', '#ffb4a8', 92);
+    s += '<circle cx="50" cy="50" r="34" fill="#f5f5f5" stroke="' + MC_O + '" stroke-width="2.4"/><circle cx="50" cy="50" r="26" fill="#e53935" stroke="' + MC_O + '" stroke-width="2"/><circle cx="50" cy="50" r="18" fill="#f5f5f5" stroke="' + MC_O + '" stroke-width="2"/><circle cx="50" cy="50" r="10" fill="#e53935" stroke="' + MC_O + '" stroke-width="2"/>';
+    s += '<g stroke="#ffeb3b" stroke-width="3" stroke-linecap="round" filter="url(#mcG' + k + ')"><path d="M50 6 V22 M50 78 V94 M6 50 H22 M78 50 H94"/></g>';
+    s += '<circle cx="50" cy="50" r="40" fill="none" stroke="#ffeb3b" stroke-width="2" stroke-dasharray="14 8" filter="url(#mcG' + k + ')"/>';
+    s += '<circle cx="56" cy="45" r="3.4" fill="' + MC_O + '"/><path d="M56 41 L57 38 M60 45 L63 44 M53 48 L51 51" stroke="' + MC_O + '" stroke-width="1.2"/>';
+    return s + mcMoldura(MC_RAR.c);
+  },
+  av_arara: (k) =>
+    mcFundo(k, '#1e88e5', '#06203d', '#fff59d', 93) +
+    mcP('46,70 62,80 70,96 40,98 34,84', '#1565c0') + mcP('52,74 64,82 66,92 50,92', '#ffd54f') +
+    mcP('40,24 60,18 78,28 84,46 78,62 66,76 50,74 42,60 32,52 30,40', '#e53935') +
+    mcF('60,18 78,28 84,46 78,58 72,40', '#b71c1c') +
+    mcP('42,30 58,28 62,44 56,54 44,52 38,42', '#fafafa') +
+    '<path d="M46 34 L56 33 M45 40 L57 39 M46 46 L55 46" stroke="#6d4c41" stroke-width="1.2"/>' +
+    '<path d="M36 50 L42 50 L42 60 C36 63 30 61 27 57 Z" fill="#263238" stroke="' + MC_O + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<path d="M42 34 C30 28 15 33 12 50 C11 60 15 66 20 64 C18 56 22 50 32 49 L42 49 Z" fill="#eceff1" stroke="' + MC_O + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<path d="M38 36 C28 33 20 38 18 46" stroke="#b0bec5" stroke-width="1.6" fill="none"/>' +
+    '<circle cx="50" cy="40" r="4.4" fill="#fffde7" stroke="' + MC_O + '" stroke-width="1.6"/><circle cx="50.5" cy="40.4" r="2" fill="' + MC_O + '"/>' +
+    mcP('60,16 66,6 70,16', '#43a047') + mcP('66,18 76,10 76,22', '#ffd54f') +
+    mcMoldura(MC_RAR.r),
+  av_raio: (k) => {
+    let s = mcFundo(k, '#3949ab', '#090c2a', '#fff59d', 94);
+    s += '<g opacity=".9"><ellipse cx="50" cy="26" rx="34" ry="12" fill="#5c6bc0" stroke="' + MC_O + '" stroke-width="2"/><ellipse cx="34" cy="22" rx="14" ry="10" fill="#7986cb" stroke="' + MC_O + '" stroke-width="2"/><ellipse cx="62" cy="20" rx="16" ry="11" fill="#7986cb" stroke="' + MC_O + '" stroke-width="2"/></g>';
+    s += '<g filter="url(#mcG' + k + ')">' + mcP('56,22 32,56 48,56 40,90 70,48 54,48 64,22', '#ffeb3b') + '</g>';
+    s += mcF('56,22 46,38 52,38 60,22', '#fffde7', 0.9);
+    s += '<path d="M24 64 L16 72 M80 60 L88 66 M76 78 L84 84" stroke="#fff59d" stroke-width="2" stroke-linecap="round"/>';
+    return s + mcMoldura(MC_RAR.r);
+  },
+  av_robo: (k) =>
+    mcFundo(k, '#00acc1', '#022a33', '#b2ebf2', 95) +
+    mcSym(
+      mcP('50,80 66,80 70,96 50,98', '#546e7a') +
+      mcP('50,22 72,22 78,30 78,66 70,76 50,76', '#90a4ae') + mcF('72,22 78,30 78,66 72,58', '#607d8b') + mcF('50,24 66,24 62,30 50,30', '#cfd8dc', 0.9) +
+      mcP('78,38 86,38 86,56 78,56', '#607d8b') +
+      mcP('50,36 72,36 72,50 50,50', '#10161c') +
+      '<polygon points="55,39 68,39 68,47 55,47" fill="#40f0ff" filter="url(#mcG' + k + ')"/>' +
+      mcP('50,58 64,58 64,68 50,68', '#263238') + '<path d="M54 58 V68 M58 58 V68 M62 58 V68" stroke="#90a4ae" stroke-width="1.2"/>' +
+      '<circle cx="74" cy="26" r="1.6" fill="#37474f"/><circle cx="74" cy="72" r="1.6" fill="#37474f"/>',
+    ) +
+    '<path d="M50 22 V10" stroke="' + MC_O + '" stroke-width="2.4"/><circle cx="50" cy="8" r="4" fill="#ff5252" stroke="' + MC_O + '" stroke-width="1.8" filter="url(#mcG' + k + ')"/>' +
+    mcMoldura(MC_RAR.r),
+  av_alien: (k) =>
+    mcFundo(k, '#43a047', '#05200a', '#ccff90', 96) +
+    mcSym(
+      mcP('50,12 66,14 80,28 82,46 74,64 62,80 50,88', '#8bc34a') + mcF('66,14 80,28 82,46 76,40', '#689f38') + mcF('50,14 60,15 56,26 50,28', '#c5e1a5', 0.8) +
+      mcP('54,44 72,38 76,46 68,58 56,58', '#0b0f0a') + mcF('60,44 68,42 64,48', '#ffffff', 0.85) +
+      mcP('50,74 56,73 54,76 50,77', '#33691e'),
+    ) +
+    '<g opacity=".8"><animate attributeName="opacity" values=".4;.9;.4" dur="2.4s" repeatCount="indefinite"/><ellipse cx="50" cy="94" rx="30" ry="5" fill="#ccff90" filter="url(#mcG' + k + ')"/></g>' +
+    mcMoldura(MC_RAR.r),
+  av_caveira: (k) =>
+    mcFundo(k, '#00c853', '#001a0a', '#b9f6ca', 97) +
+    '<g filter="url(#mcG' + k + ')">' +
+    mcSym(
+      mcP('50,14 66,16 78,30 80,48 74,60 66,64 64,76 50,78', '#e8f5e9') + mcF('66,16 78,30 80,48 74,40', '#c8e6c9') +
+      mcP('54,42 70,40 72,50 62,56 54,52', '#00e676') +
+      mcP('50,58 55,64 50,66', '#00e676') +
+      mcP('50,70 64,70 64,82 50,82', '#e8f5e9') + '<path d="M54 70 V82 M58 70 V82 M62 70 V82" stroke="' + MC_O + '" stroke-width="1.2"/>',
+    ) +
+    '</g>' +
+    '<path d="M50 14 L50 30 M42 18 L46 26" stroke="#9e9e9e" stroke-width="1" opacity=".6"/>' +
+    mcMoldura(MC_RAR.e),
+  av_fogo: (k) => {
+    let s = mcFundo(k, '#ff5722', '#2a0600', '#ffcc80', 98);
+    s += '<g filter="url(#mcG' + k + ')"><path d="M50 96 C22 92 16 64 28 44 C28 56 34 58 36 52 C32 36 42 18 50 4 C52 20 62 24 60 38 C66 32 68 26 66 18 C82 36 82 62 72 78 C68 90 60 95 50 96z" fill="#ff3d00"/><path d="M50 94 C32 90 30 72 38 60 C40 68 44 68 46 62 C44 50 50 40 54 30 C56 42 64 46 62 56 C66 52 68 48 66 44 C74 56 72 72 66 82 C62 90 56 94 50 94z" fill="#ffab00"/></g>';
+    s += mcSym(
+      mcP('50,46 62,47 70,56 70,68 64,74 62,82 50,84', '#fff3e0') +
+      mcP('53,58 64,56 66,64 60,68 54,66', '#ff3d00') +
+      mcP('50,70 54,75 50,76', MC_O) +
+      mcP('50,78 60,78 60,84 50,84', '#fff3e0') + '<path d="M54 78 V84 M57 78 V84" stroke="' + MC_O + '" stroke-width="1"/>',
+    );
+    return s + mcMoldura(MC_RAR.e);
+  },
+  av_ninja: (k) =>
+    mcFundo(k, '#5e35b1', '#12062a', '#d1c4e9', 99) +
+    mcSym(
+      mcP('50,78 70,76 92,90 96,100 50,100', '#1c1a24') +
+      mcP('50,16 66,18 76,32 78,52 72,68 60,78 50,80', '#26232f') + mcF('66,18 76,32 78,52 72,44', '#14121a') + mcF('50,18 60,19 56,30 50,31', '#3a3648', 0.9) +
+      mcP('50,30 78,30 78,37 50,37', '#c62828') +
+      mcP('50,42 74,40 74,52 50,54', '#f0c8a8') +
+      mcP('54,44 68,43 66,49 56,49', MC_O) + '<polygon points="57,45 66,44.6 64.5,48 58,48" fill="#fff"/><circle cx="61.5" cy="46.4" r="1.3" fill="' + MC_O + '"/>',
+    ) +
+    mcP('22,32 8,24 12,36 4,40 22,38', '#c62828') + mcP('22,36 10,44 20,46', '#b71c1c') +
+    '<circle cx="50" cy="33.5" r="2.6" fill="#ffd54f" stroke="' + MC_O + '" stroke-width="1"/>' +
+    mcMoldura(MC_RAR.e),
+  av_onca: (k) =>
+    mcFundo(k, '#ff9800', '#3a1a00', '#ffe0a0', 100) +
+    mcSym(
+      mcP('56,26 66,12 76,28', '#f0a020') + mcF('59,26 66,16 72,27', '#5a3200') +
+      mcP('50,20 64,22 80,30 88,46 84,62 76,74 62,84 50,88', '#f7b733') + mcF('80,30 88,46 84,62 78,50', '#d8941a') +
+      mcP('60,62 84,58 76,74 62,80', '#fff3dc') + mcP('50,58 58,58 62,68 56,77 50,79', '#ffffff') +
+      '<circle cx="74" cy="44" r="3" fill="none" stroke="' + MC_O + '" stroke-width="1.8" stroke-dasharray="4 2"/><circle cx="62" cy="28" r="2.6" fill="none" stroke="' + MC_O + '" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="82" cy="54" r="2.2" fill="' + MC_O + '"/><circle cx="56" cy="34" r="1.6" fill="' + MC_O + '"/>' +
+      mcP('54,42 70,38 69,42 56,46', MC_O) +
+      '<polygon points="56,46 69,42 64,50" fill="#ffd600" filter="url(#mcG' + k + ')"/><polygon points="62,43 63.6,42.6 62.6,48.6" fill="' + MC_O + '"/>' +
+      mcP('50,57 57,56 53,62 50,63', '#4e342e') +
+      mcP('50,67 58,66 61,73 55,78 50,79', '#6d0a18') + mcF('53,67 56.5,67 54.8,74', '#fff'),
+    ) +
+    mcMoldura(MC_RAR.e),
+  av_coroa: (k) => {
+    let s = mcFundo(k, '#ffc107', '#3a2600', '#fff3b0', 101);
+    s += '<defs><linearGradient id="crG' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59d"/><stop offset=".5" stop-color="#ffc107"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>';
+    s += '<g filter="url(#mcG' + k + ')"><polygon points="16,72 12,30 32,50 50,20 68,50 88,30 84,72" fill="url(#crG' + k + ')" stroke="' + MC_O + '" stroke-width="2.4" stroke-linejoin="round"/></g>';
+    s += '<rect x="14" y="70" width="72" height="12" rx="2" fill="#d4a017" stroke="' + MC_O + '" stroke-width="2.2"/>';
+    s += '<circle cx="12" cy="28" r="4" fill="#ffe082" stroke="' + MC_O + '" stroke-width="1.6"/><circle cx="50" cy="17" r="4.4" fill="#ffe082" stroke="' + MC_O + '" stroke-width="1.6"/><circle cx="88" cy="28" r="4" fill="#ffe082" stroke="' + MC_O + '" stroke-width="1.6"/>';
+    s += '<path d="M50 52 L56 60 L50 68 L44 60z" fill="#e53935" stroke="' + MC_O + '" stroke-width="1.6"/><circle cx="30" cy="62" r="4" fill="#1e88e5" stroke="' + MC_O + '" stroke-width="1.4"/><circle cx="70" cy="62" r="4" fill="#43a047" stroke="' + MC_O + '" stroke-width="1.4"/>';
+    s += '<circle cx="26" cy="76" r="2" fill="#fff"/><circle cx="50" cy="76" r="2" fill="#fff"/><circle cx="74" cy="76" r="2" fill="#fff"/>';
+    s += '<polygon points="20,40 26,38 22,56" fill="#fff" opacity=".35"/>';
+    return s + mcMoldura(MC_RAR.l);
+  },
+  av_booyah: (k) => {
+    let s = mcFundo(k, '#ffb300', '#3a1f00', '#fff3b0', 102);
+    s += '<defs><linearGradient id="trG' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#fff59d"/><stop offset="1" stop-color="#c79100"/></linearGradient></defs>';
+    s += '<path d="M28 22 C12 22 12 46 32 48 M72 22 C88 22 88 46 68 48" fill="none" stroke="' + MC_O + '" stroke-width="6"/><path d="M28 22 C12 22 12 46 32 48 M72 22 C88 22 88 46 68 48" fill="none" stroke="#ffc107" stroke-width="3"/>';
+    s += '<g filter="url(#mcG' + k + ')"><path d="M26 14 H74 V32 C74 52 62 62 50 62 C38 62 26 52 26 32z" fill="url(#trG' + k + ')" stroke="' + MC_O + '" stroke-width="2.4"/></g>';
+    s += '<rect x="44" y="62" width="12" height="12" fill="#ffc107" stroke="' + MC_O + '" stroke-width="2"/><rect x="30" y="74" width="40" height="12" rx="2" fill="#5d4037" stroke="' + MC_O + '" stroke-width="2.2"/><rect x="36" y="77" width="28" height="5" fill="#ffd54f"/>';
+    s += mcEstrela(50, 36, 11, '#fffde7');
+    const cs = ['#e53935', '#1e88e5', '#43a047', '#ffffff', '#ab47bc'];
+    for (let i = 0; i < 12; i++) s += '<rect x="' + (8 + ((i * 37) % 84)) + '" y="' + (6 + ((i * 23) % 30)) + '" width="3" height="5" fill="' + cs[i % 5] + '" transform="rotate(' + i * 30 + ' ' + (8 + ((i * 37) % 84)) + ' ' + (6 + ((i * 23) % 30)) + ')"/>';
+    return s + mcMoldura(MC_RAR.l);
+  },
+  av_dragao: (k) =>
+    mcFundo(k, '#00bfa5', '#00241f', '#a7ffeb', 103) +
+    mcSym(
+      mcP('58,26 66,4 74,10 68,30', '#263238') + mcF('66,6 72,10 66,18', '#90a4ae') +
+      mcP('70,34 92,22 84,38', '#00897b') +
+      mcP('50,20 64,22 76,34 80,50 74,62 64,70 62,86 50,92', '#00bfa5') + mcF('64,22 76,34 80,50 72,42', '#00897b') +
+      mcF('50,24 56,26 53,40 50,42', '#004d40') + mcF('58,30 62,31 58,38', '#004d40') + mcF('66,38 72,40 66,46', '#004d40') +
+      mcP('50,62 62,62 60,84 50,90', '#80cbc4') + '<path d="M50 68 L58 68 M50 74 L57 74 M50 80 L56 80" stroke="#00695c" stroke-width="1.2"/>' +
+      mcP('54,42 72,36 70,42 56,47', MC_O) +
+      '<polygon points="56,47 70,42 64,51" fill="#ff6d00" filter="url(#mcG' + k + ')"/><polygon points="62.5,43.5 64,43 63,50" fill="' + MC_O + '"/>' +
+      '<circle cx="55" cy="88" r="1.8" fill="' + MC_O + '"/>' +
+      mcF('58,90 62,90 60,96', '#fff'),
+    ) +
+    '<g opacity=".7"><animate attributeName="opacity" values=".2;.7;.2" dur="2s" repeatCount="indefinite"/><circle cx="40" cy="97" r="4" fill="#b2dfdb"/><circle cx="60" cy="97" r="4" fill="#b2dfdb"/></g>' +
+    mcMoldura(MC_RAR.l),
+});
+// todo avatar que tem mascote desenhado usa ele (inclusive os antigos)
+AVATARS.forEach((a) => {
+  if (MASC[a.id] && !a.svg) a.svg = (k) => MASC[a.id](k);
+});
 
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
