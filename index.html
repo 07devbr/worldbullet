@@ -12725,6 +12725,335 @@
   .ljEvRc small {
     font-size: 11px;
   }
+  /* v167: tela de emotes (roda de 8 + vitória) */
+  .emtMain {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(230px, 36%) 1fr;
+    gap: 10px;
+    padding: 0 calc(10px + env(safe-area-inset-right, 0px)) 6px calc(10px + env(safe-area-inset-left, 0px));
+    min-height: 0;
+  }
+  .emtRoda,
+  .emtCol {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    padding: 8px;
+    background: #ffffff08;
+    border: 1px solid #ffffff1a;
+  }
+  .emtH b {
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  .emtH small {
+    margin-left: 8px;
+    font-size: 10px;
+    color: #aab4c4;
+  }
+  .emtSlots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .emtS,
+  .emtC {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 5px 2px;
+    min-height: clamp(44px, 13vh, 62px);
+    border: 1px solid #ffffff22;
+    background: linear-gradient(180deg, #1f2638, #121826);
+    color: #fff;
+    cursor: pointer;
+  }
+  .emtS span,
+  .emtC span {
+    font-size: clamp(16px, 5vh, 24px);
+    line-height: 1;
+  }
+  .emtS b,
+  .emtC b {
+    font-size: 10px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .emtS.vazio {
+    color: #ffffff55;
+    background: repeating-linear-gradient(135deg, #10151fcc 0 8px, #141a26cc 8px 16px);
+  }
+  .emtS.sel,
+  .emtC.sel {
+    border: 2px solid #ffc61a;
+    box-shadow: inset 0 0 14px #ffc61a44;
+  }
+  .emtX {
+    position: absolute;
+    right: 1px;
+    top: 0;
+    font-style: normal;
+    font-size: 10px;
+    padding: 1px 3px;
+    color: #ff8a8a;
+  }
+  .emtVit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: linear-gradient(90deg, #5a3a00, #2a1a00);
+    border: 1px solid #ffc61a88;
+  }
+  .emtVit small {
+    font-size: 10px;
+    font-weight: 900;
+    color: #ffd54f;
+  }
+  .emtVit span {
+    font-size: 22px;
+  }
+  .emtVit b {
+    font-size: 13px;
+  }
+  .emtGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 5px;
+    overflow: auto;
+    min-height: 0;
+    align-content: start;
+  }
+  .emtC {
+    border-bottom: 3px solid #9aa3ad;
+  }
+  .emtC.r-r {
+    border-bottom-color: #4aa3ff;
+  }
+  .emtC.r-e {
+    border-bottom-color: #b066ff;
+  }
+  .emtC.r-l {
+    border-bottom-color: #ffc83a;
+  }
+  .emtC.lock {
+    opacity: 0.5;
+  }
+  .emtC small {
+    font-size: 9px;
+    color: #ffd54f;
+  }
+  .emtC.naRoda::after {
+    content: '✔';
+    position: absolute;
+    left: 3px;
+    top: 1px;
+    font-size: 10px;
+    color: #4ade80;
+  }
+  .emtV {
+    position: absolute;
+    right: 2px;
+    top: 1px;
+    font-style: normal;
+    font-size: 11px;
+  }
+  .emtBar {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+    background: #07060fd8;
+  }
+  .emtBar p {
+    flex: 1;
+    margin: 0;
+    font-size: 12px;
+    color: #c9d2df;
+  }
+  .emtB {
+    padding: 8px 16px;
+    border: 0;
+    background: #ffffff22;
+    color: #fff;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 12px;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+    cursor: pointer;
+  }
+  .emtB.y {
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    color: #1d1200;
+  }
+  #emoGrid button.vazio {
+    opacity: 0.35;
+  }
+  /* v167: arsenal */
+  .arsMain {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    display: grid;
+    grid-template-columns: 1fr minmax(200px, 34%);
+    gap: 10px;
+    padding: 0 calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 8px;
+    min-height: 0;
+  }
+  .arsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 6px;
+    overflow: auto;
+    align-content: start;
+    min-height: 0;
+  }
+  .arsC {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 6px 4px 7px;
+    border: 1px solid #ffffff1c;
+    border-bottom: 3px solid var(--rc);
+    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--rc) 28%, transparent), #0000 70%), linear-gradient(180deg, #1c2333, #111724);
+    color: #fff;
+    cursor: pointer;
+  }
+  .arsC img {
+    width: 92%;
+    height: clamp(30px, 10vh, 52px);
+    object-fit: contain;
+    filter: drop-shadow(0 3px 4px #000a);
+  }
+  .arsC b {
+    font-size: 12px;
+    font-weight: 900;
+    font-style: italic;
+  }
+  .arsC small {
+    font-size: 9px;
+    color: #aab4c4;
+    text-transform: uppercase;
+  }
+  .arsC.sel {
+    border: 2px solid #ffc61a;
+    border-bottom: 3px solid #ffc61a;
+  }
+  .arsC i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 1px 5px;
+    font-size: 8px;
+    font-weight: 900;
+    font-style: normal;
+    color: #1d1200;
+    background: #ffc61a;
+  }
+  .arsMao {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: clamp(30px, 10vh, 52px);
+  }
+  .arsMao svg {
+    height: 80%;
+    width: auto;
+  }
+  .arsMao.g {
+    height: 100%;
+  }
+  .arsDet {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    min-height: 0;
+    overflow: auto;
+    background: linear-gradient(180deg, #ffffff0d, #ffffff05);
+    border: 1px solid #ffffff1c;
+  }
+  .arsBig {
+    height: clamp(60px, 22vh, 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--rc, #9aa3ad) 40%, transparent), #0000 70%);
+  }
+  .arsBig img {
+    max-width: 100%;
+    max-height: 100%;
+    filter: drop-shadow(0 6px 10px #000c);
+  }
+  .arsDet h3 {
+    margin: 0;
+    font-size: clamp(16px, 5vh, 22px);
+    font-style: italic;
+  }
+  .arsRar {
+    align-self: flex-start;
+    padding: 1px 8px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #10131b;
+    background: var(--rc);
+  }
+  .arsDet p {
+    margin: 0;
+    font-size: 11px;
+    color: #c9d2df;
+  }
+  .arsSt {
+    display: grid;
+    grid-template-columns: 58px 1fr 26px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #c9d2df;
+  }
+  .arsSt div {
+    height: 6px;
+    background: #ffffff1a;
+  }
+  .arsSt i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--rc), #fff);
+  }
+  .arsSt b {
+    font-size: 11px;
+    text-align: right;
+  }
+  .arsChao {
+    font-size: 10px;
+    color: #9aa6b8;
+  }
+  .arsLob {
+    margin-top: auto;
+    padding: 9px 12px;
+    border: 0;
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    color: #1d1200;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 13px;
+    clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+    cursor: pointer;
+  }
+  .arsLob.on {
+    background: #ffffff22;
+    color: #fff;
+  }
 </style>
 </head>
 <body>
@@ -12738,7 +13067,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v166 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v167 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16188,7 +16517,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 166;
+const WB_VER = 167;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18724,6 +19053,214 @@ function anArte(k) {
     return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(s).replace(/'/g, '%27') + "')";
   }
   return '';
+}
+
+// ---------- v167: RODA DE EMOTES com 8 espaços + EMOTE DA VITÓRIA (igual FF) ----------
+const EMO8_PADRAO = ['aceno', 'continencia', 'danca', 'comemorar', 'palmas', 'polichinelo', 'rir', 'sentar'];
+function emo8() {
+  let L = Array.isArray(PROF.emo8) ? PROF.emo8.slice(0, 8) : EMO8_PADRAO.slice();
+  while (L.length < 8) L.push(null);
+  return L.map((id) => (id && emoOwned(id) ? id : null));
+}
+function emoVit() {
+  return PROF.emoVit && emoOwned(PROF.emoVit) ? PROF.emoVit : 'danca';
+}
+// roda dentro da partida (e no lobby pelo botão de testar): só os 8 escolhidos
+function openEmoteWheel() {
+  if (inLobby && typeof emoTela === 'function' && !document.querySelector('#fvEmo.open')) return emoTela(); // lobby: abre a tela de montar a roda
+  const W = document.getElementById('emoWheel'),
+    G = document.getElementById('emoGrid');
+  G.innerHTML = '';
+  emo8().forEach((id) => {
+    const b = document.createElement('button');
+    if (!id) {
+      b.className = 'vazio';
+      b.innerHTML = '<span>＋</span><b>Vazio</b>';
+      b.disabled = true;
+    } else {
+      const E = EMOTES[id];
+      b.innerHTML = '<span>' + E.ic + '</span><b>' + E.n + '</b>';
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        playEmote(id);
+      });
+    }
+    G.appendChild(b);
+  });
+  W.classList.add('open');
+}
+const EMT = { slot: 0, sel: null };
+function emoTela() {
+  const P = fvTela('fvEmo', 'EMOTES'),
+    roda = emo8(),
+    todos = Object.keys(EMOTES).filter((id) => !EMOTES[id].hide),
+    meus = todos.filter(emoOwned),
+    falta = todos.filter((id) => !emoOwned(id));
+  const M = P.appendChild(fvEl('div', 'emtMain'));
+  // roda (8 espaços) + emote da vitória
+  const R = M.appendChild(fvEl('div', 'emtRoda'));
+  R.appendChild(fvEl('div', 'emtH', '<b>SUA RODA</b><small>toque num espaço e depois no emote</small>'));
+  const G8 = R.appendChild(fvEl('div', 'emtSlots'));
+  roda.forEach((id, i) => {
+    const s = G8.appendChild(fvEl('button', 'emtS' + (EMT.slot === i ? ' sel' : '') + (id ? '' : ' vazio'), id ? '<span>' + EMOTES[id].ic + '</span><b>' + EMOTES[id].n + '</b>' : '<span>＋</span><b>Espaço ' + (i + 1) + '</b>'));
+    s.onclick = () => {
+      EMT.slot = i;
+      emoTela();
+    };
+    if (id) {
+      const x = s.appendChild(fvEl('i', 'emtX', '✕'));
+      x.onclick = (e) => {
+        e.stopPropagation();
+        const L = emo8();
+        L[i] = null;
+        PROF.emo8 = L;
+        saveProf();
+        emoTela();
+      };
+    }
+  });
+  const V = R.appendChild(fvEl('div', 'emtVit'));
+  V.innerHTML = '<small>🏆 DANÇA DA VITÓRIA</small><span>' + EMOTES[emoVit()].ic + '</span><b>' + EMOTES[emoVit()].n + '</b>';
+  // coleção
+  const C = M.appendChild(fvEl('div', 'emtCol'));
+  C.appendChild(fvEl('div', 'emtH', '<b>COLEÇÃO</b><small>' + meus.length + ' de ' + todos.length + '</small>'));
+  const G = C.appendChild(fvEl('div', 'emtGrid'));
+  meus.concat(falta).forEach((id) => {
+    const E = EMOTES[id],
+      tem = emoOwned(id),
+      b = G.appendChild(fvEl('button', 'emtC r-' + (E.rar || 'c') + (tem ? '' : ' lock') + (EMT.sel === id ? ' sel' : '') + (roda.includes(id) ? ' naRoda' : ''), '<span>' + E.ic + '</span><b>' + E.n + '</b>' + (tem ? '' : '<small>🔒 ' + (E.rl === 'ouro' ? 'Royale' : E.rl === 'passe' ? 'Passe' : '⭐ ' + E.p) + '</small>') + (id === emoVit() ? '<i class="emtV">🏆</i>' : '')));
+    b.onclick = () => {
+      EMT.sel = id;
+      if (tem) {
+        // coloca no espaço escolhido (se já estava em outro, troca de lugar)
+        const L = emo8(),
+          j = L.indexOf(id);
+        if (j >= 0 && j !== EMT.slot) L[j] = L[EMT.slot];
+        L[EMT.slot] = id;
+        PROF.emo8 = L;
+        EMT.slot = L.indexOf(null) >= 0 ? L.indexOf(null) : (EMT.slot + 1) % 8;
+        saveProf();
+        sfx('swap', 0.3);
+      }
+      emoTela();
+    };
+  });
+  // barra de baixo: o que está selecionado
+  const B = P.appendChild(fvEl('div', 'emtBar'));
+  const id = EMT.sel && EMOTES[EMT.sel] ? EMT.sel : null;
+  if (!id) B.innerHTML = '<p>Escolha até <b>8 emotes</b> para a roda da partida e um para <b>dançar quando ganhar</b>.</p>';
+  else {
+    const E = EMOTES[id],
+      tem = emoOwned(id);
+    B.appendChild(fvEl('p', '', '<b>' + E.ic + ' ' + E.n + '</b> ' + (tem ? (emo8().includes(id) ? '· está na sua roda' : '') : '· bloqueado')));
+    const bt = (t, cls, fn) => {
+      const b = B.appendChild(fvEl('button', cls, t));
+      b.onclick = fn;
+    };
+    bt('▶ TESTAR', 'emtB', () => {
+      fvFecha(P);
+      playEmote(id);
+    });
+    if (tem)
+      bt(id === emoVit() ? '✔ DANÇA DA VITÓRIA' : '🏆 DANÇAR AO VENCER', 'emtB y', () => {
+        PROF.emoVit = id;
+        saveProf();
+        toast('🏆 ' + E.n + ' agora é a sua dança da vitória');
+        emoTela();
+      });
+    else
+      bt('🛒 IR À LOJA', 'emtB y', () => {
+        fvFecha(P);
+        if (E.rl === 'ouro') return openRoyale('ouro');
+        if (E.rl === 'passe') return openPass();
+        openShop();
+        shopTab = 'e';
+        renderShop();
+      });
+  }
+}
+
+// ---------- v167: ARSENAL novo (tela escura no estilo FF) + opção de ficar SEM ARMA no lobby ----------
+const ARS = { cat: 'all', sel: null };
+function arsAbre(cat) {
+  if (cat) ARS.cat = cat;
+  const P = fvTela('fvArs', 'ARSENAL');
+  const C = [
+    ['all', '🔫 Todas'],
+    ['ar', 'Fuzis'],
+    ['smg', 'Submetralhadoras'],
+    ['pistol', 'Pistolas'],
+    ['shotgun', 'Escopetas'],
+    ['sniper', 'Snipers'],
+  ];
+  fvAbas(P, C, ARS.cat, (k) => {
+    ARS.cat = k;
+    arsAbre();
+  });
+  const M = P.appendChild(fvEl('div', 'arsMain')),
+    G = M.appendChild(fvEl('div', 'arsGrid')),
+    D = M.appendChild(fvEl('div', 'arsDet')),
+    ids = Object.keys(WEAPONS).filter((id) => ARS.cat === 'all' || WEAPONS[id].cls === ARS.cat),
+    noLobby = PROF.disp === 'none' ? 'none' : WEAPONS[PROF.disp] ? PROF.disp : 'ar2';
+  if (!ARS.sel || (ARS.sel !== 'none' && !ids.includes(ARS.sel))) ARS.sel = ids.includes(noLobby) || (noLobby === 'none' && ARS.cat === 'all') ? noLobby : ids[0];
+  const card = (id) => {
+    const W = WEAPONS[id],
+      R = id === 'none' ? ['Sem arma', '#9aa3ad'] : RAR_N[W.rar] || RAR_N.c,
+      c = G.appendChild(fvEl('button', 'arsC' + (ARS.sel === id ? ' sel' : '') + (noLobby === id ? ' lob' : '')));
+    c.style.setProperty('--rc', R[1]);
+    c.innerHTML = (id === 'none' ? '<span class="arsMao">' + handSVG() + '</span>' : '<img alt="" src="' + GUN_THUMB[id] + '">') + '<b>' + (id === 'none' ? 'Mãos' : W.name) + '</b><small>' + (id === 'none' ? 'sem arma' : W.tag) + '</small>' + (noLobby === id ? '<i>LOBBY</i>' : '');
+    c.onclick = () => {
+      ARS.sel = id;
+      arsAbre();
+    };
+  };
+  if (ARS.cat === 'all') card('none');
+  ids.forEach(card);
+  // detalhe
+  const id = ARS.sel;
+  if (id === 'none') {
+    D.innerHTML = '<div class="arsBig"><span class="arsMao g">' + handSVG() + '</span></div><h3>Mãos</h3><span class="arsRar" style="--rc:#9aa3ad">SEM ARMA</span><p>Seu personagem fica de mãos vazias no lobby, sem arma na mão nem nas costas.</p>';
+  } else if (WEAPONS[id]) {
+    const W = WEAPONS[id],
+      R = RAR_N[W.rar] || RAR_N.c,
+      n = LOOT_POOL.filter((x) => x === id).length;
+    D.innerHTML =
+      '<div class="arsBig" style="--rc:' + R[1] + '"><img alt="" src="' + GUN_THUMB[id] + '"></div><h3>' + W.name + '</h3><span class="arsRar" style="--rc:' + R[1] + '">' + R[0].toUpperCase() + '</span>' +
+      '<p>' + W.tag + ' · pente de ' + W.mag + (W.pellets > 1 ? ' · ' + W.pellets + ' bagos' : '') + '</p>' +
+      ['Dano', 'Cadência', 'Alcance', 'Pente'].map((lb, i) => '<div class="arsSt"><span>' + lb + '</span><div><i style="width:' + W.stat[i] + '%;--rc:' + R[1] + '"></i></div><b>' + W.stat[i] + '</b></div>').join('') +
+      '<small class="arsChao">📍 Aparece em ' + Math.round((n / LOOT_POOL.length) * 100) + '% das armas no chão</small>';
+  }
+  const b = D.appendChild(fvEl('button', 'arsLob' + (noLobby === id ? ' on' : ''), noLobby === id ? '✔ NO LOBBY' : id === 'none' ? 'FICAR SEM ARMA NO LOBBY' : 'SEGURAR NO LOBBY'));
+  b.onclick = () => {
+    PROF.disp = id;
+    saveProf();
+    arsLobby();
+    sfx('swap', 0.5);
+    arsAbre();
+  };
+}
+// aplica a escolha no boneco do lobby (arma na mão ou mãos vazias)
+function arsLobby() {
+  if (!inLobby) return;
+  const rig = player && player.userData;
+  if (PROF.disp === 'none') {
+    holstered = true;
+    if (rig) {
+      if (rig.gun) rig.gun.visible = false;
+      (rig.backGuns || []).forEach((m) => m.parent && m.parent.remove(m));
+      rig.backGuns = [];
+    }
+    return;
+  }
+  const id = WEAPONS[PROF.disp] ? PROF.disp : 'ar2';
+  holstered = false;
+  if (loadout.w1 !== id || curId !== id) {
+    loadout.w1 = id;
+    slot = 1;
+    curId = id;
+    equipWeapon(id);
+  }
+  if (rig && rig.gun && !emoteSt) rig.gun.visible = true;
 }
 
 function init() {
@@ -28695,10 +29232,10 @@ function stopEmote() {
   if (!emoteSt) return;
   emoteSt = null;
   const rig = player && player.userData;
-  if (rig && rig.gun) rig.gun.visible = inLobby ? true : !holstered;
+  if (rig && rig.gun) rig.gun.visible = inLobby ? PROF.disp !== 'none' : !holstered; // v167
 }
 // roda de emotes (grade com os 8)
-function openEmoteWheel() {
+function openEmoteWheelAntigo() {
   const W = document.getElementById('emoWheel'),
     G = document.getElementById('emoGrid');
   G.innerHTML = '';
@@ -29633,10 +30170,7 @@ function setupWeapons() {
   addEventListener('mousedown', (e) => {
     if (e.button === 2) toggleScope();
   });
-  document.getElementById('armBtn').addEventListener('click', () => {
-    renderArmory();
-    document.getElementById('armory').style.display = 'flex';
-  });
+  document.getElementById('armBtn').addEventListener('click', () => arsAbre()); // v167: arsenal novo
   ['armClose', 'armDone'].forEach((id) =>
     document.getElementById(id).addEventListener('click', () => {
       document.getElementById('armory').style.display = 'none';
@@ -30812,7 +31346,7 @@ function booyahCam(dt) {
   camera.position.set(p.x + Math.sin(a) * d, p.y + 1.3, p.z + Math.cos(a) * d);
   camera.lookAt(p.x, p.y + 1.0, p.z);
   // depois da comemoração, dança
-  if (!dead && !emoteSt && vic.t < 30) emoteSt = { id: emoOwned('bandeirao') ? 'bandeirao' : 'danca', t: 0 }; // v160
+  if (!dead && !emoteSt && vic.t < 30) emoteSt = { id: emoVit(), t: 0 }; // v167: a dança da vitória que você escolheu
   if (vic.ally && !vic.ally.emo && vic.t < 30) vic.ally.emo = { id: 'danca', t: 0 };
   if (!vic.shown && vic.t > 3.6) {
     vic.shown = true;
@@ -39128,6 +39662,7 @@ function enterLobby() {
   curId = loadout.w1;
   slot = 1;
   equipWeapon(curId);
+  arsLobby(); // v167: pode ficar sem arma no lobby
   document.body.classList.add('inlobby');
   document.getElementById('lobby').style.display = 'flex';
   renderLobby();
@@ -40667,6 +41202,7 @@ function ffBanner() {
 // atualiza o que muda no lobby novo (roda junto com o refreshLobbyHUD)
 function ffRefresh() {
   try {
+    if (inLobby && PROF.disp === 'none') arsLobby(); // v167: mãos vazias no lobby
     const xp = document.getElementById('ffXpFill');
     if (xp) xp.style.width = ((STATS.kills % 10) / 10) * 100 + '%';
     const M = MODES.find((m) => m.id === PROF.mode) || MODES[0],
