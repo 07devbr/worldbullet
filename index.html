@@ -13701,10 +13701,7 @@
     overflow: auto;
   }
   .pjSig {
-    margin: 6px 0;
     font-style: italic;
-    font-size: 13px;
-    color: #dfe6f1;
   }
   .pjDesde {
     display: block;
@@ -13735,13 +13732,23 @@
     font-size: 14px;
   }
   .pjBar {
-    grid-column: 2;
-    grid-row: 3;
+    position: absolute;
+    left: calc(200px + env(safe-area-inset-left, 0px));
+    right: calc(min(360px, 46vw) + 24px);
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
     align-items: center;
-    padding: 6px calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+  }
+  @media (max-width: 760px) {
+    .pjBar {
+      left: calc(150px + env(safe-area-inset-left, 0px));
+    }
+  }
+  #fvJog {
+    background: linear-gradient(90deg, #07060ff0 0 190px, #07060f30 190px, #07060f20 55%, #07060fe0 70%); /* igual o seu perfil: o boneco aparece no meio */
   }
   .pjBar p {
     margin: 0;
@@ -13749,15 +13756,16 @@
     color: #c9d2df;
   }
   .pjB {
-    padding: 8px 16px;
+    padding: 7px 11px;
     border: 0;
     background: #ffffff22;
     color: #fff;
     font-weight: 900;
     font-style: italic;
-    font-size: 12px;
+    font-size: 11px;
     clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
     cursor: pointer;
+    white-space: nowrap;
   }
   .pjB.y {
     background: linear-gradient(180deg, #ffd33d, #f5a400);
@@ -13786,7 +13794,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v172 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v173 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17237,7 +17245,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 172;
+const WB_VER = 173;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20494,13 +20502,13 @@ async function jgPerfil(a, aba) {
       const r = await contaApi('jogador', { uid: a.uid });
       if (r.situacao) {
         const P = fvTela('fvJog', 'PERFIL');
-        P.appendChild(fvEl('div', 'pjMain')).appendChild(contaSituacaoCard(r.situacao));
+        P.appendChild(fvEl('div', 'fvPfMain')).appendChild(contaSituacaoCard(r.situacao));
         return;
       }
       PJ.j = r.jogador;
     } catch (e) {
       const P = fvTela('fvJog', 'PERFIL');
-      P.appendChild(fvEl('div', 'pjMain')).appendChild(fvEl('p', 'ctErr')).textContent = '😕 ' + e.message;
+      P.appendChild(fvEl('div', 'fvPfMain')).appendChild(fvEl('p', 'ctErr')).textContent = '😕 ' + e.message;
       return;
     }
   }
@@ -20519,7 +20527,8 @@ function pjDesenha(a) {
     PJ.aba,
     (k) => ((PJ.aba = k), pjDesenha(a)),
   );
-  const M = P.appendChild(fvEl('div', 'pjMain')),
+  pjBoneco(a.ch); // v172: o personagem dele aparece no palco, no meio da tela
+  const M = P.appendChild(fvEl('div', 'fvPfMain')),
     card = M.appendChild(fvEl('div', 'fvCard'));
   const h = card.appendChild(fvEl('div', 'fvCardH avBn'));
   h.style.backgroundImage = 'linear-gradient(90deg,#000b,#0005 60%,#0002),' + bnUrl(a.bn || 'bn_padrao');
@@ -20539,7 +20548,7 @@ function pjDesenha(a) {
     return;
   }
   if (a.suspensa) card.appendChild(fvEl('div', 'admSit ban', '⛔ <b>Conta suspensa</b>'));
-  card.appendChild(fvEl('div', 'pjSig')).textContent = a.sig ? '“' + a.sig + '”' : 'Esse jogador ainda não escreveu uma frase.';
+  card.appendChild(fvEl('div', 'fvSig pjSig')).textContent = a.sig || 'Esse jogador ainda não escreveu uma frase.';
   const ri = rankInfo(f.rp || 0),
     r4 = starInfo(f.st4 || 0),
     bd = card.appendChild(fvEl('div', 'fvBadges'));
@@ -20579,13 +20588,8 @@ function pjDesenha(a) {
     st('Nível', lv);
   }
   card.appendChild(fvEl('small', 'pjDesde')).textContent = '📅 Jogando desde ' + (a.criado ? new Date(a.criado).toLocaleDateString('pt-BR') : '—');
-  // personagem (direita)
-  const C = M.appendChild(fvEl('div', 'pjChar')),
-    ch = CHAR_BY[a.ch] ? a.ch : CHAR_DEF[0].id,
-    im = typeof MX_THUMB === 'object' && MX_THUMB[ch];
-  C.innerHTML = (im ? '<img src="' + im + '">' : '<span>🧍</span>') + '<b>' + ((CHAR_BY[ch] && CHAR_BY[ch].n) || 'Personagem') + '</b>';
   // ações (embaixo)
-  const B = P.appendChild(fvEl('div', 'pjBar')),
+  const B = P.appendChild(fvEl('div', 'pjBar')), // embaixo, no meio (debaixo do personagem), igual FF
     d = CONTA.d || { amigos: [], pedidos: [], enviados: [] },
     amigo = (d.amigos || []).some((x) => x.uid === a.uid),
     enviado = (d.enviados || []).some((x) => x.uid === a.uid),
@@ -20623,6 +20627,28 @@ function jgToque(el, a) {
     e.stopPropagation();
     jgCard(a);
   });
+}
+
+// mostra o personagem do outro jogador no palco do lobby (volta o seu quando fecha)
+function pjBoneco(ch) {
+  if (!inLobby || typeof CHAR_BY !== 'object') return;
+  const alvo = CHAR_BY[ch] ? ch : null;
+  if ((chPrev || null) === alvo || (!alvo && !chPrev)) return;
+  chPrev = alvo;
+  try {
+    makePlayer();
+    equipWeapon(loadout.w1 || curId);
+    arsLobby();
+  } catch (e) {}
+}
+function pjFechou() {
+  if (!chPrev) return;
+  chPrev = null;
+  try {
+    makePlayer();
+    equipWeapon(loadout.w1 || curId);
+    arsLobby();
+  } catch (e) {}
 }
 
 function init() {
@@ -41957,6 +41983,7 @@ function fvTela(id, titulo) {
 }
 function fvFecha(P) {
   if (P) P.classList.remove('open');
+  if (P && P.id === 'fvJog') pjFechou(); // v173: volta o seu personagem
   document.body.classList.toggle('fvScrOpen', !!document.querySelector('.fvScr.open'));
 }
 function fvAbas(P, abas, atual, onSel) {
