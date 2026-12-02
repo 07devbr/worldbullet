@@ -736,10 +736,15 @@ function onlineDe(uid) {
   }
   return { st, sala };
 }
+// v163: avatar e banner exclusivos de quem é verificado (chegam no correio; somem se perder o selo)
+const VF_ITENS = ['av_verificado', 'bn_verificado'];
+const VF_KIT = { id: 'vfkit', de: 'WorldBullet', item: { tipo: 'vfkit', msg: '💙 Valeu por ser verificado! Seu avatar e banner exclusivos chegaram. Eles ficam com você enquanto tiver o selo.' } };
 // v133: avatar, banner e personagem aparecem para os amigos (só o nome do item, nada pessoal)
 const pfCampo = (r, k) => {
   const v = r && r.perfil && typeof r.perfil === 'object' ? r.perfil[k] : r ? r[k] : null; // v141: listas trazem av/bn/ch soltos
-  return typeof v === 'string' && /^[a-z0-9_]{1,30}$/.test(v) ? v : undefined;
+  if (typeof v !== 'string' || !/^[a-z0-9_]{1,30}$/.test(v)) return undefined;
+  if (VF_ITENS.includes(v) && !((r.vf | 0) > 0)) return undefined; // v163: perdeu o verificado = volta o padrão
+  return v;
 };
 const publico = (r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, on: !!onlineDe(r.uid), av: pfCampo(r, 'av'), bn: pfCampo(r, 'bn'), ch: pfCampo(r, 'ch'), visto: r.visto || null }); // v141: visto = última vez no jogo
 // v141: bloqueou? (a lista fica no perfil da pessoa)
@@ -1195,6 +1200,7 @@ async function entregaGlobais(r) {
   } catch (e) {
     return r;
   }
+  if ((r.vf | 0) > 0) L = L.concat(VF_KIT); // v163: kit dos verificados (uma vez)
   if (!L.length || !L.some((x) => !arr(r.eventos).includes('cg:' + x.id))) return r;
   try {
     return await filaDm(r.uid, async () => {
@@ -1946,7 +1952,7 @@ const API = {
     if (ac === 'verificar') {
       if (a.admin) throw new Erro(400, 'Essa conta é de Criador.');
       const vf = b.on ? 1 : 0;
-      await DB.update(a.uid, { vf });
+      await DB.update(a.uid, vf ? { vf } : { vf, eventos: arr(a.eventos).filter((x) => x !== 'cg:vfkit') }); // v163: se for verificado de novo, o kit chega de novo
       const S = porConta.get(a.uid);
       if (S)
         for (const c of S) {

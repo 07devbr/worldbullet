@@ -12369,6 +12369,19 @@
     background: #ffffff22;
     color: #fff;
   }
+  .rwSvg {
+    display: block;
+    width: 64%;
+    aspect-ratio: 1;
+    margin: auto;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .rwSvg svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
 </style>
 </head>
 <body>
@@ -12382,7 +12395,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v162 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v163 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15587,6 +15600,10 @@ function giftInfo(g) {
   if (!g) return I;
   if (g.tipo === 'moedas') return Object.assign(I, { nome: (g.n | 0).toLocaleString('pt-BR') + ' moedas', art: '<b class="rwEmo">⭐</b>', rar: 'l', qtd: 'x' + (g.n | 0).toLocaleString('pt-BR') });
   if (g.tipo === 'vf') return Object.assign(I, { nome: 'Selo verificado', art: '<b class="rwEmo">💙</b>', rar: 'e' });
+  if (g.tipo === 'vfkit') {
+    const it = AVATARS.find((a) => a.id === 'av_verificado');
+    return Object.assign(I, { nome: 'Avatar + Banner Verificado', art: it ? '<span class="rwSvg">' + avSvg(it) + '</span>' : '<b class="rwEmo">💙</b>', rar: 'l' });
+  }
   if (g.tipo === 'acesso') return Object.assign(I, { nome: 'Acesso: ' + g.tag, art: '<b class="rwEmo">🔑</b>', rar: 'e' });
   if (g.tipo === 'msg') return Object.assign(I, { nome: 'Mensagem', art: '<b class="rwEmo">✉️</b>', rar: 'c' });
   if (g.tipo === 'item') {
@@ -15828,7 +15845,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 162;
+const WB_VER = 163;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -35165,6 +35182,164 @@ const BANNERS = [
   { id: 'bn_galaxia', name: 'Galáxia', rar: 'l', p: 3000 },
   { id: 'bn_tempestade', name: 'Tempestade', rar: 'l', rl: 'ouro' },
 ];
+// ---------- v163: mais avatares e banners + kit exclusivo dos VERIFICADOS ----------
+AVATARS.push(
+  { id: 'av_futebol', name: 'Craque', ic: '⚽', rar: 'c', p: 400, c: '#2e7d32' },
+  { id: 'av_cobra', name: 'Cobra', ic: '🐍', rar: 'r', p: 750, c: '#558b2f' },
+  { id: 'av_tubarao', name: 'Tubarão', ic: '🦈', rar: 'r', p: 800, c: '#0277bd' },
+  { id: 'av_lobo', name: 'Lobo', ic: '🐺', rar: 'r', p: 800, c: '#455a64' },
+  { id: 'av_militar', name: 'Soldado', ic: '🪖', rar: 'r', p: 900, c: '#556b2f' },
+  { id: 'av_mascara', name: 'Carnaval', ic: '🎭', rar: 'r', p: 900, c: '#8e24aa' },
+  { id: 'av_fantasma', name: 'Fantasma', ic: '👻', rar: 'e', p: 1400, c: '#7e57c2' },
+  { id: 'av_diabo', name: 'Capeta', ic: '😈', rar: 'e', p: 1500, c: '#c62828' },
+  { id: 'av_tigre', name: 'Tigre', ic: '🐅', rar: 'e', p: 1500, c: '#ef6c00' },
+  { id: 'av_aguia', name: 'Águia', ic: '🦅', rar: 'e', p: 1600, c: '#6d4c41' },
+  { id: 'av_unicornio', name: 'Unicórnio', ic: '🦄', rar: 'l', p: 2800, c: '#ec407a' },
+  { id: 'av_diamante', name: 'Diamante', ic: '💎', rar: 'l', p: 3200, c: '#00b8d4' },
+  {
+    id: 'av_verificado',
+    name: 'Verificado',
+    ic: '💙',
+    rar: 'l',
+    rl: 'vf',
+    vf: true,
+    c: '#1565c0',
+    // escudo azul com o "check" e brilho girando
+    svg: (k) =>
+      '<defs><linearGradient id="vs' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ec6ff"/><stop offset="1" stop-color="#0d47a1"/></linearGradient><radialGradient id="vb' + k + '" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#42a5f5"/><stop offset="1" stop-color="#06173d"/></radialGradient></defs>' +
+      '<rect width="100" height="100" fill="url(#vb' + k + ')"/>' +
+      '<g><animateTransform attributeName="transform" type="rotate" from="0 50 52" to="360 50 52" dur="9s" repeatCount="indefinite"/>' +
+      Array.from({ length: 8 }, (_, i) => '<path d="M50 52 L' + (50 + 70 * Math.cos(i * 0.785)).toFixed(1) + ' ' + (52 + 70 * Math.sin(i * 0.785)).toFixed(1) + ' L' + (50 + 70 * Math.cos(i * 0.785 + 0.2)).toFixed(1) + ' ' + (52 + 70 * Math.sin(i * 0.785 + 0.2)).toFixed(1) + 'z" fill="#bfe6ff" opacity=".22"/>').join('') +
+      '</g><path d="M50 14 L80 25 V48 C80 68 66 80 50 88 C34 80 20 68 20 48 V25z" fill="url(#vs' + k + ')" stroke="#e3f2fd" stroke-width="3"/>' +
+      '<path d="M35 50 L46 61 L67 38" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M28 27 L50 19 L72 27" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>',
+  },
+);
+BANNERS.push(
+  { id: 'bn_gramado', name: 'Gramado', rar: 'c', p: 500 },
+  { id: 'bn_praia', name: 'Praia', rar: 'r', p: 800 },
+  { id: 'bn_morro', name: 'Morro à Noite', rar: 'r', p: 900 },
+  { id: 'bn_codigo', name: 'Código', rar: 'e', p: 1500 },
+  { id: 'bn_aurora', name: 'Aurora', rar: 'e', p: 1600 },
+  { id: 'bn_vulcao', name: 'Vulcão', rar: 'e', p: 1600 },
+  { id: 'bn_dragao', name: 'Escamas de Dragão', rar: 'l', p: 3200 },
+  { id: 'bn_diamante', name: 'Diamante', rar: 'l', p: 3500 },
+  { id: 'bn_verificado', name: 'Verificado', rar: 'l', rl: 'vf', vf: true },
+);
+// arte dos banners novos: devolve [gradiente, desenho]
+const BN_ART2 = {
+  bn_gramado(g, R) {
+    let s = '';
+    for (let x = 0; x < 300; x += 40) s += '<rect x="' + x + '" width="20" height="100" fill="#ffffff" opacity=".06"/>';
+    s += '<rect x="6" y="6" width="288" height="88" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><line x1="150" y1="6" x2="150" y2="94" stroke="#fff" stroke-width="2" opacity=".55"/>';
+    s += '<circle cx="150" cy="50" r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><rect x="6" y="30" width="26" height="40" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><rect x="268" y="30" width="26" height="40" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/>';
+    return [g('#3fa34d', '#1f6b2c', null, 1), s];
+  },
+  bn_praia(g, R) {
+    let s = '<circle cx="240" cy="30" r="16" fill="#fff59d"/>';
+    s += '<path d="M0 58 Q40 52 80 58 T160 58 T240 58 T300 58 V100 H0z" fill="#29b6f6"/><path d="M0 66 Q40 60 80 66 T160 66 T240 66 T300 66 V100 H0z" fill="#0288d1" opacity=".8"/>';
+    s += '<path d="M0 80 Q70 70 150 78 T300 74 V100 H0z" fill="#ffe0a3"/><path d="M0 80 Q70 70 150 78 T300 74" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>';
+    s += '<path d="M58 84 L70 60 L82 84z" fill="#e53935"/><path d="M70 60 L70 92" stroke="#5d4037" stroke-width="1.5"/>';
+    for (let i = 0; i < 3; i++) s += '<path d="M' + (120 + i * 30) + ' 20 q4 -4 8 0 q4 -4 8 0" stroke="#37474f" stroke-width="1.4" fill="none"/>';
+    return [g('#81d4fa', '#e1f5fe', null, 1), s];
+  },
+  bn_morro(g, R) {
+    let s = '<circle cx="262" cy="22" r="10" fill="#fff8e1"/>';
+    for (let i = 0; i < 40; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 40).toFixed(0) + '" r="' + (0.4 + R() * 0.9).toFixed(1) + '" fill="#fff" opacity=".7"/>';
+    s += '<path d="M0 100 L0 70 Q80 28 150 38 T300 64 V100z" fill="#1c1f33"/>';
+    const cs = ['#ef5350', '#ffca28', '#66bb6a', '#42a5f5', '#ab47bc', '#ff7043', '#eeeeee'];
+    for (let i = 0; i < 70; i++) {
+      const x = R() * 290,
+        top = 40 + Math.abs(150 - x) * 0.18 + R() * 8,
+        y = top + R() * (95 - top),
+        w = 8 + R() * 8,
+        h = 6 + R() * 6;
+      s += '<rect x="' + x.toFixed(0) + '" y="' + y.toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" fill="' + cs[i % cs.length] + '" opacity=".75"/>';
+      if (R() < 0.6) s += '<rect x="' + (x + 2).toFixed(0) + '" y="' + (y + 2).toFixed(0) + '" width="2.5" height="2.5" fill="#fff59d"/>';
+    }
+    return [g('#0b1030', '#1a1f4f', null, 1), s];
+  },
+  bn_codigo(g, R) {
+    let s = '';
+    const ch = '01アイウエオカキクケコWB';
+    for (let c = 0; c < 30; c++) {
+      const x = c * 10 + 3,
+        n = 4 + Math.floor(R() * 9),
+        y0 = R() * 60;
+      for (let j = 0; j < n; j++)
+        s += '<text x="' + x + '" y="' + (y0 + j * 9).toFixed(0) + '" font-size="8" font-family="monospace" fill="' + (j === n - 1 ? '#ccffcc' : '#00e676') + '" opacity="' + (0.2 + (j / n) * 0.8).toFixed(2) + '">' + ch[Math.floor(R() * ch.length)] + '</text>';
+    }
+    return [g('#000a02', '#001a07', null, 1), s];
+  },
+  bn_aurora(g, R) {
+    let s = '';
+    for (let i = 0; i < 50; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 100).toFixed(0) + '" r="' + (0.3 + R()).toFixed(1) + '" fill="#fff" opacity=".7"/>';
+    [
+      ['#00e5ff', 30, 0.75],
+      ['#76ff03', 42, 0.7],
+      ['#d500f9', 26, 0.55],
+    ].forEach(([c, y, o], i) => {
+      s += '<path d="M-20 ' + y + ' Q60 ' + (y - 24) + ' 140 ' + (y + 6) + ' T320 ' + (y - 8) + ' V' + (y + 30) + ' Q220 ' + (y + 10) + ' 140 ' + (y + 34) + ' T-20 ' + (y + 26) + 'z" fill="' + c + '" opacity="' + o + '"><animate attributeName="opacity" values="' + o + ';' + o * 0.4 + ';' + o + '" dur="' + (4 + i) + 's" repeatCount="indefinite"/></path>';
+    });
+    s += '<path d="M0 100 L0 82 L40 70 L70 84 L110 66 L150 86 L200 72 L240 88 L300 74 V100z" fill="#0a1220"/>';
+    return [g('#020617', '#0f1e3d', null, 1), s];
+  },
+  bn_vulcao(g, R) {
+    let s = '<path d="M90 100 L140 30 L162 30 L215 100z" fill="#2b1208"/><path d="M140 30 L162 30 L158 44 L150 36 L144 46z" fill="#ff6d00"/>';
+    s += '<path d="M150 36 C146 60 156 70 148 100 L160 100 C166 74 154 62 156 40z" fill="#ff9100" opacity=".9"/>';
+    for (let i = 0; i < 26; i++) s += '<circle cx="' + (130 + R() * 45).toFixed(0) + '" cy="' + (R() * 30).toFixed(0) + '" r="' + (0.8 + R() * 2).toFixed(1) + '" fill="#ffab40"/>';
+    s += '<ellipse cx="150" cy="18" rx="60" ry="14" fill="#3e2723" opacity=".7"/><rect y="92" width="300" height="8" fill="#ff3d00" opacity=".55"/>';
+    return [g('#3d0b00', '#120400', null, 1), s];
+  },
+  bn_dragao(g, R) {
+    let s = '';
+    for (let y = -10, r = 0; y < 110; y += 12, r++)
+      for (let x = r % 2 ? -10 : 0; x < 310; x += 20) s += '<path d="M' + x + ' ' + y + ' q10 16 20 0 q-10 6 -20 0" fill="#7a0d0d" stroke="#ffb300" stroke-width=".9" opacity=".95"/>';
+    s += '<rect x="-80" y="0" width="40" height="100" fill="#ffe082" opacity=".25" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="3.4s" repeatCount="indefinite"/></rect>';
+    s += '<rect x="2" y="2" width="296" height="96" fill="none" stroke="#ffca28" stroke-width="2"/>';
+    return [g('#4a0000', '#1a0000'), s];
+  },
+  bn_diamante(g, R) {
+    let s = '';
+    for (let i = 0; i < 26; i++) {
+      const x = R() * 300,
+        y = R() * 100,
+        w = 14 + R() * 26;
+      s += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' l' + (w / 2).toFixed(0) + ' ' + (-w / 2).toFixed(0) + ' l' + (w / 2).toFixed(0) + ' ' + (w / 2).toFixed(0) + ' l' + (-w / 2).toFixed(0) + ' ' + (w / 2).toFixed(0) + 'z" fill="#e0f7fa" opacity="' + (0.08 + R() * 0.22).toFixed(2) + '" stroke="#fff" stroke-width=".5"/>';
+    }
+    s += '<rect x="-80" y="0" width="30" height="100" fill="#fff" opacity=".35" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="2.6s" repeatCount="indefinite"/></rect>';
+    s += '<rect x="2" y="2" width="296" height="96" fill="none" stroke="#b2ebf2" stroke-width="2"/>';
+    return [g('#006064', '#00e5ff', '#00acc1'), s];
+  },
+  bn_verificado(g, R) {
+    let s = '';
+    for (let x = -100; x < 320; x += 24) s += '<path d="M' + x + ' 100 L' + (x + 60) + ' 0 L' + (x + 70) + ' 0 L' + (x + 10) + ' 100z" fill="#90caf9" opacity=".08"/>';
+    for (let i = 0; i < 9; i++) {
+      const x = 20 + i * 34 + (i % 2) * 6,
+        y = 22 + (i % 3) * 26;
+      s += '<g opacity=".18" transform="translate(' + x + ' ' + y + ') scale(.32)"><path d="M0 -30 L26 -20 V0 C26 18 14 28 0 34 C-14 28 -26 18 -26 0 V-20z" fill="#fff"/></g>';
+    }
+    s += '<g transform="translate(262 50)"><path d="M0 -36 L30 -24 V0 C30 22 16 34 0 42 C-16 34 -30 22 -30 0 V-24z" fill="#1e88e5" stroke="#e3f2fd" stroke-width="3"/><path d="M-13 1 L-3 11 L15 -9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    s += '<text x="14" y="88" font-size="13" font-weight="900" font-style="italic" fill="#e3f2fd" opacity=".85" font-family="sans-serif" letter-spacing="2">VERIFICADO</text>';
+    s += '<rect x="-80" y="0" width="34" height="100" fill="#fff" opacity=".22" transform="skewX(-20)"><animate attributeName="x" from="-80" to="380" dur="3s" repeatCount="indefinite"/></rect>';
+    s += '<rect x="2" y="2" width="296" height="96" fill="none" stroke="#64b5f6" stroke-width="2"/>';
+    return [g('#0d47a1', '#1976d2', '#0b2f6b'), s];
+  },
+};
+// perdeu o selo? volta o avatar e o banner padrão do jogo
+function vfItensChecar() {
+  if (VER.me) return;
+  let mudou = false;
+  if (PROF.av === 'av_verificado') (PROF.av = 'avc'), (mudou = true);
+  if (PROF.bn === 'bn_verificado') (PROF.bn = 'bn_padrao'), (mudou = true);
+  if (!mudou) return;
+  saveProf();
+  try {
+    avLobby();
+  } catch (e) {}
+  toast('💙 Você não é mais verificado: voltou o avatar e o banner padrão');
+}
+
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
 COSM_N.a = 'Avatar';
@@ -35184,7 +35359,7 @@ function avSvg(it) {
     '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="av' + k + '" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="' + c + '"/><stop offset="1" stop-color="' + R[1] + '"/></radialGradient></defs>' +
     '<rect width="100" height="100" fill="url(#av' + k + ')"/><g fill="' + R[2] + '" opacity=".16">' + raios + '</g>' +
     '<circle cx="50" cy="52" r="33" fill="#0003" stroke="' + R[2] + '" stroke-width="2.5" stroke-opacity=".7"/>' +
-    '<text x="50" y="68" font-size="44" text-anchor="middle">' + it.ic + '</text></svg>'
+    (it.svg ? it.svg(k) : '<text x="50" y="68" font-size="44" text-anchor="middle">' + it.ic + '</text>') + '</svg>'
   );
 }
 // arte dos banners (300 x 100)
@@ -35291,6 +35466,8 @@ function bnSvg(id) {
     }
     const raio = (x) => '<polyline points="' + x + ',0 ' + (x - 12) + ',38 ' + (x + 4) + ',38 ' + (x - 10) + ',100" stroke="#fffde7" stroke-width="3.5" fill="none"><animate attributeName="opacity" values="1;.2;1;1;.1;1" dur="2.2s" repeatCount="indefinite"/></polyline>';
     s += '<ellipse cx="150" cy="6" rx="170" ry="22" fill="#0d111c" opacity=".85"/>' + raio(80) + raio(230);
+  } else if (BN_ART2[id]) {
+    [d, s] = BN_ART2[id](g, R); // v163
   } else {
     d = g('#333', '#111');
   }
@@ -35389,7 +35566,7 @@ function avEscolher(aba) {
       b = G.appendChild(fvEl('button', 'avOp' + (it.id === atual ? ' on' : '') + (tem ? '' : ' lock') + (it.rar ? ' rar-' + it.rar : '')));
     b.innerHTML = '<div class="avOpArt">' + (aba === 'a' ? avHTML(it.id) : '<span class="bnPv" style="background-image:' + bnUrl(it.id) + '"></span>') + '</div>';
     b.appendChild(fvEl('b')).textContent = it.name;
-    b.appendChild(fvEl('small')).textContent = it.id === atual ? '✓ Usando' : tem ? 'Usar' : it.rl ? '🎰 Royale' : '⭐ ' + it.p;
+    b.appendChild(fvEl('small')).textContent = it.id === atual ? '✓ Usando' : tem ? 'Usar' : it.rl === 'vf' ? '💙 Verificados' : it.rl ? '🎰 Royale' : '⭐ ' + it.p;
     b.onclick = () => {
       if (tem) {
         if (aba === 'a') PROF.av = it.id;
@@ -35399,6 +35576,7 @@ function avEscolher(aba) {
         sfx('swap', 0.5);
         return avEscolher(aba);
       }
+      if (it.rl === 'vf') return toast('💙 Exclusivo de conta verificada (chega no correio)');
       if (it.rl) return toast('🎰 Esse só sai no Royale!');
       if (b._conf) {
         if ((STATS.coins || 0) < it.p) return toast('Faltam ⭐ ' + (it.p - (STATS.coins || 0)) + ' moedas');
@@ -35465,6 +35643,7 @@ function avVault(B, t) {
 
 COSM_CAT.e = EMO_CAT; // v128: emotes à venda
 function ownsCosm(it) {
+  if (it.vf) return !!(typeof VER === 'object' && VER.me); // v163: só enquanto for verificado
   return it.id === 'none' || PROF.owned.includes(it.id) || (!it.rl && !it.p);
 }
 function cosmFind(cat, id) {
@@ -42103,6 +42282,7 @@ function contaAplica(d) {
   if (NET.server || contaPode()) {
     VER.me = !!(d && d.vf > 0);
     VER.lvl = d ? d.vf | 0 : 0;
+    if (d) vfItensChecar(); // v163: perdeu o selo = volta o padrão
   }
   if (d && d.nome) PROF.name = d.nome; // v151: com conta, o nick é o da conta (único)
   if (d && d.uid && PROF.uid !== d.uid) {
@@ -42835,6 +43015,7 @@ function convShow(m) {
 function giftTxt(g) {
   if (g.tipo === 'moedas') return '🪙 ' + g.n + ' moedas';
   if (g.tipo === 'vf') return '💙 Selo de conta verificada';
+  if (g.tipo === 'vfkit') return '💙 Avatar e banner exclusivos de Verificado';
   if (g.tipo === 'acesso') return '🔑 Acesso antecipado: ' + g.tag;
   if (g.tipo === 'item') return '🎁 ' + (g.nome || g.item);
   return '✉️ Mensagem';
@@ -42886,6 +43067,16 @@ function giftShow() {
   sfx('announce', 0.5);
 }
 function giftAplica(g) {
+  if (g.tipo === 'vfkit' && VER.me) {
+    // v163: já coloca o avatar e o banner de verificado
+    PROF.av = 'av_verificado';
+    PROF.bn = 'bn_verificado';
+    try {
+      saveProf();
+      avLobby();
+    } catch (e) {}
+    return 0;
+  }
   if (g.tipo === 'moedas') {
     STATS.coins = (STATS.coins || 0) + (g.n | 0);
     return g.n | 0;
@@ -42908,8 +43099,8 @@ function admItens() {
   const L = [];
   CHAR_DEF.forEach((c) => c.preco && L.push(['ch', c.id, '🧍 ' + c.n]));
   EMO_CAT.forEach((o) => L.push(['e', o.id, '😄 ' + (o.n || o.name || o.id)])); // v132: emotes (roupas saíram na v129)
-  AVATARS.forEach((o) => (o.p || o.rl) && L.push(['a', o.id, '🖼️ ' + o.name])); // v133
-  BANNERS.forEach((o) => (o.p || o.rl) && L.push(['b', o.id, '🏳️ ' + o.name]));
+  AVATARS.forEach((o) => (o.p || o.rl) && !o.vf && L.push(['a', o.id, '🖼️ ' + o.name])); // v133
+  BANNERS.forEach((o) => (o.p || o.rl) && !o.vf && L.push(['b', o.id, '🏳️ ' + o.name]));
   GSKINS.forEach((o) => o.id !== 'none' && L.push(['g', o.id, '🔫 ' + o.name]));
   CHUTES.forEach((o) => o.id !== 'none' && L.push(['p', o.id, '🪂 ' + o.name]));
   return L;
