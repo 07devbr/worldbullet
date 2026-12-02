@@ -13794,7 +13794,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v173 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v174 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17245,7 +17245,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 173;
+const WB_VER = 174;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -19886,6 +19886,7 @@ function openEmoteWheel() {
   const slots = emo8();
   W.innerHTML = rodaHTML(slots);
   W.classList.add('roda2', 'open');
+  W._abriu = performance.now(); // v174: ignora o clique "fantasma" do mesmo toque
   W.classList.remove('roda');
   const R = W.querySelector('.rodaFF');
   // no lobby fica em cima do personagem
@@ -19900,6 +19901,7 @@ function openEmoteWheel() {
   R.querySelectorAll('[data-i]').forEach((p) =>
     p.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (performance.now() - (W._abriu || 0) < 350) return; // toque que abriu a roda não escolhe emote
       const i = p.dataset.i;
       if (i === 'meio') return closeEmoteWheel(); // cadeado: fecha
       const id = slots[+i];
@@ -20057,8 +20059,10 @@ addEventListener(
   },
   true,
 );
+// v174: abre no "click" (depois do toque acabar) — antes abria no pointerup e o clique que vinha logo
+// em seguida caía numa fatia da roda e o boneco começava a dançar sozinho
 addEventListener(
-  'pointerup',
+  'click',
   (e) => {
     try {
       if (!inLobby || EMR.alvo !== e.target || e.target.tagName !== 'CANVAS') return;
@@ -50155,7 +50159,10 @@ function setupTouch() {
   const eb = document.getElementById('emoBtn');
   eb.addEventListener('click', openEmoteWheel);
   document.getElementById('lbEmote').addEventListener('click', () => openVault('e')); // v172: emotes se equipam no Cofre
-  document.getElementById('emoWheel').addEventListener('click', closeEmoteWheel);
+  document.getElementById('emoWheel').addEventListener('click', () => {
+    const W = document.getElementById('emoWheel');
+    if (performance.now() - (W._abriu || 0) > 350) closeEmoteWheel(); // v174: o mesmo toque não fecha na hora
+  });
   const rb = document.getElementById('runBtn');
   rb.addEventListener('touchstart', (e) => {
     e.preventDefault();
