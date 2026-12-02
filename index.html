@@ -12738,6 +12738,111 @@
     max-width: 100%;
     max-height: 100%;
   }
+  /* v169: aviso pequeno ao entrar */
+  #anPeq {
+    display: none;
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    z-index: 60;
+    width: min(400px, 58vw);
+    transform: translate(-50%, -50%);
+    background: #0c111cf0;
+    border: 1px solid #ffc61a88;
+    box-shadow: 0 10px 40px #000c;
+    color: #fff;
+    font-family: var(--ffF, system-ui), sans-serif;
+    overflow: hidden;
+  }
+  #anPeq.open {
+    display: block;
+    animation: anpIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  @keyframes anpIn {
+    from {
+      transform: translate(-50%, -40%) scale(0.85);
+      opacity: 0;
+    }
+  }
+  .anpArte {
+    height: clamp(60px, 22vh, 110px);
+    background-size: cover;
+    background-position: center;
+  }
+  .anpTxt {
+    padding: 8px 12px 4px;
+  }
+  .anpTxt small {
+    display: block;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffc61a;
+  }
+  .anpTxt b {
+    display: block;
+    font-size: clamp(15px, 4.6vh, 20px);
+    font-style: italic;
+    font-weight: 900;
+  }
+  .anpTxt p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #c9d2df;
+  }
+  .anpBt {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 4px 10px 10px;
+  }
+  .anpGo,
+  .anpX {
+    border: 0;
+    padding: 7px 18px;
+    font-weight: 900;
+    font-style: italic;
+    cursor: pointer;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  }
+  .anpGo {
+    background: linear-gradient(180deg, #ffd33d, #f5a400);
+    color: #1d1200;
+  }
+  .anpX {
+    background: #ffffff22;
+    color: #fff;
+  }
+  /* v169: correio */
+  .mailRod {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 6px;
+  }
+  .mailExp {
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  .mailDel,
+  .mailDelT {
+    border: 0;
+    padding: 6px 12px;
+    background: #ffffff22;
+    color: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .mailDel {
+    background: #c6282833;
+    color: #b71c1c;
+  }
+  .mailDelT {
+    color: #fff;
+    margin-right: auto;
+  }
   /* v167: tela de emotes (roda de 8 + vitória) */
   .emtMain {
     grid-column: 1 / 3;
@@ -13371,6 +13476,31 @@
     color: #aab4c4;
     white-space: nowrap;
   }
+  /* v169: patente foi pro menu (Ranking) */
+  #fvRkB {
+    display: none !important;
+  }
+  #lobby .ffSide #fvRkSide.patOn,
+  #lobby .ffSide #fvRkSide[data-pat] {
+    font-size: 0;
+  }
+  #lobby .ffSide #fvRkSide svg,
+  #lobby .ffSide #fvRkSide img {
+    width: 22px;
+    height: 22px;
+  }
+  /* v169: 6 itens no menu da esquerda (com Ranking): a altura se ajusta pra não encostar no chat */
+  #lobby .ffSide {
+    gap: 4px !important;
+  }
+  #lobby .ffSide button.ffS {
+    height: min(34px, calc((100vh - 214px) / 6 - 4px)) !important;
+  }
+  @media (max-height: 380px) {
+    #lobby .ffSide button.ffS {
+      height: min(30px, calc((100vh - 200px) / 6 - 4px)) !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -13384,7 +13514,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v168 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v169 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16835,7 +16965,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 168;
+const WB_VER = 169;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -19381,6 +19511,44 @@ function anArte(k) {
   }
   return '';
 }
+// ---------- v169: AVISO PEQUENO ao entrar (no meio da tela, sem cobrir tudo; uma vez por dia) ----------
+function anPeqDados() {
+  if (rcAtivo())
+    return { bg: bnUrl(RC_EV.arte || 'bn_sakura'), tag: '💎 EVENTO DE RECARGA', tit: RC_EV.nome, txt: 'Recarregue ' + RC_EV.tiers[0].n + ' 💎 e ganhe ' + RC_EV.tiers[0].nome + '!', go: () => fvEventos('recarga') };
+  return { bg: anArte('bandeirao'), tag: '🏴 EMOTE LENDÁRIO', tit: 'Bandeirão', txt: 'Finque a bandeira gigante e comemore a vitória.', go: () => (openShop(), (shopTab = 'e'), renderShop()) };
+}
+function anPeq() {
+  const d = anPeqDados();
+  let P = document.getElementById('anPeq');
+  if (!P) {
+    P = document.createElement('div');
+    P.id = 'anPeq';
+    document.body.appendChild(P);
+  }
+  P.innerHTML = '<div class="anpArte"></div><div class="anpTxt"><small></small><b></b><p></p></div><div class="anpBt"><button class="anpGo">VER ▶</button><button class="anpX">✕</button></div>';
+  P.querySelector('.anpArte').style.backgroundImage = d.bg;
+  P.querySelector('small').textContent = d.tag;
+  P.querySelector('b').textContent = d.tit;
+  P.querySelector('p').textContent = d.txt;
+  const fecha = () => P.classList.remove('open');
+  P.querySelector('.anpX').onclick = fecha;
+  P.querySelector('.anpGo').onclick = () => (fecha(), d.go());
+  P.classList.add('open');
+  clearTimeout(anPeq.t);
+  anPeq.t = setTimeout(fecha, 12000); // some sozinho
+}
+let _anpT = 0;
+setInterval(() => {
+  try {
+    if (!inLobby || document.hidden) return (_anpT = 0);
+    if (++_anpT < 3) return; // espera o lobby aparecer
+    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    if ((localStorage.getItem('wb_anp') || '') === hoje) return;
+    if (document.querySelector('#dailyPanel.open, .ctBg.open, .fvScr.open, #modeSel.open, #splash')) return;
+    localStorage.setItem('wb_anp', hoje);
+    anPeq();
+  } catch (e) {}
+}, 1500);
 
 // ---------- v167: RODA DE EMOTES com 8 espaços + EMOTE DA VITÓRIA (igual FF) ----------
 const EMO8_PADRAO = ['aceno', 'continencia', 'danca', 'comemorar', 'palmas', 'polichinelo', 'rir', 'sentar'];
@@ -19898,6 +20066,88 @@ function admRcEditor(e) {
 // escolhe o prêmio: item do jogo ou moedas
 function admRcPremio(cb) {
   admPick('Escolher prêmio', [500, 1000, 2000, 3000, 5000, 10000].map((n) => ['m:' + n, n.toLocaleString('pt-BR') + ' moedas']), (v, n) => cb(v, n));
+}
+
+// ---------- v169: CORREIO que se limpa sozinho (20 dias) + botão de excluir ----------
+const MAIL_DIAS = 20;
+function mailKey(n) {
+  return 'wb_mail_' + n + '_' + ((CONTA.d && CONTA.d.uid) || 'sem');
+}
+function mailLe(n) {
+  try {
+    return JSON.parse(localStorage.getItem(mailKey(n)) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+}
+function mailGrava(n, o) {
+  try {
+    localStorage.setItem(mailKey(n), JSON.stringify(o));
+  } catch (e) {}
+}
+// quando a mensagem apareceu pela primeira vez (pra saber quando some)
+function mailDesde(m) {
+  if (m.gift && m.gift.t) return m.gift.t;
+  if (m.quando) return m.quando;
+  const V = mailLe('visto');
+  if (!V[m.id]) {
+    V[m.id] = Date.now();
+    mailGrava('visto', V);
+  }
+  return V[m.id];
+}
+function mailDiasFalta(m) {
+  return Math.max(0, Math.ceil((mailDesde(m) + MAIL_DIAS * 864e5 - Date.now()) / 864e5));
+}
+// tira as apagadas e as velhas
+function mailFiltra(L) {
+  const D = mailLe('del');
+  return L.filter((m) => !D[m.id] && (m.t === 'aviso' && m.id[0] === 'e' ? true : mailDiasFalta(m) > 0));
+}
+async function mailApaga(m, P, aba) {
+  const D = mailLe('del');
+  D[m.id] = Date.now();
+  mailGrava('del', D);
+  if (m.gift && m.pend && CONTA.tk)
+    try {
+      const j = await contaApi('correio_apagar', { id: m.gift.id });
+      if (CONTA.d) CONTA.d.caixa = j.caixa || [];
+    } catch (e) {}
+  sfx('swap', 0.3);
+  fvCorreio(aba);
+}
+function mailApagaLidos(aba) {
+  const D = mailLe('del');
+  let n = 0;
+  fvMails()
+    .filter((m) => m.t === aba && fvLido(m.id) && !(m.gift && m.pend))
+    .forEach((m) => ((D[m.id] = Date.now()), n++));
+  mailGrava('del', D);
+  toast(n ? '🗑️ ' + n + (n === 1 ? ' mensagem excluída' : ' mensagens excluídas') : 'Nada lido pra excluir');
+  fvCorreio(aba);
+}
+// botões de excluir na tela do correio (chamado no fim do fvCorreio)
+function mailBotoes(P, aba, atual) {
+  const ver = P.querySelector('.fvPaper');
+  if (ver && atual) {
+    const h3 = ver.querySelector('h3'),
+      r = ver.insertBefore(fvEl('div', 'mailRod'), h3 ? h3.nextSibling : ver.firstChild); // logo embaixo do título (sempre aparece)
+    r.appendChild(fvEl('small', 'mailExp', '🕒 Some em ' + mailDiasFalta(atual) + (mailDiasFalta(atual) === 1 ? ' dia' : ' dias')));
+    const b = r.appendChild(fvEl('button', 'mailDel', '🗑️ Excluir'));
+    b.onclick = () => {
+      if (atual.gift && atual.pend && !b._ok) {
+        b._ok = 1;
+        b.textContent = '⚠️ Tem presente! Toque de novo';
+        return;
+      }
+      mailApaga(atual, P, aba);
+    };
+  }
+  const pe = P.querySelector('.fvMailPe');
+  if (pe) {
+    const b = pe.insertBefore(fvEl('button', 'mailDelT', '🗑️ EXCLUIR LIDOS'), pe.firstChild);
+    b.onclick = () => mailApagaLidos(aba);
+  }
 }
 
 function init() {
@@ -40918,6 +41168,11 @@ function ffV2Build() {
     const mis = document.getElementById('lbMis');
     if (mis && mis.parentNode === side) mis.after(ev);
     else side.appendChild(ev);
+    // v169: patentes saem do topo (ficavam escondidas perto dos diamantes) e viram "Ranking" aqui
+    const rkS = fvEl('button', 'ffS', '<span class="ic" id="fvRkSide">🏆</span><b>Ranking</b>');
+    rkS.id = 'lbRkSide';
+    rkS.onclick = () => document.getElementById('lbRank').click();
+    ev.after(rkS);
   }
   // --- ícones de evento com tempo + faixa roxa ---
   const evIc = fvEl('div', 'fvEvIc');
@@ -41015,6 +41270,8 @@ function fvTick() {
       md = PROF.mode;
     const rk = document.getElementById('fvRkI');
     patPoe(rk, ri); // v145: patente desenhada
+    const rks = document.getElementById('fvRkSide');
+    if (rks) patPoe(rks, ri); // v169: patente no botão Ranking
     const mi = document.getElementById('fvMbRkI');
     if (mi) {
       if (md === 'treino') (mi.textContent = '🎯'), delete mi.dataset.pat, mi.classList.remove('patOn');
@@ -41368,7 +41625,7 @@ function fvMails() {
   L.push({ id: 's-pers', t: 'sistema', ic: '🧍', tit: 'Personagens novos', de: 'Equipe WorldBullet', txt: 'O Tático e a Soldada já são seus de graça. Os outros estão em Personagens, com moedas ou diamantes.' });
   L.push({ id: 's-grupo', t: 'sistema', ic: '👥', tit: 'Ranqueada em grupo', de: 'Equipe WorldBullet', txt: 'Chame os amigos pro lobby e joguem a ranqueada juntos. Vale pontos pra todo mundo!' });
   L.push({ id: 's-bv', t: 'sistema', ic: '👋', tit: 'Bem-vindo ao WorldBullet!', de: 'Equipe WorldBullet', txt: 'Valeu por jogar! Complete as missões diárias, gire o Royale e chame a galera. Boa sorte e muito Booyah!' });
-  return L;
+  return mailFiltra(L); // v169: tira as excluídas e as com mais de 20 dias
 }
 function fvCorreio(aba, sel) {
   aba = aba || 'aviso';
@@ -41415,6 +41672,7 @@ function fvCorreio(aba, sel) {
   const col = pe.appendChild(fvEl('button', 'fvBtnY', gifts.length ? 'COLETAR TUDO (' + gifts.length + ')' : 'NADA PRA COLETAR'));
   col.disabled = !gifts.length;
   col.onclick = () => giftColeta(col); // v131: coleta ali mesmo, no correio
+  mailBotoes(P, aba, atual); // v169
   fvTick();
 }
 // ===== EVENTOS =====

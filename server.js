@@ -760,7 +760,7 @@ async function minha(r, full) {
     vf: r.vf | 0,
     admin: !!r.admin,
     acesso: arr(r.acesso),
-    caixa: arr(r.caixa),
+    caixa: caixaValida(r.caixa), // v169: o que tem mais de 20 dias some
     amigos: am.map((a) => Object.assign(publico(a), { st: (onlineDe(a.uid) || {}).st || null, sala: (onlineDe(a.uid) || {}).sala || null })),
     pedidos: pe.map(publico),
     enviados: en.map(publico),
@@ -1004,6 +1004,9 @@ const ITENS_D = {
   'e:bandeirao': [199, 'Bandeirão'], // v160: emote lendário
 };
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
+// v169: correio se limpa sozinho — presente/mensagem com mais de 20 dias some
+const CORREIO_MS = 20 * 864e5;
+const caixaValida = (cx) => arr(cx).filter((x) => x && (!x.t || Date.now() - x.t < CORREIO_MS));
 // v168: EVENTOS DE RECARGA configuráveis pelo Painel do Criador (guardados em config 'recargas').
 // Conta os diamantes comprados (pedidos pagos) dentro do período de cada evento e libera os prêmios.
 // Itens entram em itens_pagos (nunca se perdem); moedas vão pro correio. Quem pegou fica marcado em
@@ -1543,9 +1546,18 @@ const API = {
       pos = (A) => (uid ? A.findIndex((r) => r.uid === uid) + 1 : 0);
     return { br: top(RANK.br), cs: top(RANK.cs), eu: uid ? { br: pos(RANK.br), cs: pos(RANK.cs) } : null, total: RANK.br.length, t: RANK.t };
   },
-  async resgatar(b) {
+  // v169: apagar uma mensagem/presente do correio
+  async correio_apagar(b) {
     const r = await quem(b),
       cx = arr(r.caixa),
+      ids = b.id === '*' ? null : [String(b.id || '')];
+    const fica = ids ? cx.filter((x) => !ids.includes(String(x.id))) : [];
+    if (fica.length !== cx.length) await DB.update(r.uid, { caixa: fica });
+    return { ok: true, caixa: caixaValida(fica) };
+  },
+  async resgatar(b) {
+    const r = await quem(b),
+      cx = caixaValida(r.caixa),
       pega = b.id === '*' ? cx : cx.filter((x) => x.id === b.id);
     if (!pega.length) return { itens: [] };
     await DB.update(r.uid, { caixa: cx.filter((x) => !pega.includes(x)) });
