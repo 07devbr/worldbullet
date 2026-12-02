@@ -12399,11 +12399,16 @@
     display: flex;
     animation: pl4In 0.22s ease-out;
   }
+  .rcEmb {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    margin: 0 calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 8px;
+    min-height: 0;
+    overflow: auto;
+  }
   .rcBox {
     position: relative;
-    width: min(94vw, 760px);
-    max-height: 94vh;
-    overflow: auto;
+    width: 100%;
     background: linear-gradient(180deg, #1a0c2a, #0d0716);
     border: 2px solid #f0b6ce;
     box-shadow: 0 0 40px #ff7fb055;
@@ -12733,7 +12738,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v165 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v166 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16183,7 +16188,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 165;
+const WB_VER = 166;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18600,29 +18605,49 @@ function rcArte(k, grande) {
   if (cat === 'a') return '<span class="rcAv">' + avHTML(id) + '</span>';
   return '<span class="rcBn' + (grande ? ' g' : '') + '" style="background-image:' + bnUrl(id) + '"></span>';
 }
-async function rcAbre() {
-  let P = document.getElementById('rcP');
-  if (!P) {
-    P = document.createElement('div');
-    P.id = 'rcP';
-    document.body.appendChild(P);
-    P.addEventListener('click', (e) => e.target === P && P.classList.remove('open'));
+// abre a tela de EVENTOS na aba do evento de recarga (igual FF)
+function rcAbre() {
+  fvEventos('recarga');
+}
+// desenha o evento dentro da área da tela de Eventos
+async function rcMonta(alvo) {
+  RC.alvo = alvo;
+  try {
+    localStorage.setItem('wb_rc_visto', RC_EV.id); // viu: some a bolinha (se não tiver prêmio pra pegar)
+  } catch (e) {}
+  rcRender();
+  if (typeof contaPode === 'function' && contaPode() && CONTA.tk) {
+    await rcBusca();
+    rcRender();
   }
-  P.classList.add('open');
-  RC.info = null;
-  RC.err = null;
-  rcRender();
-  if (typeof contaPode === 'function' && contaPode() && CONTA.tk)
-    try {
-      RC.info = await contaApi('recarga', {});
-    } catch (e) {
-      RC.err = e.message;
-    }
-  rcRender();
+}
+async function rcBusca() {
+  try {
+    RC.info = await contaApi('recarga', {});
+    RC.err = null;
+    RC.t = Date.now();
+  } catch (e) {
+    RC.err = e.message;
+  }
+}
+// bolinha no botão Eventos: evento de diamante ativo e (ainda não viu ou tem prêmio pra pegar)
+function rcPonto() {
+  if (!rcAtivo()) return false;
+  if (typeof contaPode === 'function' && contaPode() && CONTA.tk && Date.now() - (RC.t || 0) > 300e3) {
+    RC.t = Date.now();
+    rcBusca(); // de vez em quando confere se tem prêmio pra pegar
+  }
+  let v = '';
+  try {
+    v = localStorage.getItem('wb_rc_visto') || '';
+  } catch (e) {}
+  if (v !== RC_EV.id) return true;
+  const I = RC.info;
+  return !!(I && RC_EV.tiers.some((t) => (I.total | 0) >= t.n && !(I.pegos || []).includes(t.k)));
 }
 function rcRender() {
-  const P = document.getElementById('rcP');
-  if (!P || !P.classList.contains('open')) return;
+  const P = RC.alvo;
+  if (!P || !P.isConnected) return;
   const I = RC.info,
     total = I ? I.total | 0 : 0,
     pegos = I ? I.pegos : [],
@@ -18631,11 +18656,9 @@ function rcRender() {
   const box = P.appendChild(document.createElement('div'));
   box.className = 'rcBox';
   box.innerHTML =
-    '<button class="rcX">✕</button>' +
     '<div class="rcHero" style="background-image:' + bnUrl('bn_sakura') + '"><div class="rcTit"><small>EVENTO DE RECARGA</small><b>LUA DE SAKURA</b><em>⏱ ' + (rcAtivo() ? 'acaba em ' + fvTempo(RC_EV.fim - Date.now()) : Date.now() < RC_EV.ini ? 'começa em breve' : 'acabou') + '</em></div></div>' +
     '<div class="rcProg"><span>Você recarregou <b>' + (I ? total.toLocaleString('pt-BR') : '—') + ' 💎</b> no evento</span><div class="rcBar"><i style="width:' + Math.min(100, (total / max) * 100).toFixed(1) + '%"></i>' + RC_EV.tiers.map((t) => '<u style="left:' + ((t.n / max) * 100).toFixed(1) + '%"></u>').join('') + '</div></div>' +
     '<div class="rcTiers"></div><div class="rcRodape"></div>';
-  box.querySelector('.rcX').onclick = () => P.classList.remove('open');
   const T = box.querySelector('.rcTiers');
   RC_EV.tiers.forEach((t) => {
     const ja = pegos.includes(t.k) || (CONTA.d && (CONTA.d.itensPagos || []).includes(t.k)),
@@ -18671,7 +18694,7 @@ function rcRender() {
     const b = F.appendChild(document.createElement('button'));
     b.className = 'rcGo';
     b.textContent = 'ENTRAR';
-    b.onclick = () => (P.classList.remove('open'), contaAbre('entrar'));
+    b.onclick = () => contaAbre('entrar');
   } else {
     if (RC.err) F.appendChild(document.createElement('p')).textContent = '😕 ' + RC.err;
     else F.appendChild(document.createElement('p')).textContent = 'Todo diamante comprado durante o evento conta. Os prêmios são seus pra sempre.';
@@ -18679,102 +18702,29 @@ function rcRender() {
     b.className = 'rcGo';
     b.textContent = '💎 RECARREGAR';
     b.disabled = !rcAtivo();
-    b.onclick = () => (P.classList.remove('open'), lojaAbre('comprar'));
+    b.onclick = () => lojaAbre('comprar');
   }
 }
-// ---------- anúncios ao entrar no lobby (uma vez por dia) ----------
-function anSlides() {
-  const L = [];
-  if (rcAtivo())
-    L.push({
-      tab: '💎 Evento de Recarga',
-      bg: bnUrl('bn_sakura'),
-      html: '<small>EVENTO DE RECARGA</small><b>RECARREGUE E GANHE</b><p>Recarregue 100 💎 e ganhe o <i>Avatar Samurai</i>. 200 💎: <i>Lua de Sakura</i>. 500 💎: <i>Asas Sombrias</i>!</p><div class="anPr">' + RC_EV.tiers.map((t) => rcArte(t.k)).join('') + '</div>',
-      bt: 'IR AGORA',
-      go: rcAbre,
-    });
-  L.push({
-    tab: '🏴 Bandeirão',
-    bg: 'linear-gradient(120deg,#1d0f05,#4a1a06 55%,#120705)',
-    img: (() => {
-      try {
-        return bandeiraoTex().image.toDataURL();
-      } catch (e) {
-        return '';
-      }
-    })(),
-    html: '<small>EMOTE LENDÁRIO</small><b>BANDEIRÃO</b><p>Finque a bandeira gigante do WorldBullet e comemore a vitória em grande estilo.</p><p class="anPreco">⭐ 3.500 · 💎 199</p>',
-    bt: 'VER NA LOJA',
-    go: () => {
-      openShop();
-      shopTab = 'e';
-      renderShop();
-    },
-  });
-  L.push({
-    tab: '🐺 Avatares novos',
-    bg: 'linear-gradient(120deg,#0d1b3a,#3a0d3a)',
-    masc: ['av_lobo', 'av_tigre', 'av_diabo', 'av_tubarao', 'av_unicornio', 'av_fantasma'],
-    html: '<small>NOVIDADE</small><b>AVATARES DE E-SPORTS</b><p>Lobo, Tigre, Capeta, Tubarão, Unicórnio e muito mais. Deixe seu perfil brabo!</p>',
-    bt: 'ESCOLHER',
-    go: () => avEscolher('a'),
-  });
-  L.push({
-    tab: '💙 Kit Verificado',
-    bg: bnUrl('bn_verificado'),
-    html: '<small>EXCLUSIVO</small><b>KIT CELESTIAL</b><p>Contas verificadas recebem o avatar e o banner Verificado no correio.</p>',
-  });
-  return L;
-}
-const AN = { i: 0 };
-function anAbre(i) {
-  const S = anSlides();
-  let P = document.getElementById('anP');
-  if (!P) {
-    P = document.createElement('div');
-    P.id = 'anP';
-    document.body.appendChild(P);
+// ---------- anúncios no BANNER do lobby (o que troca sozinho, em cima à esquerda) ----------
+// arte dos banners de anúncio (vira imagem de fundo)
+function anArte(k) {
+  if (k === 'recarga') return bnUrl('bn_sakura');
+  if (k === 'bandeirao') {
+    try {
+      return 'url(' + bandeiraoTex().image.toDataURL() + '), linear-gradient(120deg,#1d0f05,#4a1a06)';
+    } catch (e) {
+      return 'linear-gradient(120deg,#1d0f05,#4a1a06)';
+    }
   }
-  AN.i = Math.max(0, Math.min(S.length - 1, i | 0));
-  const s = S[AN.i];
-  P.innerHTML =
-    '<div class="anBox"><div class="anTabs">' + S.map((x, j) => '<button class="' + (j === AN.i ? 'on' : '') + '" data-i="' + j + '">' + x.tab + '</button>').join('') + '</div>' +
-    '<div class="anHero" style="background-image:' + s.bg + '">' +
-    (s.img ? '<img class="anImg" src="' + s.img + '">' : '') +
-    (s.masc ? '<div class="anMasc">' + s.masc.map((id) => '<span>' + avHTML(id) + '</span>').join('') + '</div>' : '') +
-    '<div class="anTxt">' + s.html + '</div>' + (s.bt ? '<button class="anGo">' + s.bt + ' ▶</button>' : '') + '</div><button class="anX">✕</button></div>';
-  P.classList.add('open');
-  P.querySelectorAll('.anTabs button').forEach((b) => (b.onclick = () => anAbre(+b.dataset.i)));
-  P.querySelector('.anX').onclick = () => P.classList.remove('open');
-  const g = P.querySelector('.anGo');
-  if (g)
-    g.onclick = () => {
-      P.classList.remove('open');
-      s.go();
-    };
+  if (k === 'avatares') {
+    const ids = ['av_lobo', 'av_tigre', 'av_diabo', 'av_tubarao'];
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><rect width="300" height="100" fill="#120a24"/>';
+    ids.forEach((id, i) => (s += '<svg x="' + (100 + i * 50) + '" y="' + (i % 2 ? 30 : 6) + '" width="58" height="58" viewBox="0 0 100 100">' + MASC[id](900 + i) + '</svg>'));
+    s += '</svg>';
+    return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(s).replace(/'/g, '%27') + "')";
+  }
+  return '';
 }
-// mostra sozinho uma vez por dia, quando o lobby estiver livre (sem outra janela aberta)
-let _anT = 0;
-function anTick() {
-  if (!inLobby || document.hidden) return;
-  if (++_anT < 3) return; // espera o lobby aparecer
-  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-  let ja = '';
-  try {
-    ja = localStorage.getItem('wb_an') || '';
-  } catch (e) {}
-  if (ja === hoje) return;
-  if (document.querySelector('#dailyPanel.open, .ctBg.open, #anP.open, #rcP.open, #modeSel.open, #splash:not(.fora)')) return;
-  try {
-    localStorage.setItem('wb_an', hoje);
-  } catch (e) {}
-  anAbre(0);
-}
-setInterval(() => {
-  try {
-    anTick();
-  } catch (e) {}
-}, 1500);
 
 function init() {
   scene = new THREE.Scene();
@@ -39636,6 +39586,9 @@ const FF_BAR = [
   ['lbGuild', '🛡️', 'Guilda'],
 ];
 const FF_BANS = [
+  { k: 'recarga', arte: 1, vivo: () => rcAtivo(), t: 'EVENTO DE RECARGA', s: 'Recarregue e ganhe prêmios', go: () => fvEventos('recarga') }, // v166
+  { k: 'bandeirao', arte: 1, t: 'BANDEIRÃO', s: 'Emote lendário na Loja', go: () => (openShop(), (shopTab = 'e'), renderShop()) },
+  { k: 'avatares', arte: 1, t: 'AVATARES NOVOS', s: 'Estilo e-sports', go: () => avEscolher('a') },
   { k: 'maraca', t: 'NOVO MAPA', s: 'Ilha de Maracá', go: () => openModes() },
   { k: 'casual', t: 'AGORA DÁ PRA NADAR', s: 'Mar, rio e canal' },
   { k: 'macapa', t: 'MAPA ALEATÓRIO', s: 'Escolha quais mapas podem sair', go: () => openModes() },
@@ -39819,7 +39772,7 @@ function fvTick() {
     // avisos
     const ativos = EVT.list.filter((e) => e.fim > Date.now() + EVT.delta);
     const ed = document.getElementById('fvEvtDot');
-    if (ed) ed.style.display = ativos.length ? 'block' : 'none';
+    if (ed) ed.style.display = ativos.length || rcPonto() ? 'block' : 'none'; // v166: bolinha do evento de diamante
     const md2 = document.getElementById('fvMailDot');
     if (md2) md2.style.display = fvMails().some((m) => !fvLido(m.id)) ? 'block' : 'none';
     // ícones de evento + faixa
@@ -40212,6 +40165,7 @@ function fvCorreio(aba, sel) {
 // ===== EVENTOS =====
 function fvEvLista() {
   const L = [];
+  if (rcAtivo()) L.push({ k: 'recarga', n: 'Evento de Recarga', ic: '💎', cor: ['#e86a9a', '#160a33'], d: '', t: RC_EV.fim - Date.now(), go: null, render: rcMonta }); // v166
   EVT.list
     .filter((e) => e.fim > Date.now() + EVT.delta)
     .forEach((e) =>
@@ -40244,6 +40198,7 @@ function fvEventos(sel) {
     atual.k,
     (k) => fvEventos(k),
   );
+  if (atual.render) return atual.render(P.appendChild(fvEl('div', 'rcEmb'))); // v166: evento com tela própria (recarga)
   const B = P.appendChild(fvEl('div', 'fvBanner'));
   B.style.setProperty('--c1', atual.cor[0]);
   B.style.setProperty('--c2', atual.cor[1]);
@@ -40430,7 +40385,8 @@ function ffBuildDom() {
   const ban = el('button', 'ffBan', '<b></b><small></small><span class="dots"></span>');
   ban.id = 'ffBan';
   ban.onclick = () => {
-    const B = FF_BANS[FF.ban % FF_BANS.length];
+    const BL = ffBansVivos(),
+      B = BL[FF.ban % BL.length];
     if (B.go) B.go();
   };
   L.appendChild(ban);
@@ -40694,15 +40650,19 @@ function ffHideStage() {
     (FV.slotB || []).forEach((b) => b && (b.style.display = 'none'));
   }
 }
+function ffBansVivos() {
+  return FF_BANS.filter((b) => !b.vivo || b.vivo());
+}
 function ffBanner() {
   const b = document.getElementById('ffBan');
   if (!b) return;
-  const i = FF.ban % FF_BANS.length,
-    B = FF_BANS[i];
-  b.style.backgroundImage = 'linear-gradient(0deg,#000d,#0000 70%),url(' + FF_ART[B.k] + ')';
+  const BL = ffBansVivos(),
+    i = FF.ban % BL.length,
+    B = BL[i];
+  b.style.backgroundImage = 'linear-gradient(0deg,#000d,#0000 70%),' + (B.arte ? anArte(B.k) : 'url(' + FF_ART[B.k] + ')'); // v166: anúncios
   b.querySelector('b').textContent = B.t;
   b.querySelector('small').textContent = B.s;
-  b.querySelector('.dots').innerHTML = FF_BANS.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
+  b.querySelector('.dots').innerHTML = BL.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
 }
 // atualiza o que muda no lobby novo (roda junto com o refreshLobbyHUD)
 function ffRefresh() {
@@ -45960,7 +45920,7 @@ function lojaRender() {
       const ev = L.appendChild(ctEl('button', 'ljEvRc'));
       ev.style.backgroundImage = bnUrl('bn_sakura');
       ev.innerHTML = '<b>🌸 EVENTO DE RECARGA</b><small>Recarregue 100 💎 e ganhe o Avatar Samurai · toque para ver</small>';
-      ev.onclick = () => rcAbre();
+      ev.onclick = () => (socFecha('dmP'), rcAbre());
     }
     const G = L.appendChild(ctEl('div', 'ljPacs'));
     LJ.info.pacotes.forEach((p, i) => {
