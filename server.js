@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
   }
   if (url.startsWith('/api/')) return apiHttp(req, res, url);
   if (url.startsWith('/mp/webhook')) return mpWebhook(req, res, url);
-  if (url === '/ping') {
+  if (url === '/ping' || url === '/acordar') {
     // despertador (cron-job.org): mantém o servidor e o banco acordados
     res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
     if (DB.nome === 'supabase') sbReq('GET', '?select=uid&limit=1').catch(() => {});
@@ -2366,3 +2366,15 @@ setInterval(() => {
 }, 10000);
 
 server.listen(PORT, () => console.log('WorldBullet no ar na porta ' + PORT));
+// despertador próprio: enquanto está acordado, o servidor chama o próprio /ping pela internet a cada 10 min
+// (o Render só dorme depois de 15 min sem visita). O cron-job.org fica só para acordar se ele dormir.
+const AUTO_URL = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+if (AUTO_URL) {
+  setInterval(() => {
+    try {
+      require('https')
+        .get(AUTO_URL + '/ping?auto=1', (r) => r.resume())
+        .on('error', () => {});
+    } catch (e) {}
+  }, 10 * 60 * 1000);
+}
