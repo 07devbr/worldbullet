@@ -13850,6 +13850,78 @@
       font-size: 11.5px;
     }
   }
+  /* v184: botões da partida igual FF: vidro claro com aro branco, ícones brancos (sem emoji) */
+  #shootBtn, #fireL, #runBtn, #jumpBtn, #stanceBtn, #emoBtn, #swapBtn, #holsBtn, #nadeBtn, #invBtn, #healBtn, #aimBtn, #relBtn, #crouchBtn, #proneBtn {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border: 2px solid rgba(255, 255, 255, 0.55) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18), inset 0 0 12px rgba(255, 255, 255, 0.06) !important;
+    color: #fff;
+  }
+  #invBtn, #healBtn, #wpnBar, #joystick {
+    opacity: var(--hudo, 1);
+  }
+  .hIc {
+    width: 58%;
+    height: 58%;
+    display: block;
+    margin: auto;
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55));
+  }
+  #emoBtn .hIc {
+    width: 52%;
+    height: 52%;
+  }
+  .qbtn .qi .hIc {
+    width: 22px;
+    height: 22px;
+  }
+  #invBtn .hIc {
+    width: 26px;
+    height: 26px;
+    margin-top: 8px;
+  }
+  /* aviso de abate menor (caveira + número, nome embaixo) */
+  #killIcon {
+    top: 21%;
+  }
+  #killIcon .sk {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0;
+    filter: drop-shadow(0 0 6px rgba(255, 40, 40, 0.85));
+  }
+  #killIcon .sk svg {
+    width: 34px;
+    height: 34px;
+  }
+  #kiCount {
+    display: inline-block;
+    font: 900 18px system-ui, sans-serif;
+    vertical-align: middle;
+  }
+  #kiName {
+    font: 700 11.5px system-ui, sans-serif;
+    opacity: 0.95;
+  }
+  #kiStreak {
+    font-size: clamp(12px, 2.8vw, 16px);
+  }
+  #kiRp {
+    font-size: 11px;
+  }
+  #adsBtn {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border: 2px solid rgba(255, 255, 255, 0.55) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18) !important;
+  }
+  body.ffhud #shootKnob {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 201, 74, 0.8);
+  }
+  #healBtn {
+    background-image: conic-gradient(rgba(60, 220, 110, 0.9) calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.1) 0) !important;
+  }
 </style>
 </head>
 <body>
@@ -13863,7 +13935,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v183 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v184 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17315,7 +17387,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 183;
+const WB_VER = 184;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20968,6 +21040,37 @@ function animPunchUAL(rig, ph) {
   B[0].quaternion.slerp(clipBoneQ(C, t01, 0, _upQ), blend * 0.6);
   return true;
 }
+
+// ---------- v184: ícones brancos no lugar dos emojis dos botões da partida ----------
+const HUD_IC = {
+  emo: '<svg class="hIc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><circle cx="9" cy="10" r="1.2" fill="#fff" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="#fff" stroke="none"/><path d="M7.8 14.2c1.1 1.6 2.5 2.4 4.2 2.4s3.1-.8 4.2-2.4"/></svg>',
+  troca: '<svg class="hIc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-3.5-3.5"/><path d="M20 15H7l3.5 3.5"/></svg>',
+  mochila: '<svg class="hIc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M9 5.5V4a3 3 0 0 1 6 0v1.5"/><rect x="5" y="5.5" width="14" height="16" rx="4"/><path d="M8.5 13h7v4.5h-7z"/></svg>',
+  caveira: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.5c-4.8 0-8.5 3.5-8.5 8 0 2.6 1.2 4.6 3 5.8V19a1.5 1.5 0 0 0 1.5 1.5h1V18.5h1.5v2h3v-2H15v2h1a1.5 1.5 0 0 0 1.5-1.5v-2.7c1.8-1.2 3-3.2 3-5.8 0-4.5-3.7-8-8.5-8z"/><circle cx="8.6" cy="11" r="2.3" fill="#c62828"/><circle cx="15.4" cy="11" r="2.3" fill="#c62828"/><path d="M12 13.2l-1.3 2.3h2.6z" fill="#c62828"/></svg>',
+};
+function hudIcones() {
+  const q = (id) => document.getElementById(id);
+  const emo = q('emoBtn');
+  if (emo && !emo.querySelector('.hIc')) emo.innerHTML = HUD_IC.emo;
+  const sw = q('swapBtn');
+  if (sw && sw.querySelector('.qi')) sw.querySelector('.qi').innerHTML = HUD_IC.troca;
+  const hb = q('holsBtn');
+  if (hb && hb.querySelector('.qi') && typeof handSVG === 'function') hb.querySelector('.qi').innerHTML = handSVG().replace('<svg ', '<svg class="hIc" ');
+  const inv = q('invBtn');
+  if (inv && !inv.querySelector('.hIc')) {
+    const lv = inv.querySelector('#invLv');
+    inv.textContent = '';
+    inv.insertAdjacentHTML('afterbegin', HUD_IC.mochila);
+    if (lv) inv.appendChild(lv);
+  }
+  const sk = document.querySelector('#killIcon .sk');
+  if (sk && !sk.querySelector('svg')) {
+    sk.innerHTML = HUD_IC.caveira;
+    const kc = q('kiCount');
+    if (kc) sk.appendChild(kc); // número do lado da caveira
+  }
+}
+setTimeout(hudIcones, 0);
 
 function init() {
   scene = new THREE.Scene();
@@ -31401,12 +31504,15 @@ function hurtPlayer(d, by, part) {
   if (part) d = armorHit(gear, d, part === 'head', true); // tiro: colete/capacete seguram parte
   if (part === 'head') capaFlash(); // levou capa
   if (by && by.group) showDmgDir(by.group.position);
-  addShake(0.3 + d / 120);
+  if (by !== ZONE_BY) addShake(0.3 + d / 120); // v184: dano da zona não treme a tela (igual FF)
   if (TM && by) pl4Dano(null, Math.min(d, Math.max(0, hp)), by); // v160: placar
   hp -= d;
   lastHurt = clock.elapsedTime;
   updateHP();
-  sfx('hurt', 0.9);
+  if (by !== ZONE_BY || performance.now() - (hurtPlayer._zs || 0) > 700) {
+    hurtPlayer._zs = performance.now();
+    sfx('hurt', by === ZONE_BY ? 0.5 : 0.9); // v184: na zona o som não fica repetindo todo quadro
+  }
   vib(35);
   const h = document.getElementById('hurt');
   h.style.opacity = 1;
