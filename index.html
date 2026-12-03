@@ -13798,7 +13798,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v175 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v176 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17249,7 +17249,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 175;
+const WB_VER = 176;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20666,6 +20666,197 @@ function pjFechou() {
     equipWeapon(loadout.w1 || curId);
     arsLobby();
   } catch (e) {}
+}
+
+// ---------- v176: MÃOS NA ARMA ----------
+// 1) punho da mão direita: a arma aponta certo sem torcer o braço (gira a mão em volta do cabo)
+// 2) mão esquerda "cola" no guarda-mão de QUALQUER arma (cinemática inversa no esqueleto completo):
+//    fuzil = mão por baixo do cano; pistola = mão por cima da outra; recarga = mão vai até o pente
+function qEulXYZ(x, y, z, o) {
+  const c1 = Math.cos(x / 2), s1 = Math.sin(x / 2), c2 = Math.cos(y / 2), s2 = Math.sin(y / 2), c3 = Math.cos(z / 2), s3 = Math.sin(z / 2);
+  o[0] = s1 * c2 * c3 + c1 * s2 * s3;
+  o[1] = c1 * s2 * c3 - s1 * c2 * s3;
+  o[2] = c1 * c2 * s3 + s1 * s2 * c3;
+  o[3] = c1 * c2 * c3 - s1 * s2 * s3;
+  return o;
+}
+const MXF_ARMX = 0.15, // braço 15% mais comprido segurando arma
+  _wqT = [0, 0, 0, 1],
+  _wrV = [0, 0, 0];
+// versão leve (longe): gira o grupo da arma em volta do cabo. Completo: quem gira é o osso da mão (mxfPose)
+function wristApply(u) {
+  const h = u.handR;
+  if (!h) return;
+  const b0 = h.userData.b0 || (h.userData.b0 = h.position.clone()),
+    q = u.wrQ;
+  if (!q || (u.mxf && u.mxf.full)) {
+    h.quaternion.set(0, 0, 0, 1);
+    h.position.copy(b0);
+    return;
+  }
+  h.quaternion.set(q[0], q[1], q[2], q[3]);
+  const t = qRot(q, [0, -0.59, 0], _wrV);
+  h.position.set(b0.x - t[0], b0.y - 0.59 - t[1], b0.z - t[2]);
+}
+// pontos da arma (no espaço da arma): onde a mão esquerda segura e onde fica o pente
+function gunPontos(g, my, mz) {
+  try {
+    g.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(g),
+      pistol = g.userData.pistol;
+    if (pistol) {
+      g.userData.fg = [0.034, -0.045, 0.0];
+      g.userData.mg = [0.03, b.min.y - 0.02, 0.0];
+      return;
+    }
+    // guarda-mão: ~45% do caminho até o cano; acha a parte de baixo dele com um raio de baixo pra cima
+    // (os braços dos personagens são curtos: segura logo na frente do pente, como no FF)
+    const hz = Math.max(0.09, Math.min(0.16, mz * 0.22));
+    let fy = Math.min(my, 0.02) - 0.03;
+    const rc = new THREE.Raycaster(new THREE.Vector3(0, b.min.y - 0.5, hz), new THREE.Vector3(0, 1, 0), 0, 2);
+    // de baixo pra cima: pula o pente (bem embaixo) e pega a primeira face de baixo do corpo da arma
+    const ys = rc
+      .intersectObject(g, true)
+      .map((h) => h.point.y)
+      .filter((y) => y > -0.06 && y < my)
+      .sort((a, b) => a - b);
+    if (ys.length) fy = ys[0];
+    g.userData.fg = [0.008, fy - 0.012, hz];
+    g.userData.mg = [0.01, Math.max(-0.2, b.min.y * 0.8), Math.min(0.12, Math.max(0.03, mz * 0.15))];
+  } catch (e) {}
+}
+// guarda, uma vez, como a mão esquerda é por dentro (direção dos dedos, palma e o ponto da palma)
+function mxfIKPrep(F) {
+  try {
+    mxfIKPrep2(F);
+  } catch (e) {
+    F.ik = null;
+  }
+}
+function mxfIKPrep2(F) {
+  const bi = (n) => F.D.b.findIndex((r) => r[0] === n),
+    iA = bi('LeftArm'),
+    iF = bi('LeftForeArm'),
+    iH = bi('LeftHand'),
+    iM = bi('LeftHandMiddle1'),
+    iI = bi('LeftHandIndex1'),
+    iP = bi('LeftHandPinky1');
+  F.ik = null;
+  if (iA < 0 || iF < 0 || iH < 0 || iM < 0 || iI < 0 || iP < 0) return;
+  if (F.D.b[iF][1] !== iA || F.D.b[iH][1] !== iF) return;
+  const V = (i) => new THREE.Vector3(F.pg[i][0], F.pg[i][1], F.pg[i][2]),
+    w = V(iH),
+    fd = V(iM).sub(w).normalize(),
+    ac = V(iI).sub(V(iP)).normalize(),
+    nd = fd.clone().cross(ac).normalize(),
+    pc = V(iM).add(w).multiplyScalar(0.5).addScaledVector(nd, 0.03),
+    qi = new THREE.Quaternion(F.qg[iH][0], F.qg[iH][1], F.qg[iH][2], F.qg[iH][3]).invert();
+  // braços que esticam um pouco com a arma na mão (cotovelo e punho dos dois lados)
+  F.armJ = ['LeftForeArm', 'LeftHand', 'RightForeArm', 'RightHand'].map(bi).filter((j) => j >= 0);
+  F.scl = new Float32Array(F.D.b.length).fill(1);
+  F.ik = {
+    iA,
+    iF,
+    iH,
+    iS: F.D.b[iA][1],
+    f: fd.clone().applyQuaternion(qi),
+    n: nd.clone().applyQuaternion(qi),
+    p: pc.sub(w).applyQuaternion(qi),
+  };
+}
+const _IK = {
+  v: Array.from({ length: 14 }, () => new THREE.Vector3()),
+  q: Array.from({ length: 8 }, () => new THREE.Quaternion()),
+  m: new THREE.Matrix4(),
+  m2: new THREE.Matrix4(),
+  // fuzil: dedos pra o lado direito da arma (abraçando por baixo), palma pra cima
+  rf: new THREE.Vector3(-0.85, 0.08, 0.45).normalize(),
+  rn: new THREE.Vector3(0, 1, 0),
+  // pistola: dedos pra baixo/frente por cima da outra mão, palma virada pra arma
+  pf: new THREE.Vector3(-0.25, -0.75, 0.55).normalize(),
+  pn: new THREE.Vector3(-1, 0, 0),
+  pole: new THREE.Vector3(0.75, -0.6, -0.25).normalize(),
+};
+// giro que leva o par (a0, n0) até (a1, n1)  (n é ortogonalizado em relação a a)
+function _ikRot(a0, n0, a1, n1, q) {
+  const V = _IK.v,
+    A0 = V[8].copy(a0).normalize(),
+    N0 = V[9].copy(n0).addScaledVector(A0, -n0.dot(A0)).normalize(),
+    A1 = V[10].copy(a1).normalize(),
+    N1 = V[11].copy(n1).addScaledVector(A1, -n1.dot(A1)).normalize();
+  _IK.m.makeBasis(A1, N1, V[12].copy(A1).cross(N1));
+  _IK.m2.makeBasis(A0, N0, V[13].copy(A0).cross(N0)).transpose();
+  return q.setFromRotationMatrix(_IK.m.multiply(_IK.m2));
+}
+function mxfIKL(u) {
+  const F = u.mxf,
+    K = F.ik,
+    gun = u.gun;
+  if (!K || !gun || !gun.userData.fg || !F.off) return;
+  const V = _IK.v,
+    Q = _IK.q,
+    qg = F.qg,
+    pg = F.pg,
+    w = Math.min(1, u.ikW),
+    pis = gun.userData.pistol;
+  // onde a arma está agora (no espaço do personagem): osso da mão → encaixe → arma
+  const qh = Q[0].set(qg[F.hand][0], qg[F.hand][1], qg[F.hand][2], qg[F.hand][3]),
+    q1 = Q[1].set(F.off.q[0], F.off.q[1], F.off.q[2], F.off.q[3]).premultiply(qh),
+    p1 = V[0].set(F.off.p[0], F.off.p[1], F.off.p[2]).applyQuaternion(qh).add(V[1].set(pg[F.hand][0], pg[F.hand][1], pg[F.hand][2])),
+    qG = Q[2].copy(gun.quaternion).premultiply(q1),
+    pG = V[2].copy(gun.position).applyQuaternion(q1).add(p1);
+  // ponto de contato (recarregando: vai até o pente)
+  const fg = gun.userData.fg,
+    mg = gun.userData.mg || fg,
+    r = Math.max(0, Math.min(1, u.rlv || 0)),
+    T = V[3].set(fg[0] + (mg[0] - fg[0]) * r, fg[1] + (mg[1] - fg[1]) * r, fg[2] + (mg[2] - fg[2]) * r).applyQuaternion(qG).add(pG);
+  // como a mão deve ficar
+  const fw = V[4].copy(pis ? _IK.pf : _IK.rf).applyQuaternion(qG),
+    nw = V[5].copy(pis ? _IK.pn : _IK.rn).applyQuaternion(qG),
+    Qd = _ikRot(K.f, K.n, fw, nw, Q[3]);
+  // punho: onde ele precisa ficar para a palma encostar no ponto
+  const Wt = V[6].copy(K.p).applyQuaternion(Qd).negate().add(T);
+  // braço de 2 ossos (ombro → cotovelo → punho), cotovelo pra baixo e pra fora
+  const S = V[7].set(pg[K.iA][0], pg[K.iA][1], pg[K.iA][2]),
+    E = V[1].set(pg[K.iF][0], pg[K.iF][1], pg[K.iF][2]),
+    Wn = V[0].set(pg[K.iH][0], pg[K.iH][1], pg[K.iH][2]),
+    a = E.distanceTo(S),
+    b = Wn.distanceTo(E);
+  const dv = V[8].subVectors(Wt, S);
+  let d = dv.length();
+  if (d < 1e-4) return;
+  const dh = dv.multiplyScalar(1 / d).clone();
+  d = Math.max(Math.abs(a - b) + 1e-3, Math.min(a + b - 1e-3, d));
+  const x = (a * a - b * b + d * d) / (2 * d),
+    hh = Math.sqrt(Math.max(0, a * a - x * x)),
+    pl = _IK.pole.clone().addScaledVector(dh, -_IK.pole.dot(dh)).normalize(),
+    E2 = S.clone().addScaledVector(dh, x).addScaledVector(pl, hh),
+    W2 = S.clone().addScaledVector(dh, d);
+  // giros novos (globais) do braço e antebraço, mantendo o plano do cotovelo
+  const a0 = E.clone().sub(S),
+    b0 = Wn.clone().sub(E),
+    n0 = a0.clone().cross(b0),
+    a1 = E2.clone().sub(S),
+    b1 = W2.clone().sub(E2),
+    n1 = a1.clone().cross(b1);
+  if (n0.lengthSq() < 1e-8) n0.copy(_IK.pole).cross(a0);
+  if (n1.lengthSq() < 1e-8) n1.copy(pl).cross(a1);
+  const R1 = _ikRot(a0, n0, a1, n1, Q[4]),
+    rb0 = b0.clone().applyQuaternion(R1),
+    R2 = _ikRot(rb0, n1, b1, n1, Q[5]),
+    qa = Q[6].set(qg[K.iA][0], qg[K.iA][1], qg[K.iA][2], qg[K.iA][3]),
+    qf = Q[7].set(qg[K.iF][0], qg[K.iF][1], qg[K.iF][2], qg[K.iF][3]);
+  const qa2 = qa.clone().premultiply(R1),
+    qf2 = qf.clone().premultiply(R1).premultiply(R2),
+    qh0 = new THREE.Quaternion(qg[K.iH][0], qg[K.iH][1], qg[K.iH][2], qg[K.iH][3]);
+  qa.slerp(qa2, w);
+  qf.slerp(qf2, w);
+  qh0.slerp(Qd, w);
+  const qs = new THREE.Quaternion(qg[K.iS][0], qg[K.iS][1], qg[K.iS][2], qg[K.iS][3]).invert(),
+    B = F.B;
+  B[K.iA].quaternion.copy(qs.multiply(qa));
+  B[K.iF].quaternion.copy(qa.clone().invert().multiply(qf));
+  B[K.iH].quaternion.copy(qf.clone().invert().multiply(qh0));
 }
 
 function init() {
@@ -29636,11 +29827,13 @@ function mxfAttach(g, id, tinta) {
       qg: Array.from({ length: n }, () => [0, 0, 0, 1]),
       pg: Array.from({ length: n }, () => [0, 0, 0]),
       hand: D.b.findIndex((r) => r[0] === 'RightHand'),
+      ik: null,
       full: null,
     };
     u.mxf = F;
     // ponto da arma: fica preso na mão de verdade (com a mesma posição relativa de antes)
     mxfPose(u, true);
+    mxfIKPrep(F); // v176
     const hq = [0, 0, 0, 1],
       hp = [0, 0, 0];
     groupTR(u.handR, g, hq, hp);
@@ -29700,7 +29893,7 @@ function mxfLOD(u, full) {
   }
 }
 // copia a pose do boneco lógico (10 ossos) para o esqueleto inteiro
-const MXF_ABD = { un: 0.26, arm: 0.12, sg: 1 }; // v140: quanto o braço abre pra fora (sem arma / com arma)
+const MXF_ABD = { un: 0.26, arm: 0, sg: 1 }; // v176: com arma, as poses novas já deixam o cotovelo pra fora // v140: quanto o braço abre pra fora (sem arma / com arma)
 function mxfPose(u, withPos) {
   const F = u.mxf,
     g = F.g,
@@ -29729,20 +29922,36 @@ function mxfPose(u, withPos) {
     }
   }
   qSlerpA(lq[0], lq[1], 0.45, lq[10]); // pescoço: entre o tronco e a cabeça
+  if (F.armJ) {
+    const ax = 1 + MXF_ARMX * Math.min(1, u.axW || 0);
+    if (Math.abs((F.ax || 1) - ax) > 1e-4) {
+      F.ax = ax;
+      for (const j of F.armJ) {
+        const r = D.b[j];
+        B[j].position.set(r[2] * ax, r[3] * ax, r[4] * ax);
+        F.scl[j] = ax;
+      }
+    }
+  }
   const H = u.unarmed ? F.relax : F.grip;
   for (let j = 0; j < B.length; j++) {
     const r = D.b[j],
       par = r[1],
       Q = qg[j],
       ro = F.role[j];
-    if (ro >= 0) qMul(lq[ro], F.K[j], Q);
+    if (ro >= 0) {
+      // v176: punho da mão direita (a arma aponta sem torcer o braço)
+      if (j === F.hand && u.wrQ) qMul(qMul(lq[ro], u.wrQ, _wqT), F.K[j], Q);
+      else qMul(lq[ro], F.K[j], Q);
+    }
     else qMul(par >= 0 ? qg[par] : [0, 0, 0, 1], (H && H[j]) || F.rest[j], Q);
     const loc = par >= 0 ? qCMul(qg[par], Q, tq) : Q;
     B[j].quaternion.set(loc[0], loc[1], loc[2], loc[3]);
     if (withPos) {
       const pp = par >= 0 ? pg[par] : [0, 0, 0];
       if (par >= 0) {
-        qRot(qg[par], [r[2], r[3], r[4]], tv);
+        const sc = F.scl ? F.scl[j] : 1;
+        qRot(qg[par], [r[2] * sc, r[3] * sc, r[4] * sc], tv);
         pg[j][0] = pp[0] + tv[0];
         pg[j][1] = pp[1] + tv[1];
         pg[j][2] = pp[2] + tv[2];
@@ -29762,6 +29971,12 @@ function mxfPose(u, withPos) {
       pg[j][2] = hz;
     }
   }
+  if (withPos && F.full && u.ikW > 0.002 && F.ik)
+    try {
+      mxfIKL(u); // v176: mão esquerda no guarda-mão
+    } catch (e) {
+      F.ik = null;
+    }
 }
 // todo quadro, antes de desenhar: escolhe completo/leve e atualiza os esqueletos
 function mxfTick() {
@@ -29784,7 +29999,7 @@ function mxfTick() {
       full = q !== 'potato' && (me || (nFull < cap && d < 32));
     if (full) nFull++;
     mxfLOD(u, full);
-    if (full) mxfPose(u);
+    if (full) mxfPose(u, u.ikW > 0.002);
   }
 }
 
@@ -30663,11 +30878,12 @@ function closeEmoteWheel() {
 
 // Poses dos braços segurando a arma (ombro x, y, z e cotovelo), calculadas para a mão esquerda
 // ficar no guarda-mão: fuzil/submetralhadora e pistola, mirando ou com a arma baixa
+const POSE_TW = 0; // v176: giro do tronco segurando fuzil (desligado: escondia a arma de quem joga por trás)
 const POSE = {
-  aim: { R: [0.082, 0.13, 0.744, -1.75], L: [-0.914, 0.001, -0.523, -0.538] },
-  low: { R: [0.121, 0.327, 0.205, -1.276], L: [-0.495, 0.118, -0.359, -0.246] },
-  paim: { R: [-0.722, -0.543, 0.68, -0.718], L: [-0.985, 0.001, -0.416, -0.667] },
-  plow: { R: [0.247, -0.534, 0.831, -0.857], L: [-0.136, -0.13, -0.363, -0.848] },
+  aim: { R: [0.301,  -0.507,  -0.413,  -2.212], W: [0.293,  -0.499,  0.436], L: [-1.606,  -0.34,  -1.056,  -0.384] },
+  low: { R: [0.703,  -0.45,  -0.638,  -1.787], W: [-0.199,  -0.616,  0.363], L: [-1.393,  -0.322,  -1.189,  0.027] },
+  paim: { R: [-1.121,  0.592,  -0.007,  -0.845], W: [0.316,  -0.49,  -0.224], L: [-1.426,  -0.58,  -0.429,  -0.483] },
+  plow: { R: [0.011,  0.307,  -0.179,  -1.314], W: [0.512,  -0.175,  0.109], L: [-1.127,  -0.906,  -0.812,  -0.559] },
 };
 
 // Animação: passos com joelho, quadril balançando, tronco girando, cabeça olhando, respiração parado,
@@ -30837,7 +31053,8 @@ function animRig(u, move, run, wt, aim, dt, unarmed) {
     u.body.position.z = L(u.body.position.z, -0.95 * pk);
     u.body.rotation.x = L(u.body.rotation.x, ((0.05 + 0.2 * run) * move * (1 - aim * 0.7) + 0.08 * ak - kick * 0.05) * up + 1.45 * pk);
     u.body.rotation.z = L(u.body.rotation.z, c * 0.045 * move * up);
-    u.body.rotation.y = L(u.body.rotation.y, s * (0.08 + 0.06 * run) * move * (1 - aim * 0.8) * up);
+    const twA = unarmed || !u.gun || u.gun.userData.pistol ? 0 : POSE_TW; // v176
+    u.body.rotation.y = L(u.body.rotation.y, (s * (0.08 + 0.06 * run) * move * (1 - aim * 0.8) - twA) * up);
   }
   // cabeça: olha para onde mira, segura o balanço do tronco e dá umas olhadas quando parado
   const pitch = Math.max(-0.7, Math.min(0.7, u.pitch || 0));
@@ -30851,6 +31068,7 @@ function animRig(u, move, run, wt, aim, dt, unarmed) {
     A = aim ? (pistol ? POSE.paim : POSE.aim) : pistol ? POSE.plow : POSE.low;
   let R = A.R.slice(),
     Lf = A.L.slice();
+  const Wt = !unarmed && A.W ? A.W.slice() : [0, 0, 0]; // v176: punho
   if (unarmed) {
     // mãos livres: braços balançam ao contrário das pernas, cotovelo dobra mais na corrida
     const a = s * (0.5 + 0.55 * run) * move;
@@ -30872,7 +31090,8 @@ function animRig(u, move, run, wt, aim, dt, unarmed) {
       Lf[2] += (-0.15 - Lf[2]) * rl;
       Lf[3] += (-1.75 - Lf[3]) * rl;
     }
-    if (u.handR) u.handR.rotation.z = L(u.handR.rotation.z, -0.5 * rl);
+    Wt[2] -= 0.5 * rl; // v176: a arma tomba um pouco na recarga (pelo punho)
+    u.rlv = rl;
   }
   if (pk > 0) {
     // deitado: braços esticados para frente (na direção do corpo)
@@ -30887,6 +31106,14 @@ function animRig(u, move, run, wt, aim, dt, unarmed) {
   u.armL.rotation.z = L(u.armL.rotation.z, Lf[2]);
   if (u.foreR) u.foreR.rotation.x = L(u.foreR.rotation.x, R[3]);
   if (u.foreL) u.foreL.rotation.x = L(u.foreL.rotation.x, Lf[3]);
+  // v176: punho + mão esquerda grudada na arma (no personagem completo)
+  const wr = u.wr || (u.wr = [0, 0, 0]);
+  for (let i = 0; i < 3; i++) wr[i] = L(wr[i], Wt[i] * (1 - pk));
+  u.wrQ = qEulXYZ(wr[0], wr[1], wr[2], u.wrQ || [0, 0, 0, 1]);
+  wristApply(u);
+  if (unarmed) u.rlv = 0;
+  u.ikW = L(u.ikW || 0, !unarmed && u.gun && u.gun.visible && u.gun.userData.fg ? 1 : 0);
+  u.axW = L(u.axW || 0, !unarmed && u.gun && u.gun.visible ? 1 : 0);
   // animações de captura de movimento por cima (pernas, quadril, tronco e balanço dos braços)
   animClips(u, { move, run, aim, dt, unarmed, fw, sd, ck, pk, ak: u.ak * up, wt, t });
   try {
@@ -31157,6 +31384,7 @@ function buildGunModel(id) {
   g.userData.muzzle = m;
   g.userData.pistol = !!(WEAPONS[id] && WEAPONS[id].cls === 'pistol'); // segura com as mãos juntas, braços esticados
   detailAll(g);
+  gunPontos(g, my, mz); // v176: onde a mão esquerda segura
   return g;
 }
 
