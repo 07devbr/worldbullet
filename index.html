@@ -13863,7 +13863,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v182 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v183 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17315,7 +17315,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 182;
+const WB_VER = 183;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -46579,7 +46579,7 @@ async function amgConvida(a, b) {
     }
     if (!NET.code) throw new Error('Não deu para criar a sala.');
     await contaApi('convidar', { uid: a.uid, sala: NET.code });
-    toast('📨 Convite enviado para ' + a.nome + ' (sala ' + NET.code + ')');
+    toast('📨 Convite pro seu time enviado para ' + a.nome + '!');
     if (b) b.textContent = 'Enviado ✓';
   } catch (e) {
     toast('😕 ' + e.message);
@@ -46601,18 +46601,20 @@ function convShow(m) {
   const nm = tx.appendChild(ctEl('b'));
   nm.textContent = m.de.nome;
   verMark(nm, m.de.vf > 0);
-  tx.appendChild(ctEl('small', '', '')).textContent = 'te chamou pra jogar · sala ' + m.sala;
+  tx.appendChild(ctEl('small', '', '')).textContent = 'te chamou pro time dele 👥';
   const r = C.appendChild(ctEl('div', 'ctRow'));
-  r.appendChild(ctEl('button', 'ctBtn y', 'ENTRAR')).onclick = async () => {
+  r.appendChild(ctEl('button', 'ctBtn y', 'ENTRAR NO TIME')).onclick = async () => {
     C.classList.remove('on');
-    if (!inLobby) return toast('Saia da partida para entrar na sala do seu amigo.');
+    if (!inLobby) return toast('Termine a partida para entrar no time do seu amigo.');
     if (MM) mmCancel(true);
     ['modeSel', 'charSel', 'vault', 'shop', 'royale', 'amgP', 'contaP'].forEach((k) => {
       const e = document.getElementById(k);
       if (e) e.classList.remove('open');
     });
     await netJoin(m.sala, false);
-    openNet();
+    // v183: fica no lobby, do lado do amigo (o dono do time aperta JOGAR e vão juntos)
+    closeNet();
+    toast('👥 Você entrou no time de ' + m.de.nome + '! Ele aperta JOGAR e vocês vão juntos.');
   };
   r.appendChild(ctEl('button', 'ctBtn', 'Agora não')).onclick = () => C.classList.remove('on');
   C.classList.add('on');
@@ -49416,7 +49418,7 @@ function netShotFx(b, pitch) {
     ry = b.group.rotation.y,
     cp = Math.cos(pitch);
   const d = new THREE.Vector3(Math.sin(ry) * cp, Math.sin(pitch), Math.cos(ry) * cp);
-  const P = player.position,
+  const P = spec.on || dead ? camera.position : player.position, // v183: assistindo, conta da câmera
     bp = b.group.position,
     dp = Math.hypot(bp.x - P.x, bp.z - P.z);
   if (dp < 150) tracer(o, o.clone().addScaledVector(d, 40), 0xff6644);
@@ -49485,6 +49487,10 @@ function netRemove(b, kid, w, silent) {
     if (kid === NET.me && NET.me) netCredit(b.name, w);
     else if (kid && kid !== 'z') firstBlood = true;
     if (kid !== undefined) feed(kid === NET.me ? PROF.name : netNameOf(kid), b.name, netWName(w));
+    if (kid && kid !== 'z' && kid !== NET.me) {
+      const kb = bots.find((o) => o.net === kid || o.nid === kid); // v183: quem matou (pra quem está assistindo)
+      if (kb) kb.kc = (kb.kc || 0) + 1;
+    }
   }
   if (spec.on && spec.target === b) pickSpec(1);
   if (assistB === b) assistB = null;
@@ -49705,6 +49711,7 @@ function netApplyPlayer(peer, pr) {
   const b = b0 || netPuppet0({ look: lookFrom(pr.lk), name: netName(pr.n), x, y, z, ry, net: peer, team: csTeamOf(peer) });
   netSnap(b, x, y, z, ry, p[4], p[5], netNum(p[6], MAX_HP) / (netNum(p[5]) & 512 ? SQ_KNOCK_HP : MAX_HP), p[7], p[9], p[8], pr.em);
   b.cyaw = typeof p[10] === 'number' && isFinite(p[10]) ? p[10] : undefined; // para onde a câmera dele olha (para quem assiste)
+  if (typeof pr.kc === 'number' && isFinite(pr.kc)) b.kc = Math.max(b.kc || 0, pr.kc | 0); // v183: abates dele
 }
 function netApplyZone(Z) {
   if (!Array.isArray(Z) || Z.length < 15 || !zone.wall) return;
@@ -49809,6 +49816,7 @@ function netBuild() {
     const vc = netCarState();
     if (vc) o.vc = vc;
     o.em = emoteSt ? emoteSt.id : null;
+    o.kc = kills | 0; // v183: abates (pra quem assiste)
   } else o.kd = NET.kd || ['', ''];
   NET.hits = NET.hits.filter((h) => now - h[6] < 2500);
   NET.ch = (NET.ch || []).filter((h) => now - h[3] < 2500);
