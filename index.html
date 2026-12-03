@@ -13830,7 +13830,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v178 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v179 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17282,7 +17282,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 178;
+const WB_VER = 179;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -19398,9 +19398,11 @@ function pl4St(o) {
   if (o === ZONE_BY) return null;
   if (o.tmR) return o.tmR.st || (o.tmR.st = pl4Novo());
   if (o.puppet && o.name) {
-    // jogador de verdade da sala
+    // jogador de verdade da sala (ou bot do dono da sala)
     const H = TM.hum || (TM.hum = {});
     const h = H[o.name] || (H[o.name] = { name: o.name, team: o.team, hum: true, st: pl4Novo() });
+    if (o.team !== undefined) h.team = o.team; // v178: o time de agora (não o da 1ª vez)
+    if (o.net) h.net = o.net; // v178: pessoa de verdade (pra achar o avatar e o banner dela)
     return h.st;
   }
   return null;
@@ -19447,7 +19449,11 @@ function pl4Times() {
   T[0].push({ name: PROF.name, eu: true, st: TM.eu || pl4Novo(), av: avMeu(), bn: bnMeu(), ch: myCh() });
   (TM.roster || []).forEach((R) => T[R.team === 0 ? 0 : 1].push({ name: R.name, st: R.st || pl4Novo(), look: R.look }));
   bots.forEach((b) => b.puppet && !b.tmR && b.name && pl4St(b)); // garante os jogadores da sala
-  Object.values(TM.hum || {}).forEach((h) => T[h.team === 0 ? 0 : 1].push({ name: h.name, st: h.st }));
+  Object.values(TM.hum || {}).forEach((h) => {
+    if (h.team === undefined && !h.net && !h.st.k && !h.st.dmg) return; // v178: bot sem time e sem nada feito
+    const pr = h.net && NET.pres ? NET.pres[h.net] : null; // v178: avatar e banner de verdade de quem joga
+    T[h.team === 0 ? 0 : 1].push({ name: h.name, st: h.st, av: pr && pr.ava, bn: pr && pr.bna, ch: pr && pr.cha });
+  });
   T.forEach((L) => L.sort((a, b) => b.st.k - a.st.k || b.st.dmg - a.st.dmg));
   return T;
 }
@@ -19455,8 +19461,11 @@ function pl4Linha(x, i, mvp) {
   const r = document.createElement('div');
   r.className = 'pl4L' + (x.eu ? ' eu' : '');
   const h = pl4Hash(x.name),
-    av = x.av || (AVATARS.length ? AVATARS[h % AVATARS.length].id : 'avc'),
-    bn = x.bn || (BANNERS.length ? BANNERS[(h >>> 3) % BANNERS.length].id : 'bn_padrao'),
+    // bots: sorteia só entre os itens normais (nada de verificado, prêmio escondido ou de recarga)
+    okA = AVATARS.filter((t) => !t.oculto && !t.vf && !/verificado/.test(t.id)),
+    okB = BANNERS.filter((t) => !t.oculto && !t.vf && !/verificado/.test(t.id)),
+    av = x.av || (okA.length ? okA[h % okA.length].id : 'avc'),
+    bn = x.bn || (okB.length ? okB[(h >>> 3) % okB.length].id : 'bn_padrao'),
     s = x.st;
   r.innerHTML =
     '<span class="pl4Mvp">' + (mvp ? '<b>MVP</b>' : '') + '</span><span class="pl4Av">' + avHTML(av, x.ch) + '<i>' + (i + 1) + '</i></span>' +
@@ -40619,7 +40628,7 @@ function tmStart() {
   // ordem das arenas: cada rodada num lugar diferente (sorteado, sem repetir seguido)
   const order = NET.cs ? withSeed(NET.seed + 5, () => TM_AREAS.slice().sort(() => Math.random() - 0.5)) : TM_AREAS.slice().sort(() => Math.random() - 0.5),
     A = order[0],
-    names = Array.from({ length: 8 }, newBotNick),
+    names = NET.cs ? Array.from({ length: 8 }, (_, i) => botName(i)) : Array.from({ length: 8 }, newBotNick),
     roster = NET.cs ? csRoster(names) : [];
   if (!NET.cs) for (let i = 0; i < 7; i++) roster.push({ team: i < 3 ? 0 : 1, k: i < 3 ? i + 1 : i - 3, name: names[i], w: 'pt1', look: tmLook(i < 3 ? 0 : 1), alive: false, vest: 0, helm: 0 });
   TM = { area: A, order, round: 0, score: [0, 0], phase: 'buy', t: 0, money: 800, roster, swap: Math.random() < 0.5, died: true, hudT: 0, zr: A.r };
@@ -49697,7 +49706,7 @@ function netApplyBots(B, D) {
       z = netNum(e[3]),
       ry = netNum(e[4]);
     const tm = netNum(e[11], -1),
-      b = bots.find((o) => o.nid === nid) || netPuppet0({ look: botLook(n), name: botName(n), x, y, z, ry, nid, team: tm >= 0 && tm < 99 ? (NET.cs ? (tm ^ NET.cs.g) & 1 : tm | 0) : undefined });
+      b = bots.find((o) => o.nid === nid) || netPuppet0({ look: botLook(n), name: botName(TM && NET.cs ? n % 16 : n), x, y, z, ry, nid, team: tm >= 0 && tm < 99 ? (NET.cs ? (tm ^ NET.cs.g) & 1 : tm | 0) : undefined });
     if (!b.puppet) continue;
     b.missT = 0;
     netSnap(b, x, y, z, ry, e[5], e[6], netNum(e[7], 100) / 100, e[8], e[9], 0, e[10]);
@@ -49708,7 +49717,7 @@ function netApplyBots(B, D) {
 
 /* ---------- Mandando ---------- */
 function netEmptyPresence() {
-  const o = { v: 1, n: netName(PROF.name), s: NET.code || null, cr: NET.cr ? 1 : 0, lk: myLook(), st: 'lobby', u: PROF.uid, q: MM ? MM.q : null, qt: MM ? MM.qt : null, qk: MM ? MM.qk : null };
+  const o = { v: 1, n: netName(PROF.name), s: NET.code || null, cr: NET.cr ? 1 : 0, lk: myLook(), st: 'lobby', u: PROF.uid, ava: avMeu(), bna: bnMeu(), cha: myCh(), q: MM ? MM.q : null, qt: MM ? MM.qt : null, qk: MM ? MM.qk : null };
   // sala personalizada: o dono mostra os ajustes, cada um o time que escolheu
   o.sl = NET.code && !NET.mmRoom && NET.me && netLobbyHost() === NET.me ? salaEnc(NET.sala || NET.salaVista || SALA_DEF) : null;
   o.tt = NET.code && NET.tt !== undefined ? NET.tt : null;
