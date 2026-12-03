@@ -13863,7 +13863,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v181 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v182 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17315,7 +17315,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 181;
+const WB_VER = 182;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -49182,6 +49182,7 @@ function mateTick() {
   for (const b of bots) {
     if (!b || !b.group) continue;
     const ali = time && b.team === 0;
+    if (b.tag && b.net && inMatch && !inLobby) b.tag.visible = false; // v182: plaquinha azul só fora da partida
     if (ali) mateTag(b);
     if (b.mtag) b.mtag.visible = ali && b.group.visible !== false;
   }
@@ -49253,6 +49254,7 @@ function netTag(b, name, ver) {
   s.raycast = () => {};
   b.group.add(s);
   b.tag = s;
+  if (b.net && inMatch && !inLobby) s.visible = false; // v182: estranho da sala não aparece como amigo
 }
 function setBotGun(b, w) {
   w = WEAPONS[w] ? w : null;
