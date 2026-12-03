@@ -13935,7 +13935,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v185 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v186 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17387,7 +17387,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 185;
+const WB_VER = 186;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -31525,6 +31525,7 @@ function hurtPlayer(d, by, part) {
 
 function die() {
   if (TR) return trDown();
+  if (knock && knock.by && knock.by !== ZONE_BY) lastAttacker = knock.by; // v186: o abate é de quem te derrubou
   if (lastAttacker && lastAttacker !== ZONE_BY) firstBlood = true;
   if (driving) exitCar(true);
   if (TM && !dead) pl4Abate(null, lastAttacker); // v160: placar
@@ -35396,7 +35397,10 @@ function hitBot(root, dmg, head) {
     // caído: o tiro acaba com ele
     b.knock.hp -= dmg;
     flashHit(root);
-    if (b.knock.hp <= 0) killBot(b);
+    if (b.knock.hp <= 0) {
+      const kb = b.knock.by; // v186: quem derrubou leva o abate
+      killBot(b, kb && kb !== ZONE_BY ? kb : undefined);
+    }
     return;
   }
   b.health -= dmg;
@@ -35421,7 +35425,10 @@ function damageBot(t, dmg, by) {
   if (t.knock) {
     t.knock.hp -= dmg;
     flashHit(t.group);
-    if (t.knock.hp <= 0) killBot(t, by && by !== ZONE_BY ? by : t.knock.by || by);
+    if (t.knock.hp <= 0) {
+      const kb = t.knock.by; // v186: quem derrubou leva o abate (null = você)
+      killBot(t, kb && kb !== ZONE_BY ? kb : kb === null ? undefined : by);
+    }
     return;
   }
   t.health -= dmg;
