@@ -13830,7 +13830,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v179 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v180 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17282,7 +17282,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 179;
+const WB_VER = 180;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -31010,10 +31010,10 @@ function closeEmoteWheel() {
 // ficar no guarda-mão: fuzil/submetralhadora e pistola, mirando ou com a arma baixa
 const POSE_TW = 0; // v176: giro do tronco segurando fuzil (desligado: escondia a arma de quem joga por trás)
 const POSE = {
-  aim: { R: [0.301,  -0.507,  -0.413,  -2.212], W: [0.293,  -0.499,  0.436], L: [-1.606,  -0.34,  -1.056,  -0.384] },
-  low: { R: [0.703,  -0.45,  -0.638,  -1.787], W: [-0.199,  -0.616,  0.363], L: [-1.393,  -0.322,  -1.189,  0.027] },
-  paim: { R: [-1.121,  0.592,  -0.007,  -0.845], W: [0.316,  -0.49,  -0.224], L: [-1.426,  -0.58,  -0.429,  -0.483] },
-  plow: { R: [0.011,  0.307,  -0.179,  -1.314], W: [0.512,  -0.175,  0.109], L: [-1.127,  -0.906,  -0.812,  -0.559] },
+  aim: { R: [0.301,  -0.507,  -0.413,  -2.212], W: [0.293,  -0.499,  0.436], L: [-1.337,  -0.691,  -0.657,  -0.846], Rl: [0.172,  0.345,  -0.485,  -2.001], Wl: [0.254,  -0.393,  -0.291] },
+  low: { R: [0.703,  -0.45,  -0.638,  -1.787], W: [-0.199,  -0.616,  0.363], L: [-1.228,  -0.775,  -0.772,  -0.472], Rl: [0.45,  0.283,  -0.358,  -1.738], Wl: [0.142,  -0.255,  -0.117] },
+  paim: { R: [-1.121,  0.592,  -0.007,  -0.845], W: [0.316,  -0.49,  -0.224], L: [-1.019,  -0.714,  -0.176,  -0.855], Rl: [-0.966,  0.455,  0.198,  -0.958], Wl: [0.252,  -0.232,  -0.388] },
+  plow: { R: [0.011,  0.307,  -0.179,  -1.314], W: [0.512,  -0.175,  0.109], L: [-0.593,  -1.056,  -0.268,  -0.844], Rl: [-0.179,  0.472,  0.061,  -1.104], Wl: [0.453,  -0.188,  -0.123] },
 };
 
 // Animação: passos com joelho, quadril balançando, tronco girando, cabeça olhando, respiração parado,
@@ -31196,9 +31196,10 @@ function animRig(u, move, run, wt, aim, dt, unarmed) {
   // braços
   const pistol = u.gun && u.gun.userData.pistol,
     A = aim ? (pistol ? POSE.paim : POSE.aim) : pistol ? POSE.plow : POSE.low;
-  let R = A.R.slice(),
+  const lo = !(u.mxf && u.mxf.full) && A.Rl; // v179: boneco leve usa a pose dele
+  let R = (lo ? A.Rl : A.R).slice(),
     Lf = A.L.slice();
-  const Wt = !unarmed && A.W ? A.W.slice() : [0, 0, 0]; // v176: punho
+  const Wt = !unarmed && A.W ? (lo ? A.Wl : A.W).slice() : [0, 0, 0]; // v176: punho
   if (unarmed) {
     // mãos livres: braços balançam ao contrário das pernas, cotovelo dobra mais na corrida
     const a = s * (0.5 + 0.55 * run) * move;
