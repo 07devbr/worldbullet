@@ -13785,6 +13785,38 @@
   #fvJog {
     z-index: 180;
   }
+  /* v178: lista de amigos/online igual FF: cada linha é o banner da pessoa com o avatar */
+  .amgRow.amgBn {
+    min-height: 64px;
+    padding: 6px 10px 6px 6px;
+    background-size: cover;
+    background-position: center;
+    border-left-width: 4px;
+    box-shadow: inset 0 0 0 1px #ffffff1a;
+    margin-bottom: 7px;
+  }
+  .amgRow.amgBn .amgAv {
+    flex: 0 0 54px;
+    height: 54px;
+    clip-path: none;
+    border: 2px solid #ffffffd0;
+    box-shadow: 0 2px 8px #000a;
+    font-size: 24px;
+  }
+  .amgRow.amgBn .amgTx b {
+    font-size: 15.5px;
+    text-shadow: 0 1px 3px #000, 0 0 6px #000a;
+  }
+  .amgRow.amgBn .amgTx small {
+    color: #eef1ff;
+    text-shadow: 0 1px 2px #000;
+  }
+  .amgRow.amgBn .amgEu {
+    text-shadow: 0 1px 2px #000;
+  }
+  .amgRow.amgBn:not(.on) {
+    filter: saturate(0.35) brightness(0.82);
+  }
 </style>
 </head>
 <body>
@@ -13798,7 +13830,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v177 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v178 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17250,7 +17282,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 177;
+const WB_VER = 178;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -39028,6 +39060,9 @@ function avPoe(el, a) {
   if (a && a.av && /^(av_|avc)/.test(a.av)) {
     el.innerHTML = avHTML(a.av, a.ch);
     el.classList.add('temAv');
+  } else if (a && a.uid) {
+    el.innerHTML = avHTML('avc_' + (a.ch && /^[qf]_/.test(a.ch) ? a.ch : 'q_tatico')); // v178: avatar padrão
+    el.classList.add('temAv');
   } else el.textContent = String((a && a.nome) || '?').slice(0, 1).toUpperCase();
 }
 // ---------- escolher avatar e banner ----------
@@ -46305,6 +46340,8 @@ function amgRender() {
     const r = L.appendChild(ctEl('div', 'amgRow' + (a.on ? ' on' : '')));
     const av = r.appendChild(ctEl('span', 'amgAv'));
     avPoe(av, a); // v133: avatar do amigo
+    r.classList.add('amgBn'); // v178: banner da pessoa atrás, igual FF
+    r.style.backgroundImage = 'linear-gradient(90deg,#000d 0%,#0009 42%,#0004 100%),' + bnUrl(a.bn || 'bn_padrao');
     const t = r.appendChild(ctEl('div', 'amgTx'));
     const nm = t.appendChild(ctEl('b'));
     nm.textContent = (jgFav(a.uid) ? '⭐ ' : '') + a.nome;

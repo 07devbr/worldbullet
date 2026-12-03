@@ -311,7 +311,7 @@ function bancoSupabase() {
     },
     async onlineInfo(uids) {
       if (!uids.length) return [];
-      return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto');
+      return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto,av:perfil->av,bn:perfil->bn,ch:perfil->ch'); // v178: avatar e banner na lista
     },
     async ranking() {
       const q = 'uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,wins:stats->wins,kills:stats->kills';
@@ -406,7 +406,7 @@ function bancoLocal() {
       return uids
         .map((u) => M.get(u))
         .filter(Boolean)
-        .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, oculto: (r.perfil || {}).oculto }));
+        .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, oculto: (r.perfil || {}).oculto, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch }));
     },
     async ranking() {
       return [...M.values()].map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, guilda: r.guilda || null, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, wins: (r.stats || {}).wins, kills: (r.stats || {}).kills }));
@@ -1455,7 +1455,7 @@ const API = {
     const jog = L.filter((x) => x && !x.banido && !(x.oculto === true || x.oculto === 'true'))
       .map((x) => {
         const o = onlineDe(x.uid) || { st: 'lobby' };
-        return { uid: x.uid, nome: x.nome, vf: x.vf | 0, st: o.st, rp: n0(x.rp), st4: n0(x.st4), rel: am.has(x.uid) ? 'amigo' : en.has(x.uid) ? 'enviado' : pe.has(x.uid) ? 'pediu' : '' };
+        return { uid: x.uid, nome: x.nome, vf: x.vf | 0, av: pfCampo(x, 'av'), bn: pfCampo(x, 'bn'), ch: pfCampo(x, 'ch'), st: o.st, rp: n0(x.rp), st4: n0(x.st4), rel: am.has(x.uid) ? 'amigo' : en.has(x.uid) ? 'enviado' : pe.has(x.uid) ? 'pediu' : '' };
       })
       .sort((a, b) => (a.st === 'play') - (b.st === 'play') || (b.vf | 0) - (a.vf | 0) || b.rp - a.rp)
       .slice(0, 60);
