@@ -738,7 +738,7 @@ function onlineDe(uid) {
 }
 // v163: avatar e banner exclusivos de quem é verificado (chegam no correio; somem se perder o selo)
 const VF_ITENS = ['av_verificado', 'bn_verificado'];
-const VF_KIT = { id: 'vfkit', de: 'WorldBullet', item: { tipo: 'vfkit', msg: '💙 Valeu por ser verificado! Seu avatar e banner exclusivos chegaram. Eles ficam com você enquanto tiver o selo.' } };
+const VF_KIT = { id: 'vfkit', de: 'WorldBullet', item: { tipo: 'vfkit', msg: '💙 Valeu por ser verificado! Seu avatar, banner e a skin de arma Celestial chegaram. Eles ficam com você enquanto tiver o selo.' } };
 // v133: avatar, banner e personagem aparecem para os amigos (só o nome do item, nada pessoal)
 const pfCampo = (r, k) => {
   const v = r && r.perfil && typeof r.perfil === 'object' ? r.perfil[k] : r ? r[k] : null; // v141: listas trazem av/bn/ch soltos
@@ -1002,6 +1002,10 @@ const ITENS_D = {
   'e:samba': [40, 'Samba no Pé'],
   'e:frevo': [70, 'Frevo'],
   'e:bandeirao': [199, 'Bandeirão'], // v160: emote lendário
+  // v185: skins de arma exclusivas da loja de diamantes
+  'g:g_escamas': [249, 'Escamas'],
+  'g:g_hacker': [299, 'Hacker'],
+  'g:g_favo': [349, 'Favo de Ouro'],
 };
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
 // v169: correio se limpa sozinho — presente/mensagem com mais de 20 dias some

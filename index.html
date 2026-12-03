@@ -13935,7 +13935,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v184 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v185 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17387,7 +17387,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 184;
+const WB_VER = 185;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -37487,6 +37487,7 @@ function skinGun(g, wid) {
   const sid = shopPrevG || (wid && PROF.gskins && PROF.gskins[wid]) || PROF.gskin,
     sk = GSKINS.find((x) => x.id === sid);
   if (!sk || (!sk.c && !sk.rainbow)) return;
+  if (sk.vf && !shopPrevG && !(typeof VER === 'object' && VER.me)) return; // v185: perdeu o selo = padrão
   let i = 0;
   g.traverse((o) => {
     const M = o.material;
@@ -37545,6 +37546,53 @@ const GUN_PAT = {
   arcoiris: [11, 0xffffff, 0xffffff],
   esmeralda: [12, 0x2e7d32, 0xd4af37],
 };
+// ---------- v185: SKINS DE ARMA EXCLUSIVAS (estampa de verdade, desenhada pela placa de vídeo) ----------
+// recarga = prêmio de evento de recarga (escolhido no Painel do Criador) · vf = só verificado · dm = loja de diamantes
+GSKINS.push(
+  {
+    id: 'g_celestial', name: 'Celestial', rar: 'l', rl: 'vf', vf: true, c: 0x8fd3ff, c2: 0xffe08a,
+    pat: [16, 16, '<rect width="16" height="16" fill="#5fb6ee"/><circle cx="4" cy="5" r="1.2" fill="#fff"/><circle cx="12" cy="11" r=".9" fill="#ffe08a"/><circle cx="9" cy="3" r=".6" fill="#fff"/>'], f2: '#ffe08a', gw: '#bfe6ff',
+  },
+  {
+    id: 'g_raio', name: 'Raio Azul', rar: 'l', rl: 'recarga', oculto: true, c: 0x4fc3f7, c2: 0x0d1b3e,
+    pat: [24, 16, '<rect width="24" height="16" fill="#0d1b3e"/><path d="M2 3 L9 7 L6 9 L14 13 M13 1 L17 6 L15 7 L22 12" stroke="#4fc3f7" stroke-width="1.2" fill="none"/>'], f2: '#0d1b3e', gw: '#4fc3f7',
+  },
+  {
+    id: 'g_marajoara', name: 'Marajoara', rar: 'l', rl: 'recarga', oculto: true, c: 0xd4af37, c2: 0x3e2723,
+    pat: [16, 16, '<rect width="16" height="16" fill="#3e2723"/><path d="M0 12 L4 4 L8 12 L12 4 L16 12" stroke="#d4af37" stroke-width="1.4" fill="none"/><rect y="14" width="16" height="1.2" fill="#d4af37"/>'], f2: '#d4af37',
+  },
+  {
+    id: 'g_colmeia', name: 'Colmeia Neon', rar: 'e', rl: 'recarga', oculto: true, c: 0x76ff03, c2: 0x102010,
+    pat: [14, 12, '<rect width="14" height="12" fill="#102010"/><path d="M3.5 0 L10.5 0 L14 6 L10.5 12 L3.5 12 L0 6 Z" fill="none" stroke="#76ff03" stroke-width="1"/>'], f2: '#102010', gw: '#76ff03',
+  },
+  {
+    id: 'g_acai', name: 'Açaí', rar: 'e', rl: 'recarga', oculto: true, c: 0x7b1fa2, c2: 0x240833,
+    pat: [20, 20, '<rect width="20" height="20" fill="#7b1fa2"/><ellipse cx="5" cy="6" rx="5" ry="3" fill="#240833"/><ellipse cx="15" cy="14" rx="6" ry="3" fill="#4a148c"/><ellipse cx="16" cy="4" rx="3" ry="2" fill="#ce93d8"/>'], f2: '#240833',
+  },
+  {
+    id: 'g_hacker', name: 'Hacker', rar: 'l', rl: 'dm', c: 0x00e676, c2: 0x050a05,
+    pat: [10, 14, '<rect width="10" height="14" fill="#050a05"/><rect x="1" y="1" width="2" height="5" fill="#00e676"/><rect x="5" y="4" width="2" height="8" fill="#00c853"/><rect x="8" y="0" width="1.5" height="3" fill="#00e676"/>'], f2: '#050a05', gw: '#00e676',
+  },
+  {
+    id: 'g_escamas', name: 'Escamas', rar: 'e', rl: 'dm', c: 0x26a69a, c2: 0x0b3d3a,
+    pat: [12, 10, '<rect width="12" height="10" fill="#0b3d3a"/><path d="M0 10 Q6 0 12 10" fill="#26a69a" stroke="#0b3d3a" stroke-width=".8"/><path d="M-6 5 Q0 -5 6 5 M6 5 Q12 -5 18 5" fill="#1f8c82" stroke="#0b3d3a" stroke-width=".8"/>'], f2: '#0b3d3a',
+  },
+  {
+    id: 'g_favo', name: 'Favo de Ouro', rar: 'l', rl: 'dm', c: 0xd4af37, c2: 0x111111, gold: true,
+    pat: [14, 12, '<rect width="14" height="12" fill="#111"/><path d="M3.5 0 L10.5 0 L14 6 L10.5 12 L3.5 12 L0 6 Z" fill="#d4af37" stroke="#111" stroke-width="1.2"/>'], f2: '#111', gw: '#ffd54f',
+  },
+);
+Object.assign(GUN_PAT, {
+  g_celestial: [5, 0x8fd3ff, 0x1f6fb5],
+  g_raio: [14, 0x4fc3f7, 0x0d1b3e, 0],
+  g_marajoara: [15, 0x2b1408, 0xd9b04e],
+  g_colmeia: [13, 0x76ff03, 0x0c180c, 0],
+  g_acai: [1, 0x7b1fa2, 0x240833],
+  g_hacker: [16, 0x00e676, 0x040804, 0],
+  g_escamas: [17, 0x5fe0d2, 0x0d4d48],
+  g_favo: [13, 0xd4af37, 0x111111],
+});
+
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 /* ======================================================================
    2.12b  LOJA, ROYALE E COFRE
@@ -38242,6 +38290,8 @@ function vfItensChecar() {
   let mudou = false;
   if (PROF.av === 'av_verificado') (PROF.av = 'avc'), (mudou = true);
   if (PROF.bn === 'bn_verificado') (PROF.bn = 'bn_padrao'), (mudou = true);
+  if (PROF.gskin === 'g_celestial') (PROF.gskin = 'none'), (mudou = true); // v185
+  for (const k in PROF.gskins || {}) if (PROF.gskins[k] === 'g_celestial') (delete PROF.gskins[k]), (mudou = true);
   if (!mudou) return;
   saveProf();
   try {
@@ -39605,6 +39655,10 @@ function gunArt(it) {
   } else if (id === 'g_tucuju') {
     pat(16, 40, '<rect width="16" height="40" fill="#1b5e20"/><rect x="10" width="3" height="40" fill="#ffd54f"/>');
     fill2 = '#ffd54f';
+  } else if (it.pat) {
+    pat(it.pat[0], it.pat[1], it.pat[2]); // v185
+    fill2 = it.f2 || artShade(it.c, -0.45);
+    glow = it.gw || '';
   } else if (it.glow) {
     lg([artShade(it.c, 0.35), c, artShade(it.c, -0.4)], 90);
     fill2 = artShade(it.c, -0.45);
@@ -45434,8 +45488,41 @@ float wbT(vec3 p, vec3 a, float s) {
     float hh = fract(gu.x * 1.6 + gu.y * 0.6);
     gc = clamp(abs(mod(hh * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
     ge = gc * 0.15;
-  } else {
+  } else if (uGK < 12.5) {
     gc = mix(uGA, uGB, step(0.88, hs));
+  } else if (uGK < 13.5) {
+    vec2 hxp = gu * 26.0;
+    hxp.x *= 1.1547;
+    hxp.y += mod(floor(hxp.x), 2.0) * 0.5;
+    vec2 hxf = abs(fract(hxp) - 0.5);
+    float hxd = max(hxf.x * 1.5 + hxf.y, hxf.y * 2.0);
+    float hxb = smoothstep(0.8, 0.95, hxd);
+    gc = mix(uGB, uGA, hxb);
+    ge = uGA * hxb * 0.55;
+  } else if (uGK < 14.5) {
+    float rv1 = 1.0 - smoothstep(0.0, 0.03, abs(n1 - 0.5));
+    float rv2 = 1.0 - smoothstep(0.0, 0.02, abs(n2 - 0.45));
+    float rvv = max(rv1, rv2 * 0.8);
+    gc = mix(uGB, uGA, rvv);
+    ge = uGA * rvv * 1.6;
+  } else if (uGK < 15.5) {
+    float mjb = fract(gu.y * 9.0);
+    float mjz = abs(fract(gu.x * 14.0) - 0.5) * 2.0;
+    float mjl = max(step(abs(mjb - mjz), 0.17), step(0.88, fract(gu.y * 4.5)));
+    gc = mix(uGB, uGA, mjl);
+  } else if (uGK < 16.5) {
+    vec2 hkc = floor(gu * vec2(70.0, 140.0));
+    float hkr = fract(sin(dot(hkc, vec2(41.3, 289.1))) * 43758.5453);
+    float hkk = fract(sin(hkc.x * 12.9898) * 43758.5453);
+    float hko = step(0.55, hkr) * step(0.35, fract(gu.y * 3.0 + hkk));
+    gc = mix(uGB, uGA, hko);
+    ge = uGA * hko * 0.8;
+  } else {
+    vec2 scp = gu * vec2(30.0, 40.0);
+    scp.x += mod(floor(scp.y), 2.0) * 0.5;
+    vec2 scf = fract(scp) - vec2(0.5, 0.0);
+    float scd = smoothstep(0.45, 0.55, length(scf * vec2(1.0, 1.3)));
+    gc = mix(uGA, uGB, scd) * (0.8 + 0.4 * (1.0 - fract(scp.y)));
   }
   diffuseColor.rgb = gc * gl;
   totalEmissiveRadiance += ge;
