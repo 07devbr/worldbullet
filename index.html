@@ -13785,37 +13785,70 @@
   #fvJog {
     z-index: 180;
   }
-  /* v178: lista de amigos/online igual FF: cada linha é o banner da pessoa com o avatar */
+  /* v181: lista de amigos/online igual FF: cartão (avatar + banner no tamanho de verdade), status, botões */
   .amgRow.amgBn {
-    min-height: 64px;
-    padding: 6px 10px 6px 6px;
-    background-size: cover;
-    background-position: center;
-    border-left-width: 4px;
-    box-shadow: inset 0 0 0 1px #ffffff1a;
-    margin-bottom: 7px;
+    padding: 5px 10px 5px 5px;
+    gap: 14px;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, #ffffff10, #ffffff06);
   }
-  .amgRow.amgBn .amgAv {
-    flex: 0 0 54px;
-    height: 54px;
+  .amgCd {
+    flex: 0 0 auto;
+    display: flex;
+    height: 60px;
+    box-shadow: 0 2px 8px #0007;
+  }
+  .amgRow.amgBn .amgCd .amgAv {
+    flex: 0 0 60px;
+    width: 60px;
+    height: 60px;
     clip-path: none;
     border: 2px solid #ffffffd0;
-    box-shadow: 0 2px 8px #000a;
+    box-sizing: border-box;
     font-size: 24px;
   }
-  .amgRow.amgBn .amgTx b {
-    font-size: 15.5px;
-    text-shadow: 0 1px 3px #000, 0 0 6px #000a;
+  .amgCd .amgTx {
+    flex: 0 0 180px;
+    width: 180px;
+    height: 60px;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    justify-content: space-between;
+    background-size: cover;
+    background-position: center;
   }
-  .amgRow.amgBn .amgTx small {
+  .amgCd .amgTx b {
+    font-size: 14.5px;
+    text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  }
+  .amgCd .amgTx small {
     color: #eef1ff;
-    text-shadow: 0 1px 2px #000;
+    font-size: 10.5px;
+    text-shadow: 0 1px 2px #000, 0 0 4px #000;
   }
-  .amgRow.amgBn .amgEu {
-    text-shadow: 0 1px 2px #000;
+  .amgSt {
+    flex: 1;
+    min-width: 0;
+    font: 800 13px var(--ffF, system-ui);
+    color: #9aa0b8;
   }
-  .amgRow.amgBn:not(.on) {
-    filter: saturate(0.35) brightness(0.82);
+  .amgSt.lob {
+    color: #3ddc84;
+  }
+  .amgSt.play {
+    color: #ffc928;
+  }
+  .amgRow.amgBn:not(.on) .amgCd {
+    filter: saturate(0.45) brightness(0.85);
+  }
+  @media (max-width: 560px) {
+    .amgCd .amgTx {
+      flex-basis: 130px;
+      width: 130px;
+    }
+    .amgSt {
+      font-size: 11.5px;
+    }
   }
 </style>
 </head>
@@ -13830,7 +13863,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v180 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v181 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17282,7 +17315,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 180;
+const WB_VER = 181;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -46350,8 +46383,7 @@ function amgRender() {
     const r = L.appendChild(ctEl('div', 'amgRow' + (a.on ? ' on' : '')));
     const av = r.appendChild(ctEl('span', 'amgAv'));
     avPoe(av, a); // v133: avatar do amigo
-    r.classList.add('amgBn'); // v178: banner da pessoa atrás, igual FF
-    r.style.backgroundImage = 'linear-gradient(90deg,#000d 0%,#0009 42%,#0004 100%),' + bnUrl(a.bn || 'bn_padrao');
+    r.classList.add('amgBn'); // v181: cartão igual FF (avatar + banner do tamanho certo)
     const t = r.appendChild(ctEl('div', 'amgTx'));
     const nm = t.appendChild(ctEl('b'));
     nm.textContent = (jgFav(a.uid) ? '⭐ ' : '') + a.nome;
@@ -46359,6 +46391,17 @@ function amgRender() {
     const sm = t.appendChild(ctEl('small'));
     sm.textContent = 'ID ' + fmtId(a.uid) + (extra ? ' · ' + extra : '');
     av.onclick = t.onclick = () => jgCard(a); // v141: cartão do jogador
+    // v181: avatar + banner juntos (do tamanho do banner do lobby); o status vai do lado, colorido
+    const cd = ctEl('div', 'amgCd');
+    r.insertBefore(cd, av);
+    cd.appendChild(av);
+    cd.appendChild(t);
+    t.style.backgroundImage = 'linear-gradient(90deg,#0008,#0003 70%,#0000),' + bnUrl(a.bn || 'bn_padrao');
+    sm.textContent = 'ID ' + fmtId(a.uid);
+    if (extra) {
+      const e = String(extra);
+      r.appendChild(ctEl('span', 'amgSt' + (/🎮/.test(e) ? ' play' : /🟢/.test(e) ? ' lob' : ''))).textContent = e;
+    }
     return r;
   };
   const acao = async (acao, uid, b) => {
