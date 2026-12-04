@@ -13922,6 +13922,193 @@
   #healBtn {
     background-image: conic-gradient(rgba(60, 220, 110, 0.9) calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.1) 0) !important;
   }
+  /* v187: pequenos consertos de tela */
+  #lobby .ffSide button.ffS .lbBadge {
+    top: -5px;
+    right: 6px;
+    padding: 0 5px;
+    font: 900 8.5px/13px system-ui, sans-serif;
+    transform: rotate(-3deg);
+    z-index: 2;
+  }
+  body.ffUI #vault #vTabs button b {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  /* v188: vinheta leve por cima do jogo e embaixo dos botões */
+  #wbVig {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(4, 8, 20, 0.2) 100%);
+  }
+  body.lite #wbVig {
+    display: none;
+  }
+  /* v189: marcador de acerto (X) igual FF */
+  #hitX {
+    position: fixed;
+    z-index: 13;
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    pointer-events: none;
+    opacity: 0;
+    --hc: #fff;
+  }
+  #hitX i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 3px;
+    height: 9px;
+    margin: -4.5px 0 0 -1.5px;
+    border-radius: 2px;
+    background: var(--hc);
+    box-shadow: 0 0 0 1px #0009;
+  }
+  #hitX i:nth-child(1) { transform: rotate(45deg) translateY(-11px); }
+  #hitX i:nth-child(2) { transform: rotate(135deg) translateY(-11px); }
+  #hitX i:nth-child(3) { transform: rotate(225deg) translateY(-11px); }
+  #hitX i:nth-child(4) { transform: rotate(315deg) translateY(-11px); }
+  #hitX.k1 { --hc: #ffd21f; }
+  #hitX.k2 { --hc: #ff3030; }
+  #hitX.on { animation: hitXa 0.2s ease-out forwards; }
+  #hitX.on.k2 { animation: hitXk 0.42s ease-out forwards; }
+  @keyframes hitXa {
+    0% { opacity: 1; transform: scale(1.35); }
+    35% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.05); }
+  }
+  @keyframes hitXk {
+    0% { opacity: 1; transform: scale(1.7) rotate(0deg); }
+    25% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+    70% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+    100% { opacity: 0; transform: scale(1.3) rotate(0deg); }
+  }
+  /* v189: a mira abre com o spray */
+  #crosshair::before {
+    inset: calc(var(--xb, 0px) * -1);
+    transition: inset 0.06s linear;
+  }
+  /* v189: número de dano mais forte (branco no corpo, amarelo na cabeça) */
+  .dmg {
+    color: #fff;
+    font-weight: 900;
+    font-size: 21px;
+    letter-spacing: -0.5px;
+    -webkit-text-stroke: 1px #000a;
+    text-shadow:
+      0 2px 0 #000,
+      0 0 8px #000c;
+  }
+  .dmg.head {
+    color: #ffd21f;
+    font-size: 29px;
+    text-shadow:
+      0 2px 0 #000,
+      0 0 10px #ff6a00cc;
+  }
+  /* v190: ícones SVG no lugar dos emojis (um estilo só, igual em todo celular) */
+  .uiIw {
+    display: inline-flex;
+    vertical-align: -0.18em;
+    line-height: 0;
+  }
+  .uiI {
+    width: 1.12em;
+    height: 1.12em;
+    fill: currentColor;
+    filter: drop-shadow(0 1px 1px #0008);
+  }
+  .uiI-moeda { color: #ffc93a; }
+  .uiI-diamante { color: #5fdcff; }
+  .uiI-vida { color: #ff6464; }
+  .uiI-trofeu, .uiI-medalha { color: #ffcf3a; }
+  .uiI-alerta { color: #ffb347; }
+  /* menu do lobby: ícone branco do mesmo tamanho em todos */
+  #lobby .ic .uiI {
+    width: 19px;
+    height: 19px;
+    color: #fff;
+  }
+  #lobby #lbPass .ic .uiI, #lobby #lbTop .ic .uiI { color: #ffcf3a; }
+  #lbGear .uiI, #fvMail .uiI, #lbNet .uiI, #gearBtn .uiI {
+    width: 22px;
+    height: 22px;
+    color: #fff;
+  }
+  #ffDm .uiI { width: 18px; height: 18px; }
+  .fvChB .uiI { width: 18px; height: 18px; color: #fff; }
+  /* engrenagem da partida fica num botão claro: ícone escuro */
+  #gearBtn .uiI {
+    color: #3a414c;
+    filter: none;
+  }
+  /* fim da partida: ícone dos números no mesmo estilo */
+  #fimStats .fimT > i .uiI {
+    width: 20px;
+    height: 20px;
+    color: #ffd21f;
+  }
+  #fimStats .fimT > i .uiI-vida { color: #ff6464; }
+  #fimRw .fimCh > i .uiI {
+    width: 22px;
+    height: 22px;
+  }
+  /* v191: nome do lugar (igual FF) */
+  #lugarNome {
+    position: fixed;
+    left: 50%;
+    top: calc(92px + env(safe-area-inset-top, 0px));
+    z-index: 11;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    font-family: var(--ffF, system-ui), sans-serif;
+    white-space: nowrap;
+  }
+  #lugarNome b {
+    display: block;
+    font-size: 30px;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow:
+      0 2px 0 #0009,
+      0 0 14px #0008;
+  }
+  #lugarNome small {
+    display: block;
+    margin-top: 1px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #ffd21f;
+    text-shadow: 0 1px 0 #000a;
+  }
+  #lugarNome i {
+    display: block;
+    width: 220px;
+    height: 2px;
+    margin: 0 auto 4px;
+    background: linear-gradient(90deg, transparent, #ffd21f, transparent);
+  }
+  #lugarNome.on {
+    animation: lugarIn 2.8s ease forwards;
+  }
+  @keyframes lugarIn {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(1.08); letter-spacing: 6px; }
+    12% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    80% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-4px) scale(1); }
+  }
+  body.lite #lugarNome b { font-size: 26px; }
 </style>
 </head>
 <body>
@@ -13935,7 +14122,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v186 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v191 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -16733,7 +16920,7 @@ function shortestAngle(a, b) {
    (tudo dentro dos shaders que o jogo já usa: não pesa mais no celular)
    ====================================================================== */
 const VIS = {
-  exp: 0.76, // exposição da "câmera"
+  exp: 0.7, // exposição da "câmera" (v188: menos lavado)
   sunI: 2.35, // força do sol
   sunC: 0xffe7c7, // sol levemente quente
   hemS: 0x9cbfe8, // luz que vem do céu (azulada)
@@ -16742,8 +16929,8 @@ const VIS = {
   fog: 0xb4cfe8, // cor do ar longe (azul, não cinza) — em sRGB, o jogo converte
   sky: [0.018, 0.1, 0.42], // azul do alto do céu
   hp: 4.2, // quão larga é a faixa clara do horizonte
-  sat: 1.06, // saturação
-  con: 1.1, // contraste (antes do filme: as luzes altas não estouram)
+  sat: 1.1, // saturação
+  con: 1.2, // contraste (antes do filme: as luzes altas não estouram)
   warm: 0.03, // sombras frias e luzes quentes
   fogP: 1.5, // neblina mais fraca no meio do caminho, igual ar de verdade
 };
@@ -17387,7 +17574,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 186;
+const WB_VER = 191;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18297,6 +18484,17 @@ function sqhTick() {
   if (r && r.width) {
     E.style.left = Math.round(r.left) + 'px';
     E.style.top = Math.round(r.bottom + (ol && ol.classList.contains('on') ? 26 : 6)) + 'px';
+    // v187: embaixo do minimapa ficam botões no celular; se encostar, a lista vai pro lado do minimapa
+    const bate = ['runBtn', 'emoBtn', 'holsBtn', 'healBtn', 'invBtn', 'nadeBtn'].some((id) => {
+        const q = document.getElementById(id);
+        if (!q || getComputedStyle(q).visibility === 'hidden') return false;
+        const b = q.getBoundingClientRect();
+        return b.width && b.left < r.left + 150 && b.right > r.left && b.top < r.bottom + 6 + 4 * 24 && b.bottom > r.bottom;
+      });
+    if (bate) {
+      E.style.left = Math.round(r.right + 8) + 'px';
+      E.style.top = Math.round(r.top + 2) + 'px';
+    }
   }
   E.classList.add('on');
   // o feed de abates fica logo embaixo do quadrinho (antes ficava em cima dele)
@@ -21072,6 +21270,430 @@ function hudIcones() {
 }
 setTimeout(hudIcones, 0);
 
+/* ======================================================================
+   v188 — FASE 2 (visual): personagem com contorno de luz (lê melhor
+   contra o fundo, igual FF) e roupa preta que não vira um buraco
+   ====================================================================== */
+(function wbRimChunk() {
+  const C = THREE.ShaderChunk;
+  if (!C || C.__wbRim || !C.emissivemap_fragment) return;
+  C.__wbRim = 1;
+  // só nos materiais marcados com WB_RIM (personagens); o resto do jogo não muda
+  // cor escura demais (roupa preta) sobe um tiquinho: ainda tem dobra e sombra, não vira buraco
+  C.color_fragment += `
+#ifdef WB_RIM
+{
+  float wbM = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+  diffuseColor.rgb += max(0.0, 0.06 - wbM);
+}
+#endif`;
+  C.emissivemap_fragment += `
+#ifdef WB_RIM
+{
+  float wbR = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += vec3(0.6, 0.68, 0.82) * (0.4 * wbR * wbR * wbR);
+}
+#endif`;
+})();
+function charLook(M) {
+  if (!M || !M.isMeshStandardMaterial) return M;
+  M.defines = Object.assign({}, M.defines || {}, { WB_RIM: '' });
+  M.needsUpdate = true;
+  return M;
+}
+
+/* ======================================================================
+   v188 — sombrinha de contato embaixo dos pés: o boneco "pisa" no chão
+   (no celular fraco, sem sombra de verdade, ele parecia flutuar)
+   ====================================================================== */
+const PES = { tex: null, geo: null, pool: [] };
+function pesMesh() {
+  if (!PES.tex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d'),
+      g = x.createRadialGradient(32, 32, 1, 32, 32, 31);
+    g.addColorStop(0, 'rgba(0,0,0,0.9)');
+    g.addColorStop(0.45, 'rgba(0,0,0,0.5)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+    PES.tex = new THREE.CanvasTexture(c);
+    PES.geo = new THREE.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2);
+  }
+  const m = new THREE.Mesh(
+    PES.geo,
+    new THREE.MeshBasicMaterial({ map: PES.tex, transparent: true, depthWrite: false, opacity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  );
+  m.renderOrder = 1;
+  m.raycast = () => {};
+  m.visible = false;
+  scene.add(m);
+  return m;
+}
+function pesTick() {
+  let n = 0;
+  try {
+    if (!inLobby && scene && camera) {
+      const list = [],
+        cx = camera.position.x,
+        cz = camera.position.z,
+        real = !!(sun && sun.castShadow);
+      if (player && player.visible !== false && !driving) list.push(player);
+      for (const b of bots) if (b.group && b.group.visible && !b.dead && !b.car && !b.drop) list.push(b.group);
+      for (const g of list) {
+        const p = g.position;
+        if ((p.x - cx) * (p.x - cx) + (p.z - cz) * (p.z - cz) > 3000) continue; // longe (55 m): nem dá pra ver
+        const gy = groundAt(p.x, p.z, p.y + 0.3),
+          h = p.y - gy;
+        if (h > 5 || h < -0.6 || gy < WATER_Y + 0.05) continue; // caindo/voando ou na água
+        const m = PES.pool[n] || (PES.pool[n] = pesMesh());
+        n++;
+        const s = 1 / (1 + Math.max(0, h) * 0.45);
+        m.position.set(p.x, gy + 0.03, p.z);
+        m.scale.setScalar(0.75 + 0.25 * s);
+        m.material.opacity = (real ? 0.3 : 0.55) * s;
+        m.visible = true;
+      }
+    }
+  } catch (e) {}
+  for (; n < PES.pool.length; n++) PES.pool[n].visible = false;
+}
+
+/* ======================================================================
+   v189 — FASE 3: sensação do tiro (igual FF)
+   - marcador de acerto (X) na mira: branco no corpo, amarelo na cabeça, vermelho quando derruba/mata
+   - mira abre quando você segura o tiro (e fecha sozinha)
+   - cápsula pulando da arma
+   - rastro da bala que voa (antes era uma linha parada, quase invisível)
+   ====================================================================== */
+let hxEl = null,
+  hxT = 0;
+function hitX(k) {
+  try {
+    if (!hxEl) {
+      hxEl = document.createElement('div');
+      hxEl.id = 'hitX';
+      hxEl.innerHTML = '<i></i><i></i><i></i><i></i>';
+      document.body.appendChild(hxEl);
+    }
+    const c = document.getElementById('crosshair');
+    let x = innerWidth / 2,
+      y = innerHeight / 2;
+    if (c && !document.body.classList.contains('ads')) {
+      const r = c.getBoundingClientRect();
+      if (r.width) (x = r.left + r.width / 2), (y = r.top + r.height / 2);
+    }
+    hxEl.style.left = x + 'px';
+    hxEl.style.top = y + 'px';
+    // a marca mais forte ganha (matou > cabeça > corpo) enquanto ainda está na tela
+    const now = performance.now();
+    if (now < hxT && k < (hxEl._k || 0)) return;
+    hxEl._k = k;
+    hxT = now + (k === 2 ? 420 : 200);
+    hxEl.className = '';
+    void hxEl.offsetWidth; // reinicia a animação
+    hxEl.className = 'on k' + k;
+  } catch (e) {}
+}
+// mira que abre com o spray (bloom) e fecha sozinha
+let xhB = -1;
+function xhTick() {
+  const v = inLobby || dead ? 0 : Math.round(Math.min(1, bloom) * 10);
+  if (v === xhB) return;
+  xhB = v;
+  const c = document.getElementById('crosshair');
+  if (c) c.style.setProperty('--xb', v + 'px');
+}
+// cápsula voando pro lado direito da arma
+let fxGeoC = null;
+function casca() {
+  try {
+    if (effQ() === 'potato' || !player.userData.muzzle) return;
+    if (!fxGeoC) fxGeoC = new THREE.BoxGeometry(0.022, 0.022, 0.06);
+    const m = fxGet('c', () => new THREE.Mesh(fxGeoC, new THREE.MeshBasicMaterial({ color: 0xd6a83c })));
+    const p = player.userData.muzzle.getWorldPosition(_cascaV),
+      fx = -Math.sin(camYaw),
+      fz = -Math.cos(camYaw);
+    // um pouco atrás do cano (onde fica a janelinha da arma), pro lado direito
+    m.position.set(p.x - fx * 0.32 + Math.cos(camYaw) * 0.04, p.y + 0.04, p.z - fz * 0.32 - Math.sin(camYaw) * 0.04);
+    const u = m.userData;
+    if (!u.vel) u.vel = new THREE.Vector3();
+    // direita da câmera = (cos, 0, -sin)
+    const rs = rnd(1.6, 2.6);
+    u.vel.set(Math.cos(camYaw) * rs + fx * rnd(-0.4, 0.2), rnd(1.8, 3), -Math.sin(camYaw) * rs + fz * rnd(-0.4, 0.2));
+    u.g = 11;
+    m.scale.setScalar(1);
+    u.until = performance.now() + 650;
+  } catch (e) {}
+}
+const _cascaV = new THREE.Vector3();
+
+/* ======================================================================
+   v190 — FASE 4: um estilo só de ícone (sem emoji colorido de celular)
+   Os textos do jogo continuam com o emoji no código; aqui eles viram
+   ícones SVG brancos (iguais em todo celular) só nos lugares da lista.
+   ====================================================================== */
+const UI_SVG = {
+  alvo: 'M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z',
+  gente: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  moeda: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 4.2l1.76 3.57 3.94.57-2.85 2.78.67 3.92L12 15.2l-3.52 1.84.67-3.92-2.85-2.78 3.94-.57z',
+  vida: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  mapa: 'M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z',
+  relogio: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+  alerta: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+  diamante: 'M19 3H5L2 9l10 12L22 9l-3-6zM9.62 8l1.5-3h1.76l1.5 3H9.62zM11 10v6.68L5.44 10H11zm2 0h5.56L13 16.68V10zm6.26-2h-2.65l-1.5-3h2.65l1.5 3zM6.24 5h2.65l-1.5 3H4.74l1.5-3z',
+  trofeu: 'M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z',
+  medalha: 'M17 10.43V2H7v8.43c0 .35.18.68.49.86l4.18 2.51-.99 2.34-3.41.29 2.59 2.24L9.07 22 12 20.23 14.93 22l-.78-3.33 2.59-2.24-3.41-.29-.99-2.34 4.18-2.51c.3-.18.48-.5.48-.86zm-4 1.8l-1 .6-1-.6V3h2v9.23z',
+  dado: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z',
+  presente: 'M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z',
+  carta: 'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+  engrenagem: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  chat: 'M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z',
+  loja: 'M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z',
+  missoes: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
+  eventos: 'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
+  cofre: 'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4l16-.02V7z',
+  arma: 'M2 9.5L3.5 8.5H14V7.5h2.5v1H22v2.5h-5.5V12H13l-1.2 3.6H9l1-3.1H6.2L5 14H2z',
+  pessoa: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  escudo: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z',
+  caveira: 'M12 2C7 2 3 5.6 3 10.2c0 2.6 1.3 4.9 3.3 6.4V20c0 .6.4 1 1 1h1.2v-2h1.5v2h4v-2h1.5v2H17c.6 0 1-.4 1-1v-3.4c2-1.5 3.3-3.8 3.3-6.4C21 5.6 17 2 12 2zM8.5 14a2 2 0 110-4 2 2 0 010 4zm7 0a2 2 0 110-4 2 2 0 010 4z',
+  cadeado: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
+  fogo: 'M12 12.9l-2.13 2.09c-.56.56-.87 1.29-.87 2.07C9 18.68 10.35 20 12 20s3-1.32 3-2.94c0-.78-.31-1.52-.87-2.07L12 12.9zM16 6l-.44.55C14.38 8.02 12 7.19 12 5.3V2S4 6 4 13c0 2.92 1.56 5.47 3.89 6.86-.56-.79-.89-1.76-.89-2.8 0-1.32.52-2.56 1.47-3.5L12 10.1l3.53 3.47c.95.93 1.47 2.17 1.47 3.5 0 1.02-.31 1.96-.85 2.75 1.89-1.15 3.29-3.06 3.71-5.3.66-3.55-1.08-6.9-3.86-8.52z',
+  paraquedas: 'M12 3C6.5 3 2 6.6 2 11h2.2l6.3 6.3V20h3v-2.7L19.8 11H22c0-4.4-4.5-8-10-8zm-1 13.2L5.8 11H11v5.2zm2 0V11h5.2L13 16.2z',
+  globo: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z',
+  pino: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+  check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  emote: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
+  quadro: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+  bandeira: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',
+  roupa: 'M16 3l5 3-2 4-2-1v12H7V9L5 10 3 6l5-3c0 1.66 1.79 3 4 3s4-1.34 4-3z',
+  som: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',
+  botao: 'M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
+  tela: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
+  coroa: 'M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z',
+  espadas: 'M3 3h3.5l7 7-1.6 1.6zM21 3v3.5l-9.9 9.9 1.6 1.6 1.4-1.4 1.4 1.4-1.4 1.4 2.1 2.1 1.4-1.4-2.1-2.1 1.4-1.4-1.4-1.4L17.5 6.5zM6.5 17.5l-1.4-1.4-1.4 1.4 1.4 1.4-2.1 2.1 1.4 1.4 2.1-2.1 1.4 1.4 1.4-1.4-1.4-1.4 1.4-1.4-1.4-1.4z',
+  nuvem: 'M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',
+  mochila: 'M20 8v12c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2V8c0-1.86 1.28-3.41 3-3.86V2h3v2h4V2h3v2.14c1.72.45 3 2 3 3.86zM6 12v2h10v2h2v-4H6z',
+  ajustes: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+  ilha: 'M13.127 14.56l1.43-1.43 6.44 6.443L19.57 21zm4.293-5.73l2.86-2.86c-3.95-3.95-10.35-3.96-14.3-.02 3.93-1.3 8.31-.25 11.44 2.88zM5.95 5.98c-3.94 3.95-3.93 10.35.02 14.3l2.86-2.86C5.7 14.29 4.65 9.91 5.95 5.98zm.02-.02l-.01.01c-.38 3.01 1.17 6.88 4.3 10.02l5.73-5.73c-3.13-3.13-7.01-4.68-10.02-4.3z',
+  cabeca: 'M9 11.75c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm6 0c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8 0-.29.02-.58.05-.86 2.36-1.05 4.23-2.98 5.21-5.37C11.07 8.33 14.05 10 17.42 10c.78 0 1.53-.09 2.25-.26.21.71.33 1.47.33 2.26 0 4.41-3.59 8-8 8z',
+  dano: 'M12 1l2.6 6.2L21 5l-2.4 6.3L23 15l-6.6.6L16 22l-4-5-4 5-.4-6.4L1 15l4.4-3.7L3 5l6.4 2.2z',
+  subir: 'M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z',
+  cartao: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-4-5 4-5 4 5-4 5z',
+  olho: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  play: 'M8 5v14l11-7z',
+  controle: 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+};
+const EMO2IC = {
+  '🎯': 'alvo', '👥': 'gente', '⭐': 'moeda', '❤': 'vida', '🗺': 'mapa', '🕒': 'relogio', '⏳': 'relogio', '⏱': 'relogio', '⌛': 'relogio',
+  '⚠': 'alerta', '💎': 'diamante', '🥇': 'trofeu', '🏆': 'trofeu', '🏅': 'medalha', '🎖': 'medalha', '🎲': 'dado', '🎰': 'dado',
+  '🎁': 'presente', '✉': 'carta', '📩': 'carta', '📨': 'carta', '⚙': 'engrenagem', '💬': 'chat', '🛒': 'loja', '📋': 'missoes',
+  '🎉': 'eventos', '🗄': 'cofre', '🔫': 'arma', '🧍': 'pessoa', '🛡': 'escudo', '💀': 'caveira', '☠': 'caveira', '🎮': 'controle',
+  '🔒': 'cadeado', '🔐': 'cadeado', '🔥': 'fogo', '🪂': 'paraquedas', '🌐': 'globo', '📍': 'pino', '✔': 'check', '✅': 'check', '😀': 'emote', '😎': 'emote',
+  '🖼': 'quadro', '🏳': 'bandeira', '🚩': 'bandeira', '👕': 'roupa', '🔊': 'som', '🔈': 'som', '🔘': 'botao', '🖥': 'tela', '📱': 'tela', '👑': 'coroa', '⚔': 'espadas', '🪙': 'moeda',
+  '👤': 'pessoa', '☁': 'nuvem', '😄': 'emote', '😃': 'emote', '💃': 'emote', '📦': 'cofre', '🎒': 'mochila', '🎛': 'ajustes', '🏝': 'ilha',
+  '🧠': 'cabeca', '💥': 'dano', '🏁': 'bandeira', '⬆': 'subir', '🃏': 'cartao', '👁': 'olho', '▶': 'play',
+};
+function icSvg(n) {
+  return UI_SVG[n] ? '<svg class="uiI uiI-' + n + '" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + UI_SVG[n] + '"/></svg>' : '';
+}
+let _emoRe = null;
+try {
+  _emoRe = new RegExp('\\p{Extended_Pictographic}\\uFE0F?', 'gu');
+} catch (e) {}
+// troca os emojis dos textos dentro de el por ícones (os que não têm ícone somem)
+function deEmo(el) {
+  if (!el || !_emoRe) return;
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
+    L = [];
+  let n;
+  while ((n = tw.nextNode())) {
+    if (n.parentNode && n.parentNode.namespaceURI === 'http://www.w3.org/2000/svg') continue; // arte do item: fica
+    _emoRe.lastIndex = 0;
+    if (_emoRe.test(n.data)) L.push(n);
+  }
+  for (const t of L) {
+    const s = t.data,
+      fr = document.createDocumentFragment();
+    let last = 0,
+      cut = false;
+    _emoRe.lastIndex = 0;
+    let m;
+    while ((m = _emoRe.exec(s))) {
+      let antes = s.slice(last, m.index);
+      if (cut) antes = antes.replace(/^\s+/, '');
+      if (antes) fr.appendChild(document.createTextNode(antes));
+      const k = EMO2IC[m[0].replace('️', '')];
+      if (k) {
+        const w = document.createElement('span');
+        w.className = 'uiIw';
+        w.innerHTML = icSvg(k);
+        fr.appendChild(w);
+        cut = false;
+      } else {
+        cut = true; // emoji sem ícone: some (e o espaço depois dele também)
+        (deEmo.sem || (deEmo.sem = new Set())).add(m[0]);
+      }
+      last = m.index + m[0].length;
+    }
+    let resto = s.slice(last);
+    if (cut) resto = resto.replace(/^\s+/, '');
+    if (resto) fr.appendChild(document.createTextNode(resto));
+    t.parentNode && t.parentNode.replaceChild(fr, t);
+  }
+}
+// lugares que usam ícone (HUD da partida e lobby). Os botões grandes do menu ganham ícone fixo.
+const DEEMO_SEL = [
+  '#kills', '#alive', '#score', '#hptxt', '#zoneBox', '#zoneWarn', '#gearBtn', '#lbCur', '#ffDm', '#fvMail', '#lbGear', '#lbNet', '#fvFaixa', '#ffMap', '#capaHit', '#hud', '#dailyBox', '.fvChB',
+  '#lbMenu', '#lbMenu2', '#lbShop', '#lbRoyale', '#lbPass', '#lbMis', '#lbEvt', '#lbTop', '#lbVault', '#armBtn', '#lbChar', '#lbGuild',
+  // painéis: título, abas, preços e botões (a arte dos itens fica como está)
+  '.ash > b', '.coinTag', '.shTabs button', '.fvTabs button', '.ctTabs button', '#setTabs .stab', '.stHead', '#setSide .sh', '.shSec', '.rlBanner', '.rlBtns button', '.rlInfo',
+  '.shCard > small', '.shPack .pp', '.mis button', '#passHead', '.psIt', '.rcTit', '.rcProg', '.rcT', '.amgTop', '.ctInfo', '#fvVTag', '.arsChao', '.arsLob', '#chDone', '.ffChC .pr', '#setBody .row .top',
+  // tela do fim da partida
+  '#fimStats .fimT > i', '#fimCard', '#fimRw .fimC', '#fimSq em', '.endBtns button',
+].join(',');
+let _deemoQ = null;
+function deemoFila(e) {
+  if (!e) return;
+  (_deemoQ || (_deemoQ = new Set())).add(e);
+  if (_deemoQ.size === 1) Promise.resolve().then(deemoRoda);
+}
+function deemoRoda() {
+  const Q = _deemoQ;
+  _deemoQ = null;
+  if (Q) Q.forEach((e) => e.isConnected && deEmo(e));
+}
+const _deemoMO =
+  typeof MutationObserver !== 'undefined'
+    ? new MutationObserver((recs) => {
+        for (const r of recs) {
+          const t = r.target.nodeType === 3 ? r.target.parentElement : r.target;
+          if (!t || !t.closest) continue;
+          const raiz = t.closest(DEEMO_SEL);
+          if (raiz) deemoFila(raiz);
+          if (r.addedNodes)
+            for (const n of r.addedNodes)
+              if (n.nodeType === 1) {
+                if (n.matches(DEEMO_SEL)) deemoFila(n);
+                n.querySelectorAll(DEEMO_SEL).forEach(deemoFila);
+              }
+        }
+      })
+    : null;
+function deemoScan() {
+  try {
+    document.querySelectorAll(DEEMO_SEL).forEach(deEmo);
+    if (_deemoMO && !deemoScan.on) {
+      deemoScan.on = 1;
+      _deemoMO.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  } catch (e) {}
+}
+setTimeout(deemoScan, 300);
+
+/* ======================================================================
+   v191 — FASE 5: mapa com cara própria
+   - Curiaú: vila quilombola no nordeste de Macapá (casas de madeira,
+     igrejinha, barracão do Marabaixo, pasto com feno e cerca)
+   - nome do lugar grandão no alto da tela quando você entra (igual FF)
+   ====================================================================== */
+function curiau(cx, cz) {
+  poi('Curiaú', cx, cz, 30);
+  // praça de terra no meio e caminho até a estrada do Trapiche
+  patch(cx, cz, 24, 18, 0x56392a, 0.014); // terra batida (avermelhada, igual do Amapá)
+  patch(cx, (cz + 9 + -130) / 2, 3.2, Math.abs(-130 - (cz + 9)) - 4, 0x5a3e2c, 0.013);
+  // igrejinha branca com detalhe azul (norte da praça)
+  building(cx, cz - 14, 7, 9, { door: 's', h: 4.4, dw: 1.6, wall: 0xf3f1e8, roof: 0x5d6670, floor: 0x9a8066 });
+  {
+    const g = new THREE.Group(),
+      BR = 0xf3f1e8,
+      AZ = 0x2f6db5;
+    // frontão triangular em cima da fachada (cara de igreja) com cruz
+    const og = new THREE.Mesh(oitaoGeo(7.4, 2.1, 0.35), K(mat(BR, 0.9), KIND.PLASTER));
+    og.position.set(cx, 4.7, cz - 9.6);
+    og.castShadow = og.receiveShadow = true;
+    g.add(og);
+    addBox(g, 0.16, 1.1, 0.16, 0xffffff, cx, 7.25, cz - 9.6);
+    addBox(g, 0.62, 0.16, 0.16, 0xffffff, cx, 7.45, cz - 9.6);
+    addBox(g, 7.2, 0.35, 0.12, AZ, cx, 3.6, cz - 9.45, { kind: KIND.PLASTER }); // faixa azul na fachada
+    // torre do sino do lado
+    solidBox(g, cx + 4.6, cz - 15, 1.9, 1.9, 6.4, BR, { kind: KIND.PLASTER });
+    addBox(g, 2.2, 0.3, 2.2, AZ, cx + 4.6, 6.55, cz - 15, { kind: KIND.PLASTER });
+    addBox(g, 0.7, 0.7, 0.1, 0x3a2a1a, cx + 4.6, 5.6, cz - 14.04); // janelinha do sino
+    addBox(g, 0.14, 1.0, 0.14, 0xffffff, cx + 4.6, 7.2, cz - 15);
+    addBox(g, 0.56, 0.14, 0.14, 0xffffff, cx + 4.6, 7.4, cz - 15);
+    scene.add(g);
+    solids.push(g);
+  }
+  // casas de madeira em volta da praça (porta virada pra praça)
+  const MAD = [0xa77b4f, 0x8f6a45, 0xb38a5a, 0x9c7048],
+    TET = [0xc9a55a, 0x8e3b2f, 0xc9a55a, 0x7a4a33];
+  const casas = [
+    [-18, -4, 'e'],
+    [-18, 8, 'e'],
+    [18, -4, 'w'],
+    [18, 8, 'w'],
+    [-8, 17, 'n'],
+  ];
+  casas.forEach(([dx, dz, door], i) => {
+    const vert = door === 'e' || door === 'w',
+      w = vert ? 6.5 : 8,
+      d = vert ? 8 : 6.5,
+      h = 3.1;
+    building(cx + dx, cz + dz, w, d, { door, h, dw: 1.5, wall: MAD[i % 4], roof: TET[i % 4], floor: 0x7a5a3c, kind: KIND.WOOD });
+    houseDetails(scene.children[scene.children.length - 1], cx + dx, cz + dz, w, d, h, door, 1.5, MAD[i % 4]);
+  });
+  // barracão do Marabaixo (coberto, aberto dos lados) no meio da praça
+  cobertura(cx + 2, cz + 2, 8, 6, 3.2, 0x8e5a3a);
+  caixotes(cx + 0.5, cz + 2.5, 1.3, 1.3, 1.1);
+  lootSpots.push({ x: cx + 4, z: cz + 1 }, { x: cx - 3, z: cz + 4 });
+  // pasto com cerca e fardos de feno (leste da vila)
+  const px = cx + 9,
+    pz = cz + 17;
+  fence(px, pz - 3, px + 16, pz - 3);
+  fence(px + 16, pz - 3, px + 16, pz + 9);
+  fence(px, pz + 9, px + 16, pz + 9);
+  hay(px + 5, pz + 2);
+  hay(px + 10, pz + 5);
+  hay(px + 12.5, pz + 0.5);
+  lootSpots.push({ x: px + 8, z: pz + 3 });
+}
+// ---------- nome do lugar no alto da tela (igual FF) ----------
+const LUGAR_SUB = {
+  Fortaleza: 'Fortaleza de São José',
+  'Zerão': 'Estádio Milton Corrêa',
+  'Marco Zero': 'Linha do Equador',
+  'Curiaú': 'Quilombo',
+  Trapiche: 'Eliezer Levy',
+  'Mercado Central': 'Centro',
+  'Igreja de São José': 'Centro histórico',
+  'Sambódromo': 'Passarela do samba',
+  'Museu Sacaca': 'Museu',
+  UNIFAP: 'Universidade',
+  Aeroporto: 'Pista e hangares',
+};
+let lugarEl = null,
+  lugarT = 0;
+function lugarMostra(nome) {
+  try {
+    if (!nome) return;
+    if (!lugarEl) {
+      lugarEl = document.createElement('div');
+      lugarEl.id = 'lugarNome';
+      lugarEl.innerHTML = '<i></i><b></b><small></small>';
+      document.body.appendChild(lugarEl);
+    }
+    lugarEl.querySelector('b').textContent = nome;
+    lugarEl.querySelector('small').textContent = LUGAR_SUB[nome] || (typeof MAP === 'object' && MAP.name) || '';
+    lugarEl.className = '';
+    void lugarEl.offsetWidth;
+    lugarEl.className = 'on';
+    clearTimeout(lugarT);
+    lugarT = setTimeout(() => lugarEl && (lugarEl.className = ''), 2800);
+  } catch (e) {}
+}
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -21089,6 +21711,11 @@ function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
+  {
+    const vg = document.createElement('div');
+    vg.id = 'wbVig';
+    document.body.insertBefore(vg, document.body.firstChild); // v188: fica embaixo de todos os botões
+  }
 
   makeSky();
   hemiL = new THREE.HemisphereLight(0xcfe6ff, 0x4a5d3a, 0.65);
@@ -21642,6 +22269,8 @@ function animate() {
   voaTick(ldt || 0.016); // v146: atropelados voando
   nvTick(); // v145: tela de recompensa e botão dos cartões
   mxfTick(); // personagens completos: copia a pose para o esqueleto inteiro
+  pesTick(); // v188: sombrinha embaixo dos pés
+  xhTick(); // v189: mira abre com o spray
   if (FT.q.length) fitThumbTick(); // foto da roupa (antes de desenhar a tela)
   renderer.render(scene, camera);
 }
@@ -21964,6 +22593,7 @@ function macapaLayout() {
 
   // ---------- Bairros (casas, calçadas, postes, carros e praças em volta das cidades) ----------
   bairros();
+  curiau(125, -192); // v191: vila quilombola no nordeste
 }
 // ---------- Coberturas das arenas do 4v4 (Macapá) ----------
 // Cada base ganha um abrigo (mureta na frente e dois blocos do lado) e o meio ganha coberturas.
@@ -22170,6 +22800,20 @@ function aguaProfTex() {
     Hh = 2 * MAPH + 1,
     d = new Uint8Array(W * Hh);
   for (let i = 0; i < W * Hh; i++) d[i] = Math.max(0, Math.min(255, Math.round(((-0.5 - HM[i]) / 4) * 255)));
+  // v191: no leste (rio/mar aberto), longe da última terra da linha já fica fundo
+  // (antes o raso claro virava um retângulo enorme; só a beira continua clarinha com espuma)
+  for (let iz = 0; iz < Hh; iz++) {
+    let terra = -1e9;
+    for (let ix = 0; ix < W; ix++) {
+      const x = -MAPH + ix,
+        i = iz * W + ix;
+      if (HM[i] >= -0.5) {
+        terra = x;
+        continue;
+      }
+      if (x > RIVER_X - 40) d[i] = Math.max(d[i], Math.min(255, Math.round(((x - terra - 4) / 14) * 255)));
+    }
+  }
   const t = new THREE.DataTexture(d, W, Hh, THREE.LuminanceFormat, THREE.UnsignedByteType);
   t.magFilter = t.minFilter = THREE.LinearFilter;
   t.generateMipmaps = false;
@@ -22214,7 +22858,10 @@ vec3 wN = vec3(0.0, 1.0, 0.0);
 float wProf(vec2 p) {
   vec2 uv = (p - uMap0.xy) / uMap0.zw;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 3.0;
-  return texture2D(uProf, uv).r * 4.0;
+  // v191: perto da borda do mapa o fundo vai ficando fundo aos poucos (antes virava uma linha reta)
+  vec2 bd = min(uv, 1.0 - uv) * uMap0.zw;
+  float e = smoothstep(0.0, 40.0, min(bd.x, bd.y));
+  return mix(3.0, texture2D(uProf, uv).r * 4.0, e);
 }`,
         )
         .replace(
@@ -22962,8 +23609,7 @@ function road(x1, z1, x2, z2, w = 6) {
     cx = (x1 + x2) / 2,
     cz = (z1 + z2) / 2,
     L = Math.abs(horiz ? x2 - x1 : z2 - z1);
-  if (horiz) patch(cx, cz, L, w, 0x45474d, 0.015);
-  else patch(cx, cz, w, L, 0x45474d, 0.015);
+  (horiz ? patch(cx, cz, L, w, 0x45474d, 0.015) : patch(cx, cz, w, L, 0x45474d, 0.015)).material.color.multiplyScalar(0.62); // v188: asfalto escuro
   for (let s = -L / 2 + 2; s < L / 2 - 1; s += 6) {
     if (horiz) patch(cx + s, cz, 2.5, 0.25, 0xe8e2c8, 0.02);
     else patch(cx, cz + s, 0.25, 2.5, 0xe8e2c8, 0.02);
@@ -28174,7 +28820,7 @@ function updatePOI() {
   const p = POIS.find((q) => Math.hypot(P.x - q.x, P.z - q.z) < q.r) || null;
   if (p !== curPOI) {
     curPOI = p;
-    if (p && p.name) toast('📍 ' + p.name);
+    if (p && p.name) lugarMostra(p.name); // v191: igual FF
   }
 }
 
@@ -29299,7 +29945,7 @@ function fitMats(id, L, keys) {
       fitPatShader(M, L.pat);
       if (L.pat.e) M.userData.keepE = true;
     }
-    return M;
+    return charLook(M);
   });
 }
 // versão leve (longe): cor por vértice + chapéu escondido (guardada: os bots repetem as roupas)
@@ -29582,7 +30228,7 @@ function buildCharacter(o) {
     meta = MODEL_DATA.char.meta,
     ch = CHAR_BY[o.ch] ? o.ch : CHAR_DEF[0].id,
     pal = [o.skin, o.shirt, o.pants, 0x16130f, o.hair == null ? CHAR_BY[ch].hair : o.hair, 0xf2f2f2, mixCor(o.skin, 0x9e2f45, 0.55)],
-    cm = K(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: false }), KIND.CLOTH),
+    cm = charLook(K(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: false }), KIND.CLOTH)),
     vest = K(mat(o.vest, 0.8), KIND.CLOTH);
   const put = (geo, m, x, y, z, p) => {
     const e = mesh(geo, m);
@@ -29992,7 +30638,7 @@ function mxfMaterials(id) {
     const c = m.clone();
     c.skinning = true;
     c.userData.det = true; // sem a textura de detalhe por cima
-    return c;
+    return charLook(c);
   });
 }
 // monta o esqueleto inteiro e a malha original no boneco g (que já tem o boneco lógico)
@@ -30300,7 +30946,7 @@ function mxSkin(g, bones, id, tinta) {
   try {
     if (!THREE.SkinnedMesh || !THREE.Skeleton || !MX_DATA[id]) return null;
     const geo = tinta ? fitGeoLo(id, tinta) : mxGeometry(id),
-      m = K(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.05 }), KIND.CLOTH);
+      m = charLook(K(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.05 }), KIND.CLOTH));
     m.skinning = true;
     const saved = bones.map((b) => [b.rotation.x, b.rotation.y, b.rotation.z]);
     bones.forEach((b) => b.rotation.set(0, 0, 0));
@@ -32116,6 +32762,7 @@ function shoot() {
   sfx(W.snd, 1);
   if (shakeK < 0.3) addShake(({ shot: 0.1, rifle: 0.13, m4: 0.12, deagle: 0.32, shotgun: 0.45, sniper: 0.5 }[W.snd] || 0.12) * 0.3); // tremor leve: atirando a mira não pode pular
   alertNear(player.position, W.snd === 'sniper' ? 80 : 50, null);
+  const aim0 = aimTimer; // v189
   aimTimer = 0.6;
   player.rotation.y = camYaw + Math.PI;
   player.updateMatrixWorld(true);
@@ -32163,6 +32810,7 @@ function shoot() {
         ? h[0].point
         : cp.clone().add(cd.clone().multiplyScalar(Math.min(th0, W.range)));
   const origin = player.userData.muzzle.getWorldPosition(new THREE.Vector3());
+  if (!(aim0 > 0) && !adsActive()) origin.set(player.position.x - Math.sin(camYaw) * 0.75 + Math.cos(camYaw) * 0.2, player.position.y + 1.3, player.position.z - Math.cos(camYaw) * 0.75 - Math.sin(camYaw) * 0.2); // v189
   // v161: a bala anda na linha da mira, a partir da altura do boneco (o que está na mira é o que você acerta;
   // a arma fica mais baixa que a mira e batia na barreira na sua frente). O risco do tiro continua saindo da arma.
   const t0 = Math.max(0, new THREE.Vector3().copy(player.position).sub(cp).dot(cd)),
@@ -32236,9 +32884,12 @@ function shoot() {
       MS.dmg = (MS.dmg || 0) + dd;
       if (e.head) MS.heads = (MS.heads || 0) + 1;
     }
+    const k0 = bb && bb.knock ? 1 : 0;
     hitBot(r, dd, e.head);
     dmgNumber(e.pt, dd, e.head);
     sfx(e.head ? 'head' : 'hit', 0.9);
+    const fim = bb && (!bots.includes(bb) || (bb.knock && !k0) || bb.health <= 0);
+    hitX(fim ? 2 : e.head ? 1 : 0); // v189: X na mira
   });
   recP = Math.min(0.06, recP + W.kick * 0.5); // coice: a mira sobe um tiquinho e volta sozinha (não fica tremendo)
   player.userData.kick = 1; // coice nos braços
@@ -32246,6 +32897,7 @@ function shoot() {
   muzzleFlash.visible = true;
   muzzleLight.intensity = 4;
   fx2Muzzle();
+  casca(); // v189
   setTimeout(() => {
     muzzleFlash.visible = false;
     muzzleLight.intensity = 0;
@@ -32481,8 +33133,9 @@ function fx2Muzzle() {
   const sp = muzzleFlash.userData.sp;
   if (sp) {
     sp.material.rotation = Math.random() * 6.28;
-    const k = rnd(0.85, 1.25);
-    sp.scale.set(0.55 * k, 0.55 * k, 1);
+    const k = rnd(0.85, 1.25),
+      z = { shotgun: 1.0, sniper: 0.95, deagle: 0.85, rifle: 0.78, m4: 0.72, p90: 0.62, shot: 0.6 }[(WEAPONS[curId] || {}).snd] || 0.7; // v189
+    sp.scale.set(z * k, z * k, 1);
   }
   if (effQ() === 'potato') return;
   const p = muzzleFlash.getWorldPosition(new THREE.Vector3());
@@ -32531,12 +33184,25 @@ function tracer(a, b, col) {
   const len = a.distanceTo(b);
   if (len < 0.1) return;
   if (!fxGeoT) fxGeoT = new THREE.CylinderGeometry(0.012, 0.012, 1, 5);
-  const t = fxGet('t', () => new THREE.Mesh(fxGeoT, new THREE.MeshBasicMaterial({ color: 0xffe066, fog: false, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })));
-  t.material.color.setHex(col || 0xffe066);
-  t.scale.set(1, len, 1);
-  t.position.copy(a).add(b).multiplyScalar(0.5);
-  t.quaternion.setFromUnitVectors(_up, _fxV.copy(b).sub(a).normalize());
-  t.userData.until = performance.now() + 70;
+  const t = fxGet('t', () => new THREE.Mesh(fxGeoT, new THREE.MeshBasicMaterial({ color: 0xffd24a, fog: false, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })));
+  t.material.color.setHex(col || 0xffd24a);
+  // v189: rastro que voa (um pedaço de até 7 m indo do cano até onde a bala bateu, ~450 m/s)
+  const u = t.userData,
+    L = Math.min(len, 5),
+    now = performance.now();
+  if (!u.a) (u.a = new THREE.Vector3()), (u.d = new THREE.Vector3());
+  u.a.copy(a);
+  u.d.copy(b).sub(a).divideScalar(len);
+  u.len = len;
+  u.L = L;
+  u.t0 = now;
+  u.life = Math.max(55, Math.min(160, len * 2.2));
+  const w = col ? 1.6 : 2.6;
+  t.scale.set(w, L, w);
+  t.position.copy(a).addScaledVector(u.d, L / 2);
+  t.quaternion.setFromUnitVectors(_up, u.d);
+  t.material.opacity = 0.9;
+  u.until = now + u.life;
 }
 
 // Faísca no ponto de impacto (também reaproveitada)
@@ -32572,8 +33238,8 @@ function fxTick(nowMs) {
       o.visible = false;
       continue;
     }
-    if (u.kind === 'p') {
-      // pedacinho voando e caindo
+    if (u.kind === 'p' || u.kind === 'c') {
+      // pedacinho voando e caindo (c = cápsula, v189)
       u.vel.y -= u.g * dt;
       o.position.addScaledVector(u.vel, dt);
       o.rotation.x += dt * 9;
@@ -32596,6 +33262,11 @@ function fxTick(nowMs) {
       u.vel.y -= 9.8 * dt;
       o.position.addScaledVector(u.vel, dt);
       o.material.opacity = Math.max(0, (u.until - nowMs) / u.life);
+    } else if (u.kind === 't' && u.a) {
+      // v189: o rastro anda e some no fim
+      const k = Math.min(1, (nowMs - u.t0) / u.life);
+      o.position.copy(u.a).addScaledVector(u.d, u.L / 2 + (u.len - u.L) * k);
+      o.material.opacity = 0.9 * (1 - k * k);
     } else if (u.kind === 'x') {
       // clarão da explosão
       const k = 1 - (u.until - nowMs) / u.life;
@@ -32698,8 +33369,8 @@ function dmgNumber(p, v, head) {
   el.className = 'dmg' + (head ? ' head' : '');
   el.style.animation = 'none';
   el.textContent = v;
-  el.style.left = ((q.x + 1) / 2) * innerWidth + rnd(-14, 14) + 'px';
-  el.style.top = ((1 - q.y) / 2) * innerHeight + 'px';
+  el.style.left = ((q.x + 1) / 2) * innerWidth + 26 + rnd(-8, 12) + 'px'; // v189: do lado da mira
+  el.style.top = ((1 - q.y) / 2) * innerHeight - 16 + rnd(-6, 6) + 'px';
   el.style.display = 'block';
   const an = el.animate(
     [
@@ -36778,7 +37449,7 @@ function updateZone(dt) {
       t = Math.max(0, Math.ceil(zone.preT)),
       tm = Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60);
     zb.style.display = 'block';
-    zb.textContent = '🗺️ Zona aparece em ' + tm + ' · explore!';
+    setTxt(zb, '🗺️ Zona aparece em ' + tm + ' · explore!'); // v190: só quando muda
     zb.style.color = zone.preT < 10 ? '#ffb347' : '';
     document.getElementById('zoneWarn').style.display = 'none';
     if (zone.preT <= 0) zoneReveal();
@@ -36835,16 +37506,18 @@ function updateZone(dt) {
   const mm = Math.floor(Math.max(0, zone.t) / 60),
     ss = Math.floor(Math.max(0, zone.t) % 60),
     tm = mm + ':' + (ss < 10 ? '0' : '') + ss;
-  zb.textContent =
+  setTxt(
+    zb,
     zone.state === 'wait'
       ? '🕒 Zona ' + (zone.ph + 1) + '/' + ZPH.length + ' fecha em ' + tm
       : zone.state === 'shrink'
         ? '⚠️ Zona fechando! ' + tm
-        : '⚠️ Zona final';
+        : '⚠️ Zona final',
+  ); // v190: só quando muda
   zb.style.color = zone.state === 'wait' ? '' : '#ffb347';
   const out = !dead && phase === 'ground' && !inSafe(player.position.x, player.position.z);
   zw.style.display = out ? 'block' : 'none';
-  if (out) zw.textContent = '⚠️ Fora da zona segura! −' + (zone.dps || 0) + ' HP/s';
+  if (out) setTxt(zw, zone.dps > 0 ? '⚠️ Fora da zona segura! −' + zone.dps + ' HP/s' : '⚠️ Fora da zona segura! Volte pra área branca');
 }
 
 /* ======================================================================
@@ -43217,7 +43890,7 @@ function ffBuildDom() {
     '<div class="ffMsMain"><div class="ffMsBig" id="ffMsBig"></div><div class="ffMsSmall" id="ffMsSmall"></div></div>' +
     '<div class="ffMsFoot"><div id="msMap"></div><div id="msTeam"></div><button id="msOk">OK</button></div></div>';
   // cofre: abas com nome (em pé na esquerda)
-  const VN = { o: ['👕', 'Roupas'], g: ['🔫', 'Armas'], p: ['🪂', 'Paraquedas'], e: ['😀', 'Emotes'], c: ['🧍', 'Pers.'] };
+  const VN = { o: ['👕', 'Roupas'], g: ['🔫', 'Armas'], p: ['🪂', 'Paraq.'], e: ['😀', 'Emotes'], a: ['🖼️', 'Avatar'], b: ['🏳️', 'Banner'], c: ['🧍', 'Pers.'] };
   document.querySelectorAll('#vTabs button').forEach((b) => {
     const v = VN[b.dataset.v];
     if (v) b.innerHTML = '<span>' + v[0] + '</span><b>' + v[1] + '</b>';
@@ -45437,7 +46110,8 @@ float wbT(vec3 p, vec3 a, float s) {
   if (k > 12.5) {
     float isG = smoothstep(0.0, 0.06, col.g - max(col.r, col.b) * 1.05);
     float l0 = dot(col, vec3(0.299, 0.587, 0.114));
-    col = mix(col, mix(vec3(l0), col, 0.8) * vec3(1.06, 0.93, 0.72), isG); // verde mais oliva (menos limão)
+    col = mix(col, mix(vec3(l0), col, 0.9) * vec3(0.8, 0.84, 0.6), isG); // v188: verde de grama de verdade (nada de limão)
+    col *= mix(1.0, 0.8 + 0.34 * wbN(p.xz * 0.045 + 0.3) * (0.8 + 0.4 * wbN(p.xz * 0.3)), isG); // manchas claras/escuras no gramado
     float dry = smoothstep(0.52, 0.8, wbN(p.xz * 0.011 + 0.71)) * (0.7 + 0.3 * wbN(p.xz * 0.09));
     float damp = smoothstep(0.55, 0.85, wbN(p.xz * 0.017 + 0.13));
     col = mix(col, col * vec3(1.35, 1.1, 0.55), dry * 0.6 * isG); // capim seco
@@ -50371,6 +51045,15 @@ function sfxGrava(type, sr) {
       if (!buf) return;
       // corta o silêncio do fim (economiza memória)
       const d = buf.getChannelData(0);
+      // v189: tiro com saturação suave (mais encorpado) e nada passando de 1 (antes a doze/AWM estouravam)
+      const AL = { shot: 0.74, rifle: 0.78, m4: 0.74, p90: 0.67, deagle: 0.84, shotgun: 0.88, sniper: 0.92, bshot: 0.38 }[type];
+      let pk = 0;
+      for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+      if (AL && pk > 1e-4) {
+        const k = 1.9,
+          nk = Math.tanh(k);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.tanh((k * d[i]) / pk) / nk) * AL;
+      } else if (pk > 0.98) for (let i = 0; i < d.length; i++) d[i] *= 0.98 / pk;
       let n = d.length - 1;
       while (n > 0 && Math.abs(d[n]) < 2e-4) n--;
       n = Math.min(d.length, n + Math.ceil(sr * 0.02));
@@ -50495,12 +51178,32 @@ function sfxSynth(type, vol, opt, off) {
     s.stop(d + dur + 0.02);
   };
   const echo = (k) => burst(0.4, 900, 180, 0.13 * k, 0.09); // eco/rabo do tiro
+  // v189: estalo seco do disparo (agudo, bem curtinho) e eco batendo longe
+  const crack = (dur, hp, peak, delay) => {
+    const s = noiseSrc(a),
+      f = a.createBiquadFilter(),
+      g = a.createGain(),
+      d = t + (delay || 0);
+    f.type = 'highpass';
+    f.frequency.value = hp;
+    g.gain.setValueAtTime(Math.max(0.0002, peak * v), d);
+    g.gain.exponentialRampToValueAtTime(0.0001, d + dur);
+    s.connect(f);
+    f.connect(g);
+    g.connect(out);
+    s.start(d);
+    s.stop(d + dur + 0.02);
+  };
+  const slap = (k) => burst(0.3, 1400, 260, 0.075 * k, 0.17);
   switch (type) {
     case 'shot':
+      crack(0.01, 2800, 0.5);
       burst(0.16, 4000, 300, 0.7);
       tone('sine', 150, 45, 0.14, 0.6);
+      slap(0.6);
       break;
     case 'bshot':
+      crack(0.008, 2500, 0.2);
       burst(0.14, 2500, 250, 0.4);
       tone('sine', 120, 50, 0.12, 0.3);
       break;
@@ -50509,11 +51212,16 @@ function sfxSynth(type, vol, opt, off) {
       tone('sine', 150, 55, 0.09, 0.5);
       break;
     case 'hit':
-      tone('triangle', 900, 700, 0.06, 0.5);
+      // v189: "tuc" de acerto no corpo
+      tone('triangle', 1400, 900, 0.045, 0.5);
+      burst(0.05, 2400, 500, 0.3);
       break;
     case 'head':
-      tone('triangle', 1500, 1100, 0.06, 0.5);
-      tone('triangle', 1900, 1400, 0.07, 0.45, 0.06);
+      // v189: "tim" metálico de capa
+      crack(0.008, 4000, 0.28);
+      tone('sine', 2600, 2500, 0.22, 0.34);
+      tone('sine', 3900, 3800, 0.15, 0.18);
+      tone('triangle', 1500, 1100, 0.05, 0.3);
       break;
     case 'announce':
       tone('sine', 95, 38, 0.7, 0.9);
@@ -50521,8 +51229,10 @@ function sfxSynth(type, vol, opt, off) {
       burst(0.3, 900, 60, 0.55);
       break;
     case 'kill':
-      tone('square', 500, 500, 0.08, 0.25);
-      tone('square', 750, 750, 0.12, 0.25, 0.09);
+      // v189: confirmação de abate (mais cheia, menos videogame antigo)
+      tone('triangle', 660, 660, 0.07, 0.32);
+      tone('triangle', 990, 990, 0.17, 0.32, 0.075);
+      tone('sine', 140, 60, 0.14, 0.35);
       break;
     case 'hurt':
       tone('sawtooth', 200, 80, 0.2, 0.4);
@@ -50564,34 +51274,46 @@ function sfxSynth(type, vol, opt, off) {
       tone('sine', 2600, 900, 0.13, 0.09);
       break;
     case 'rifle':
+      crack(0.012, 2400, 0.6);
+      slap(1);
       burst(0.14, 4200, 350, 0.75);
       tone('sine', 120, 45, 0.13, 0.55);
       tone('square', 700, 250, 0.05, 0.12);
       echo(1);
       break;
     case 'm4':
+      crack(0.01, 3000, 0.55);
+      slap(0.8);
       burst(0.11, 6500, 600, 0.62);
       tone('sine', 160, 60, 0.1, 0.42);
       tone('square', 1200, 450, 0.035, 0.12);
       echo(0.8);
       break;
     case 'p90':
+      crack(0.008, 3500, 0.45);
+      slap(0.6);
       burst(0.08, 7500, 900, 0.5);
       tone('sine', 190, 70, 0.08, 0.35);
       tone('square', 1500, 600, 0.03, 0.1);
       echo(0.6);
       break;
     case 'deagle':
+      crack(0.014, 2200, 0.7);
+      slap(1.3);
       burst(0.22, 3500, 200, 0.9);
       tone('sine', 110, 35, 0.22, 0.9);
       echo(1.3);
       break;
     case 'shotgun':
+      crack(0.016, 1800, 0.7);
+      slap(1.6);
       burst(0.3, 3000, 150, 1.0);
       tone('sine', 90, 30, 0.3, 0.9);
       echo(1.5);
       break;
     case 'sniper':
+      crack(0.02, 2000, 0.8);
+      slap(2);
       burst(0.5, 6000, 120, 1.0);
       tone('sine', 80, 25, 0.5, 1.0);
       tone('triangle', 2000, 200, 0.2, 0.3);
