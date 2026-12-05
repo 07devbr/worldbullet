@@ -14450,6 +14450,72 @@
     align-self: center;
     padding: 0 18px;
   }
+  /* v200: botão da parede de gel (acima da granada) */
+  #gelBtn {
+    right: 272px;
+    left: auto;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    width: 52px;
+    height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 11px;
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border: 2px solid rgba(160, 228, 255, 0.75) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18), inset 0 0 12px rgba(150, 220, 255, 0.12) !important;
+    color: #fff;
+  }
+  #gelBtn svg {
+    width: 26px;
+    height: 26px;
+    pointer-events: none;
+  }
+  #gelBtn span {
+    font: 800 11px system-ui, sans-serif;
+  }
+  #gelBtn.empty {
+    opacity: 0.4;
+  }
+  #gelBtn:active {
+    background-color: rgba(150, 220, 255, 0.35) !important;
+  }
+  body.lefty #gelBtn {
+    right: auto;
+    left: 272px;
+    transform-origin: bottom left;
+  }
+  body.inflight #gelBtn,
+  body.desktop #gelBtn,
+  body.driving #gelBtn {
+    display: none !important;
+  }
+  body.hudedit #gelBtn {
+    display: flex !important;
+    outline: 2px dashed #ffd54f;
+    cursor: move;
+  }
+  body.ffhud #gelBtn span {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+  }
+  body.ffhud #gelBtn svg {
+    width: 62%;
+    height: 62%;
+  }
+  body.ffhud:not(.lefty) #gelBtn {
+    right: 272px;
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    width: 50px;
+    height: 50px;
+  }
+  body.ffhud.lefty #gelBtn {
+    width: 50px;
+    height: 50px;
+  }
 </style>
 </head>
 <body>
@@ -14463,7 +14529,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v199 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v200 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -14652,6 +14718,7 @@
 <button id="relBtn" class="btn qbtn"><span class="qi">🔃</span><small>Recarga</small></button>
 <button id="holsBtn" class="btn qbtn"><span class="qi">👊</span><small id="holsTxt">Guardar</small></button>
 <button id="nadeBtn" class="btn"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="11" cy="14.5" r="7" fill="#7d8f4a" stroke="#2b3318" stroke-width="1.2"/><rect x="8.5" y="4.5" width="5" height="4" rx="1" fill="#666"/><path d="M13.5 5.5q6 0 6 6" stroke="#ddd" stroke-width="1.8" fill="none"/><circle cx="17" cy="4" r="2" fill="none" stroke="#ddd" stroke-width="1.4"/></svg><span id="nadeN">0</span></button>
+<button id="gelBtn" class="btn" aria-label="Parede de gel"><svg viewBox="0 0 24 24"><path d="M2.8 20.2C3.2 11.6 7.4 7.2 12 7.2s8.8 4.4 9.2 13Z" fill="#c4f1ff" stroke="#3aa6d6" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 16.6c.7-3.6 3-6.2 6-6.6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="16.6" cy="12.6" r="1.1" fill="#fff" opacity=".7"/></svg><span id="gelN">0</span></button>
 <div id="nadeWarn">⚠ GRANADA!</div>
 
 
@@ -14918,6 +14985,7 @@ const PC_KEYS = [
   ['X', 'Guardar a arma'],
   ['H', 'Curar'],
   ['G', 'Granada'],
+  ['T', 'Parede de gel'],
   ['Tab / I', 'Mochila'],
   ['M', 'Mapa'],
   ['B', 'Loja do 4v4'],
@@ -15185,6 +15253,7 @@ const HUD_IDS = [
   ['jumpBtn', 'Pular'],
   ['stanceBtn', 'Agachar / deitar'],
   ['nadeBtn', 'Granada'],
+  ['gelBtn', 'Parede de gel'],
   ['runBtn', 'Correr'],
   ['adsBtn', 'Mirar'],
   ['wpnBar', 'Armas e recarga'],
@@ -17918,7 +17987,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 199;
+const WB_VER = 200;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -21195,7 +21264,11 @@ async function jgPerfil(a, aba) {
   // v175: esconde a tela de trás (Amigos, Ranking, Guilda...) pra aparecer o palco com o personagem;
   // ela volta quando fecha o perfil
   if (!document.querySelector('#fvJog.open')) {
-    PJ.esc = [...document.querySelectorAll('.ctBg.open, .fvScr.open, .sheetBg.open')].filter((e) => e.id !== 'fvJog');
+    PJ.esc = [...document.querySelectorAll('.ctBg.open, .fvScr.open, .sheetBg.open, .chatBg.open, #modeSel.open, #charSel.open, #vault.open, #shop.open, #royale.open, #passPanel.open, #missions.open, #boxPanel.open, #dailyPanel.open')].filter((e) => e.id !== 'fvJog');
+    ['rankM', 'profile'].forEach((id) => {
+      const e = document.getElementById(id);
+      if (e && getComputedStyle(e).display !== 'none') PJ.esc.push(e); // v200: Ranqueado aberto atrás
+    });
     PJ.esc.forEach((e) => e.classList.add('pjEsc'));
   }
   PJ.aba = aba || 'geral';
@@ -22930,6 +23003,362 @@ function obsTocar(a) {
   toast('🎮 ' + a.nome + ' está numa partida offline. Quando ele jogar com conta, dá pra assistir.');
 }
 
+/* ======================================================================
+   v200 — PAREDE DE GEL (igual FF)
+   Botão (ou tecla T) põe uma parede curva de gel na sua frente, virada pra onde você olha.
+   - segura tiro (seu, dos bots e dos outros jogadores), segura parte da granada e ninguém passa
+   - tem vida: tiro e granada quebram (estoura em pedacinhos); sozinha some depois de 30 s
+   - começa a partida com 6 (máx. 10), ganha +1 por abate; no 4v4 são 3 por rodada
+   - no online a parede aparece pra todo mundo da sala e o dano nela também vai junto
+   - os bots também usam: levou tiro e está com pouca vida, solta uma parede e se esconde atrás
+   ====================================================================== */
+const GEL = { n: 0, max: 10, list: [], ms: [], seq: 0, ult: -9, geos: [], somT: 0 };
+const GEL_R = 3.6, // raio da curva
+  GEL_SPAN = 1.32, // abertura da curva (radianos) → ~4,8 m de largura
+  GEL_H = 2.1, // altura
+  GEL_T = 0.36, // meia espessura
+  GEL_HP = 450,
+  GEL_VIDA = 30;
+const _gelRC = new THREE.Raycaster();
+// formato da parede: um "travesseiro" de gel curvado, cantos de cima redondos, base mais gordinha
+function gelGeo(k) {
+  if (GEL.geos[k]) return GEL.geos[k];
+  const NU = 26,
+    NW = 14,
+    sd = 1.3 + k * 2.17,
+    pos = [],
+    col = [],
+    idx = [];
+  const c1 = new THREE.Color(0xd2f4ff),
+    c2 = new THREE.Color(0x3aa3d8),
+    cc = new THREE.Color();
+  for (let i = 0; i <= NU; i++) {
+    const u = i / NU,
+      s = 2 * u - 1,
+      a = (s * GEL_SPAN) / 2,
+      e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(s), 5))),
+      ht = Math.pow(e, 0.45) * (1 + 0.035 * Math.sin(u * 7 + sd)), // topo levemente ondulado
+      bt = -0.06;
+    for (let j = 0; j <= NW; j++) {
+      const w = -Math.PI / 2 + (j / NW) * Math.PI * 2, // começa embaixo (a emenda fica enterrada)
+        sw = Math.sin(w),
+        cw = Math.cos(w),
+        n = 1 + 0.1 * Math.sin(u * 9 + sd) * Math.sin(w * 2 + sd) + 0.05 * Math.sin(u * 17 + w * 3 + sd * 2.3), // calombos do gel (suaves)
+        th = GEL_T * (1 + 0.5 * Math.max(0, -sw)) * Math.sqrt(e) * n,
+        yc = (ht + bt) / 2,
+        hh = ((ht - bt) / 2) * (sw > 0 ? 1 + (n - 1) * 0.35 : 1),
+        // seção "gordinha" (superelipse): topo redondo e largo, igual a do FF
+        r = GEL_R + Math.sign(cw) * Math.pow(Math.abs(cw), 0.62) * th,
+        y = yc + Math.sign(sw) * Math.pow(Math.abs(sw), 0.8) * hh;
+      pos.push(Math.sin(a) * r, y, Math.cos(a) * r);
+      cc.copy(c2).lerp(c1, Math.min(1, Math.max(0, y * 0.55 + 0.25 + (n - 1) * 2.6 + (cw > 0 ? 0.1 : 0))));
+      col.push(cc.r, cc.g, cc.b);
+    }
+  }
+  for (let i = 0; i < NU; i++)
+    for (let j = 0; j < NW; j++) {
+      const a = i * (NW + 1) + j,
+        b = (i + 1) * (NW + 1) + j;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return (GEL.geos[k] = g);
+}
+// borda gelada: brilho azul claro nas beiradas (fresnel), cara de gel/gelo
+function gelShader(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace(
+    '#include <dithering_fragment>',
+    'float gFr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);\n gl_FragColor.rgb += vec3(0.45, 0.82, 1.0) * gFr * 0.42;\n#include <dithering_fragment>',
+  );
+}
+function gelHash(s) {
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+// põe uma parede: (mx, mz) = meio da parede; ry = pra onde ela fica virada; fy = altura do pé de quem pôs
+function gelPoe(mx, mz, ry, fy, by, o) {
+  o = o || {};
+  if (!isFinite(mx) || !isFinite(mz) || !isFinite(ry)) return null;
+  const sr = Math.sin(ry),
+    cr = Math.cos(ry),
+    C = { x: mx - sr * GEL_R, z: mz - cr * GEL_R },
+    W = (lx, lz) => [C.x + lx * cr + lz * sr, C.z - lx * sr + lz * cr];
+  let base = o.base,
+    H = o.H;
+  if (!(isFinite(base) && isFinite(H))) {
+    const gs = [];
+    for (let k = 0; k <= 4; k++) {
+      const a = (-0.5 + k / 4) * GEL_SPAN * 0.9,
+        [x, z] = W(Math.sin(a) * GEL_R, Math.cos(a) * GEL_R);
+      gs.push(groundAt(x, z, fy + 0.9));
+    }
+    base = Math.max(Math.min(...gs), fy - 1.4);
+    H = Math.min(GEL_H + 1.4, Math.max(...gs) - base + GEL_H);
+  }
+  const id = o.id || (NET.me || 'eu') + '~' + ++GEL.seq,
+    seq = GEL.seq;
+  if (GEL.list.some((w) => w.id === id)) return null;
+  // muitas paredes no mapa: a mais velha some antes (pra não pesar)
+  if (GEL.list.length >= 14) {
+    const v = GEL.list.reduce((x, y) => (x.vida < y.vida ? x : y));
+    v.vida = Math.min(v.vida, 0.4);
+  }
+  const mt = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.16, metalness: 0, emissive: 0x2d8fc4, emissiveIntensity: 0.12 });
+  mt.onBeforeCompile = gelShader;
+  mt.customProgramCacheKey = () => 'gel1';
+  const m = new THREE.Mesh(gelGeo(gelHash(id) % 3), mt);
+  m.position.set(C.x, base, C.z);
+  m.rotation.y = ry;
+  m.scale.set(1, 0.02, 1);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  scene.add(m);
+  const w = { id, seq, m, mt, hp: GEL_HP, max: GEL_HP, vida: GEL_VIDA, t: 0, H, base, mx, mz, ry, by, C, flash: 0, ps: [] };
+  m.userData.gel = w;
+  GEL.list.push(w);
+  GEL.ms.push(m);
+  camSolids.push(m);
+  // colisão: 6 pedaços retos seguindo a curva (ninguém atravessa, granada quica)
+  const NS = 6,
+    ti = GEL_R - 0.38,
+    to = GEL_R + 0.38;
+  for (let i = 0; i < NS; i++) {
+    const a0 = -GEL_SPAN / 2 + (i * GEL_SPAN) / NS,
+      a1 = a0 + GEL_SPAN / NS;
+    const pts = [W(Math.sin(a0) * ti, Math.cos(a0) * ti), W(Math.sin(a0) * to, Math.cos(a0) * to), W(Math.sin(a1) * to, Math.cos(a1) * to), W(Math.sin(a1) * ti, Math.cos(a1) * ti)];
+    w.ps.push(addPoly(pts, base + H, { y0: base - 0.3, tag: 'gel' }));
+  }
+  if (typeof CBG !== 'undefined') CBG.np = -1; // o carro também bate nela
+  sfxAt('gel', new THREE.Vector3(mx, base + 1, mz), 0.9);
+  gelPuf(w, 6);
+  // online: todo mundo da sala vê a parede
+  if (by !== 'net' && NET.mid) {
+    NET.gl = NET.gl || [];
+    NET.gl.push([seq, nr2(mx), nr2(mz), nr2(ry), nr2(base), nr2(H), performance.now()]);
+    if (NET.gl.length > 6) NET.gl.shift();
+  }
+  return w;
+}
+// ponto da curva (no mundo): a = -0.5..0.5 ao longo da parede, y = 0..1 da altura
+function gelPonto(w, a, y) {
+  const an = a * GEL_SPAN,
+    lx = Math.sin(an) * (GEL_R + 0.1),
+    lz = Math.cos(an) * (GEL_R + 0.1),
+    sr = Math.sin(w.ry),
+    cr = Math.cos(w.ry);
+  return new THREE.Vector3(w.C.x + lx * cr + lz * sr, w.base + y * w.H * Math.max(0.05, w.m.scale.y / w.H), w.C.z - lx * sr + lz * cr);
+}
+// respingos de gel (subindo ou quebrando)
+function gelPuf(w, n) {
+  const up = new THREE.Vector3(0, -1, 0);
+  for (let k = 0; k < n; k++) impact(gelPonto(w, rnd(-0.5, 0.5), rnd(0.05, 0.9)), up, 'gel');
+}
+function gelTira(w) {
+  scene.remove(w.m);
+  w.mt.dispose();
+  const i = GEL.list.indexOf(w);
+  if (i >= 0) GEL.list.splice(i, 1);
+  const j = GEL.ms.indexOf(w.m);
+  if (j >= 0) GEL.ms.splice(j, 1);
+  const c = camSolids.indexOf(w.m);
+  if (c >= 0) camSolids.splice(c, 1);
+  for (const q of w.ps) {
+    const k = polys.indexOf(q);
+    if (k >= 0) polys.splice(k, 1);
+  }
+  w.ps = [];
+  if (typeof CBG !== 'undefined') CBG.np = -1;
+}
+function gelQuebra(w) {
+  if (w.morta) return;
+  w.morta = 1;
+  gelPuf(w, 12);
+  sfxAt('gelQ', gelPonto(w, 0, 0.5), 1);
+  gelTira(w);
+}
+// dano na parede. manda = fui eu (ou meus bots) que acertei: avisa a sala
+function gelDano(w, dmg, pt, manda) {
+  if (!w || w.morta || !(dmg > 0)) return;
+  w.hp -= dmg;
+  w.flash = 0.09;
+  const now = performance.now();
+  if (pt && now - GEL.somT > 70) {
+    GEL.somT = now;
+    sfxAt('gelHit', pt, 0.55);
+  }
+  if (manda && NET.mid) {
+    NET.gd = NET.gd || [];
+    NET.gdq = (NET.gdq || 0) + 1;
+    NET.gd.push([NET.gdq, w.id, Math.round(dmg), now]);
+    if (NET.gd.length > 24) NET.gd.splice(0, NET.gd.length - 24);
+  }
+  if (w.hp <= 0) gelQuebra(w);
+}
+// a bala (de bot/jogador) de o até tg passa por alguma parede? devolve a parede e o ponto
+function gelCorta(o, tg) {
+  if (!GEL.ms.length) return null;
+  const d = tg.clone().sub(o),
+    len = d.length();
+  if (len < 0.05) return null;
+  _gelRC.set(o, d.multiplyScalar(1 / len));
+  _gelRC.near = 0;
+  _gelRC.far = len;
+  const h = _gelRC.intersectObjects(GEL.ms, false);
+  return h.length ? { w: h[0].object.userData.gel, pt: h[0].point, d: h[0].distance } : null;
+}
+// o bot está colado numa parede entre ele e o alvo (atrás da própria parede): não atira nela
+function gelPerto(b, T) {
+  const p = b.group.position,
+    tp = T === player ? player.position : T.group.position,
+    g = gelCorta(new THREE.Vector3(p.x, p.y + 1.3, p.z), new THREE.Vector3(tp.x, tp.y + 1.2, tp.z));
+  return !!g && g.d < 3.4;
+}
+// granada estourou perto: a parede leva dano (e segura parte da explosão)
+function gelBlast(c, DM, RR) {
+  for (const w of GEL.list.slice()) {
+    let d = 1e9;
+    for (let k = 0; k <= 6; k++) d = Math.min(d, gelPonto(w, -0.5 + k / 6, 0.4).distanceTo(c));
+    if (d < RR + 0.5) gelDano(w, DM * 2.2 * Math.max(0.25, 1 - d / RR), null, true);
+  }
+}
+function gelTick(dt) {
+  for (const w of GEL.list.slice()) {
+    w.t += dt;
+    w.vida -= dt;
+    // sobe com um "pulo" de gel e, no fim, derrete pra baixo
+    let sy;
+    if (w.t < 0.24) {
+      const k = w.t / 0.24,
+        c1 = 2.2,
+        c3 = c1 + 1;
+      sy = 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+    } else sy = 1;
+    if (w.vida < 0.45) sy *= Math.max(0, w.vida / 0.45);
+    w.m.scale.y = Math.max(0.02, sy * w.H);
+    w.m.scale.x = w.m.scale.z = 1 + (w.t < 0.24 ? 0.06 * Math.sin((w.t / 0.24) * Math.PI) : 0);
+    // levou tiro: pisca branco; quanto menos vida, mais escura/rachada
+    w.flash = Math.max(0, w.flash - dt);
+    const f = 1 - w.hp / w.max;
+    w.mt.emissiveIntensity = 0.12 + (w.flash > 0 ? 0.55 : 0);
+    w.mt.color.setRGB(1 - 0.38 * f, 1 - 0.25 * f, 1 - 0.18 * f);
+    if (w.vida <= 0) gelTira(w);
+  }
+}
+// tira todas (fim de partida, rodada nova, volta pro lobby)
+function gelLimpa() {
+  for (const w of GEL.list.slice()) gelTira(w);
+  NET.gl = [];
+  NET.gd = [];
+}
+function gelReset(n) {
+  gelLimpa();
+  GEL.n = Math.min(GEL.max, n);
+  GEL.ult = -9;
+  gelHud();
+}
+function gelGanha() {
+  if (GEL.n >= GEL.max) return;
+  GEL.n++;
+  gelHud();
+}
+function gelHud() {
+  const b = document.getElementById('gelBtn'),
+    s = document.getElementById('gelN');
+  if (s) s.textContent = GEL.n;
+  if (b) b.classList.toggle('empty', GEL.n <= 0);
+}
+// você: põe a parede na sua frente, virada pra onde a câmera olha
+function gelUsar() {
+  if (knock || swimming || dead || inLobby || matchOver || phase !== 'ground' || paused || driving || ESPERA) return;
+  if (NET.obs && NET.obs.on) return;
+  if (TM && TM.phase !== 'fight') return toast('🧊 A parede de gel libera quando a rodada começar');
+  if (GEL.n <= 0) return toast('🧊 Sem parede de gel — derrube inimigos pra ganhar mais');
+  const now = tNow();
+  if (now - GEL.ult < 0.6) return;
+  const P = player.position,
+    fx = -Math.sin(camYaw),
+    fz = -Math.cos(camYaw);
+  const w = gelPoe(P.x + fx * 2.4, P.z + fz * 2.4, camYaw + Math.PI, P.y, 'me');
+  if (!w) return;
+  GEL.ult = now;
+  GEL.n--;
+  gelHud();
+  MS.gel = (MS.gel || 0) + 1;
+  player.rotation.y = camYaw + Math.PI;
+  punchT = 0.3;
+  punchArm = false; // braço joga o gel
+  vib(25);
+}
+// bot: levou tiro e está ferido → solta uma parede entre ele e quem atira e fica atrás um pouquinho
+function gelBot(b, T, dist, dt) {
+  if (b.gelEsc > 0) {
+    b.gelEsc -= dt;
+    return b.gelEsc > 0;
+  }
+  if (b.gel === undefined) b.gel = TM ? 1 : 2;
+  b.gelCd = (b.gelCd || 0) - dt;
+  if (b.gel <= 0 || b.gelCd > 0 || b.hurtT > 0.3 || dist < 5 || dist > 45 || b.health > b.maxHp * 0.8 || b.car || b.swim || b.knock || b.vy) return false;
+  b.gelCd = 3;
+  const ch = { easy: 0.15, normal: 0.35, hard: 0.5, pro: 0.65 }[diffKey()] || 0.35;
+  if (Math.random() > ch) return false;
+  const p = b.group.position,
+    tp = T === player ? player.position : T.group.position,
+    an = Math.atan2(tp.x - p.x, tp.z - p.z);
+  const w = gelPoe(p.x + Math.sin(an) * 2.2, p.z + Math.cos(an) * 2.2, an, p.y, b);
+  if (!w) return false;
+  b.gel--;
+  b.gelCd = 9;
+  b.gelEsc = rnd(1.8, 3.2);
+  b.cover = { x: p.x, z: p.z };
+  b.coverT = b.gelEsc;
+  b.group.rotation.y = an;
+  return true;
+}
+// online: o que vai na minha presença (paredes que pus e dano que dei nelas)
+function gelNetBuild(o, now) {
+  NET.gl = (NET.gl || []).filter((g) => now - g[6] < 4000);
+  NET.gd = (NET.gd || []).filter((g) => now - g[3] < 2500);
+  if (NET.gl.length) o.gl = NET.gl.map((g) => g.slice(0, 6));
+  if (NET.gd.length) o.gd = NET.gd.slice(-12).map((g) => g.slice(0, 3));
+}
+function netRecvGel(peer, pr) {
+  NET.glseen = NET.glseen || {};
+  NET.gdseen = NET.gdseen || {};
+  if (Array.isArray(pr.gl)) {
+    let top = NET.glseen[peer] || 0;
+    const was = top;
+    for (const g of pr.gl) {
+      if (!Array.isArray(g)) continue;
+      const sq = netNum(g[0]);
+      if (!(sq > was)) continue;
+      top = Math.max(top, sq);
+      const v = g.slice(1, 6).map((x) => netNum(x));
+      if (Math.abs(v[0]) > 900 || Math.abs(v[1]) > 900 || Math.abs(v[3]) > 400) continue;
+      gelPoe(v[0], v[1], v[2], v[3], 'net', { base: v[3], H: Math.max(1, Math.min(4, v[4] || GEL_H)), id: peer + '~' + sq });
+    }
+    NET.glseen[peer] = top;
+  }
+  if (Array.isArray(pr.gd)) {
+    let top = NET.gdseen[peer] || 0;
+    const was = top;
+    for (const g of pr.gd) {
+      if (!Array.isArray(g)) continue;
+      const sq = netNum(g[0]);
+      if (!(sq > was)) continue;
+      top = Math.max(top, sq);
+      const w = GEL.list.find((x) => x.id === g[1]);
+      if (w) gelDano(w, Math.max(0, Math.min(2000, netNum(g[2]))), null, false);
+    }
+    NET.gdseen[peer] = top;
+  }
+}
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -23020,6 +23449,7 @@ function init() {
     if (e.code === 'KeyC') setStance(stance === 1 ? 0 : 1);
     if (e.code === 'KeyV') setStance(stance === 2 ? 0 : 2);
     if (e.code === 'KeyG') throwNade();
+    if (e.code === 'KeyT') gelUsar(); // v200
   });
   addEventListener('keyup', (e) => (keys[e.code] = false));
   setupTouch();
@@ -23035,7 +23465,7 @@ function init() {
   if (!('ontouchstart' in window || navigator.maxTouchPoints > 0)) {
     document.body.classList.add('desktop');
     document.getElementById('hud').innerHTML =
-      '⌨️ <b>WASD</b> mover · <b>Espaço</b> pular · <b>clique</b> atirar · <b>Q</b> troca · <b>E</b> recarrega · <b>R</b> correr · <b>Z</b> luneta · <b>Esc</b> config';
+      '⌨️ <b>WASD</b> mover · <b>Espaço</b> pular · <b>clique</b> atirar · <b>Q</b> troca · <b>E</b> recarrega · <b>R</b> correr · <b>Z</b> luneta · <b>T</b> parede de gel · <b>Esc</b> config';
   }
   ['touchstart', 'mousedown', 'keydown'].forEach((ev) =>
     addEventListener(ev, () => audio(), { once: true, passive: true }),
@@ -23069,6 +23499,7 @@ function animate() {
   trTick(dt);
   if (inMatch) updateZone(dt);
   if (inMatch) airTick(dt);
+  if (GEL.list.length) gelTick(dt); // v200
   if (TM) tmUpdate(dt);
   updatePOI();
   mmT += dt;
@@ -33874,6 +34305,7 @@ function setupWeapons() {
   tap('wp0', () => (holstered ? equipSlot(slot) : setHolster(true)));
   tap('healBtn', startHeal);
   tap('nadeBtn', throwNade);
+  tap('gelBtn', gelUsar); // v200
   // postura: tocar = agachar/levantar; segurar = deitar
   {
     const sb = document.getElementById('stanceBtn');
@@ -34042,7 +34474,7 @@ function shoot() {
   _shotRC.near = 0;
   _shotRC.far = W.range;
   const carG = cars.filter((c) => !c.dead && c.g.visible).map((c) => c.g);
-  let h = _shotRC.intersectObjects(botG.concat(carG, nearSolids(cp, cd, W.range)), true);
+  let h = _shotRC.intersectObjects(botG.concat(carG, GEL.ms, nearSolids(cp, cd, W.range)), true);
   const at = findAssistTarget(cp, cd);
   if (at) {
     if (assistB !== at.bot) {
@@ -34076,11 +34508,15 @@ function shoot() {
     (adsActive() ? 0.45 : 1) *
     (stance === 1 ? 0.7 : stance === 2 ? 0.5 : 1); // agachado/deitado = mais preciso
   // paredes no caminho: na doze testa uma vez só (antes eram 8-9 vezes por tiro e travava)
-  let wallD = Infinity;
+  let wallD = Infinity,
+    wallO = null;
   if (W.pellets > 1) {
     _shotRC.set(rayO, dir0);
-    const wh = _shotRC.intersectObjects(nearSolids(rayO, dir0, W.range), true);
-    if (wh.length) wallD = wh[0].distance;
+    const wh = _shotRC.intersectObjects(GEL.ms.concat(nearSolids(rayO, dir0, W.range)), true);
+    if (wh.length) {
+      wallD = wh[0].distance;
+      wallO = wh[0].object; // v200: pode ser a parede de gel
+    }
   }
   for (let i = 0; i < W.pellets; i++) {
     const dir = dir0.clone();
@@ -34089,9 +34525,9 @@ function shoot() {
     dir.z += rnd(-sp, sp);
     dir.normalize();
     _shotRC.set(rayO, dir);
-    let hh = _shotRC.intersectObjects(W.pellets > 1 ? botG.concat(carG) : botG.concat(carG, nearSolids(rayO, dir, W.range)), true);
+    let hh = _shotRC.intersectObjects(W.pellets > 1 ? botG.concat(carG) : botG.concat(carG, GEL.ms, nearSolids(rayO, dir, W.range)), true);
     if (W.pellets > 1 && wallD < W.range && (!hh.length || wallD < hh[0].distance))
-      hh = [{ point: rayO.clone().add(dir.clone().multiplyScalar(wallD)), distance: wallD, object: groundMesh }];
+      hh = [{ point: rayO.clone().add(dir.clone().multiplyScalar(wallD)), distance: wallD, object: wallO || groundMesh }];
     const tdd = terrainHit(rayO, dir, W.range);
     if (tdd < W.range && (!hh.length || tdd < hh[0].distance))
       hh = [{ point: rayO.clone().add(dir.clone().multiplyScalar(tdd)), distance: tdd, object: groundMesh }];
@@ -34110,6 +34546,11 @@ function shoot() {
         e.pt = end;
         hitMap.set(r, e);
         impact(end, dir, 'blood');
+      } else if (hh[0].object.userData.gel) {
+        // v200: acertou a parede de gel
+        const rg = W.body;
+        gelDano(hh[0].object.userData.gel, rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1)), end, true);
+        if (W.pellets === 1 || i % 3 === 0) impact(end, dir, 'gel');
       } else if (findCarRoot(hh[0].object)) {
         // acertou um carro
         const car = findCarRoot(hh[0].object),
@@ -34256,7 +34697,7 @@ function findAssistTarget(cp, cd) {
     e.divideScalar(ed);
     _losRC.set(eye, e);
     _losRC.far = ed;
-    if (_losRC.intersectObjects(nearSolids(eye, e, ed), true).length) continue;
+    if (_losRC.intersectObjects(GEL.ms.length ? nearSolids(eye, e, ed).concat(GEL.ms) : nearSolids(eye, e, ed), true).length) continue; // v200: parede de gel no meio
     if (terrainHit(eye, e, ed) < ed) continue;
     best = { bot: b, point: p };
     bc = c;
@@ -34423,7 +34864,7 @@ function fx2Env() {
 function fx2Impact(p, dir, kind, q) {
   const lo = q === 'potato' || q === 'low';
   if (kind === 'metal') return fx2Sparks(p, dir, lo ? 4 : 9);
-  const C = { dirt: 0x9c8466, stone: 0xb9b4aa, blood: 0x8a0f0f, wood: 0x9a7650, leaf: 0x6f8a52 }[kind] || 0xaaaaaa;
+  const C = { dirt: 0x9c8466, stone: 0xb9b4aa, blood: 0x8a0f0f, wood: 0x9a7650, leaf: 0x6f8a52, gel: 0xd8f6ff }[kind] || 0xaaaaaa;
   if (kind === 'blood') return fx2Puffs(p, C, lo ? 1 : 2, 0.45, 380, 0.2, 0.6);
   fx2Puffs(p, C, lo ? 1 : 3, kind === 'leaf' ? 0.7 : 1.3, kind === 'dirt' ? 1200 : 900, 0.7, 1);
 }
@@ -34539,6 +34980,7 @@ function impact(p, dir, kind) {
       stone: [0x9a9a9a, 0xcfc8ba],
       leaf: [0x3d7a35, 0x6aa84a],
       blood: [0xc01818, 0x7a0e0e],
+      gel: [0xe6faff, 0x7fd6f5],
     }[kind] || [0x999999, 0x777777];
   const n = q0 === 'potato' || q0 === 'low' ? 2 : kind === 'metal' ? 5 : 4,
     sp = kind === 'metal' ? 6 : 3.2,
@@ -35502,6 +35944,7 @@ function updateGear() {
   document.getElementById('healN').textContent = meds;
   document.getElementById('nadeN').textContent = nades;
   document.getElementById('nadeBtn').classList.toggle('empty', nades <= 0);
+  gelHud(); // v200
   quickBtnsUpd();
   document.getElementById('healBtn').classList.toggle('empty', meds <= 0);
 }
@@ -36930,7 +37373,7 @@ function clearPath(a, b) {
   if (terrainHit(a, d, len) < len) return false;
   _losRC.set(a, d);
   _losRC.far = len;
-  return _losRC.intersectObjects(nearSolids(a, d, len), true).length === 0;
+  return _losRC.intersectObjects(GEL.ms.length ? nearSolids(a, d, len).concat(GEL.ms) : nearSolids(a, d, len), true).length === 0;
 }
 function updateNades(dt) {
   let warn = false;
@@ -37054,6 +37497,7 @@ function blast(p, by, DM = NADE_DMG, RR = NADE_R) {
     dP = P.distanceTo(p);
   addShake(Math.max(0, 1 - dP / 28));
   if (by === 'fx') return; // granada de outro jogador: o dano é calculado no aparelho dele
+  if (GEL.list.length) gelBlast(p, DM, RR); // v200
   alertNear(p, 45, G.by === 'me' ? null : G.by);
   const center = new THREE.Vector3(p.x, p.y + 0.3, p.z);
   const dmgAt = (q, h) => {
@@ -37413,6 +37857,7 @@ function killBot(b, by) {
     kills++;
     if (TM) TM.money = Math.min(TM_MAXM, TM.money + 200); // 4v4: dinheiro por abate
     MS.kills = (MS.kills || 0) + 1;
+    gelGanha(); // v200: +1 parede de gel por abate
     if (killSrc === 'nade') MS.nadeKills = (MS.nadeKills || 0) + 1;
     else if (holstered) MS.punchKills = (MS.punchKills || 0) + 1;
     document.getElementById('kills').textContent = '🎯 ' + kills;
@@ -37558,6 +38003,7 @@ function botShoot(b, dist, T) {
   if (b.swim) return; // v149: nadando não atira
   if (dist > 20 && WEAPONS[b.w] && WEAPONS[b.w].zoom > 1) b.adsAt = tNow(); // v154: de longe mira rapidinho pra atirar
   if (!b.w) return botPunch(b, dist, T);
+  if (GEL.ms.length && gelPerto(b, T)) return; // v200: atrás da parede de gel
   b.shotAt = tNow(); // aparece no minimapa por um tempinho
   b.fc = (b.fc || 0) + 1; // contador de tiros (quem está na sala vê o clarão)
   b.group.userData.kick = 1;
@@ -37592,6 +38038,15 @@ function botShoot(b, dist, T) {
       : Math.min(0.5, Math.max(0.08, 0.45 - dist / 50))); // v150: no 4v4 mira em bot igual mira em você
   const hit = Math.random() < acc * (b.vy ? 0.85 : 1); // atirando no pulo erra um pouco mais
   if (!hit) tg.add(new THREE.Vector3(rnd(-1.5, 1.5), rnd(-0.6, 0.8), rnd(-1.5, 1.5)));
+  const gw = GEL.ms.length ? gelCorta(o, tg) : null;
+  if (gw) {
+    // v200: a bala bate na parede de gel
+    tracer(o, gw.pt, 0xff6644);
+    if (Math.random() < 0.5) impact(gw.pt, tg.clone().sub(o).normalize(), 'gel');
+    const bw2 = BW[b.w] || BW.none;
+    gelDano(gw.w, (bw2.d[0] + bw2.d[1]) * 1.25 * D.dmg, gw.pt, true);
+    return;
+  }
   tracer(o, tg, 0xff6644);
   if (!hit && isP) {
     // errou: a bala passa perto (zunido) e levanta poeira no chão perto de você
@@ -37716,6 +38171,7 @@ function updateBot(b, dt) {
   let mode = 'wander',
     loo = null;
   if (b.mem > 0) mode = b.health < b.maxHp * 0.3 ? 'flee' : b.los && dist < 22 ? 'fight' : 'chase';
+  if (T && (b.gelEsc > 0 || (b.mem > 0 && b.los)) && gelBot(b, T, dist, dt)) mode = 'flee'; // v200: parede de gel e se esconde atrás
   const zout = zone.on && Math.hypot(p.x - zone.cx, p.z - zone.cz) > zone.r * 0.9 - 2;
   const zsoon =
     zone.on &&
@@ -39272,6 +39728,7 @@ function startMatchNow() {
   invOpen = false;
   document.getElementById('invPanel').classList.remove('open');
   nades = 1; // e uma granada
+  gelReset(6); // v200: paredes de gel
   grenades.splice(0).forEach((G) => scene.remove(G.m));
   resetStance();
   cancelHeal();
@@ -42852,6 +43309,7 @@ function tmRound() {
   reviveSt = null;
   showKnockUI(false);
   grenades.splice(0).forEach((G) => scene.remove(G.m));
+  gelReset(3); // v200: 3 paredes de gel por rodada
   // você: quem morreu na rodada perde a arma comprada e o colete
   if (TM.died) {
     loadout.w1 = 'pt1';
@@ -43290,6 +43748,7 @@ function trStart() {
   placeGuns();
   meds = 5;
   nades = 5;
+  gelReset(10); // v200
   gear = { vest: 3, vestD: 100, helm: 3, helmD: 100, bag: 3 };
   updateGear();
   updateAmmo();
@@ -43812,6 +44271,7 @@ function renderRank() {
    ====================================================================== */
 
 function enterLobby() {
+  gelLimpa(); // v200
   espStop();
   fechaPartidaTudo(); // v197
   if (NET.mmRoom) {
@@ -51132,6 +51592,8 @@ async function netJoin(code, creator) {
   NET.seenP = {};
   NET.hseen = {};
   NET.gseen = {};
+  NET.glseen = {};
+  NET.gdseen = {};
   NET.lastJson = '';
   if (r) {
     try {
@@ -52045,6 +52507,7 @@ function netBuild() {
   o.pk = NET.pk.slice(-30);
   o.dl = NET.dl.slice(-16);
   o.gn = NET.gn.map((g) => g.slice(0, 7));
+  gelNetBuild(o, now); // v200
   NET.rv = (NET.rv || []).filter((r) => now - r[2] < 3000);
   o.rv = NET.rv.map((r) => r.slice(0, 2));
   if (NET.host) {
@@ -52088,6 +52551,7 @@ function netSend(force) {
     o.h = (o.h || []).slice(-Math.max(3, (o.h || []).length >> 1));
     o.pk = (o.pk || []).slice(-Math.max(6, (o.pk || []).length >> 1));
     o.dl = (o.dl || []).slice(-4);
+    if (o.gd) o.gd = o.gd.slice(-4);
     if (k >= 2 && o.B) o.B = o.B.map((e) => e.slice(0, 10));
     js = JSON.stringify(o);
   }
@@ -52131,6 +52595,7 @@ function netTick() {
     }
     netRecvLoot(pr);
     netRecvNades(id, pr);
+    netRecvGel(id, pr); // v200
     netRecvCar(id, pr);
     netRecvRevive(id, pr);
     if (!NET.host && id === mh) {
@@ -52541,6 +53006,20 @@ function sfxSynth(type, vol, opt, off) {
   };
   const slap = (k) => burst(0.3, 1400, 260, 0.075 * k, 0.17);
   switch (type) {
+    case 'gel': // v200: parede de gel subindo (splosh gelado)
+      burst(0.32, 2600, 220, 0.55);
+      tone('sine', 140, 520, 0.22, 0.55);
+      tone('triangle', 900, 300, 0.16, 0.18, 0.05);
+      break;
+    case 'gelHit':
+      burst(0.06, 3000, 900, 0.3);
+      tone('sine', 700, 380, 0.05, 0.12);
+      break;
+    case 'gelQ': // v200: parede quebrou
+      crack(0.03, 1800, 0.5);
+      burst(0.4, 5000, 400, 0.7);
+      tone('triangle', 520, 90, 0.35, 0.35);
+      break;
     case 'shot':
       crack(0.01, 2800, 0.5);
       burst(0.16, 4000, 300, 0.7);
