@@ -14134,6 +14134,25 @@
   #evBar {
     z-index: 39;
   }
+  /* v195: você no gás: borda roxa na tela (igual FF) */
+  #gasFx {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s;
+    background:
+      radial-gradient(ellipse 70% 62% at 50% 50%, rgba(80, 30, 150, 0) 45%, rgba(70, 20, 140, 0.42) 85%, rgba(50, 10, 110, 0.62) 100%),
+      linear-gradient(rgba(70, 30, 140, 0.1), rgba(70, 30, 140, 0.1));
+  }
+  #gasFx.on {
+    opacity: 1;
+    animation: gasPulsa 1.6s ease-in-out infinite;
+  }
+  @keyframes gasPulsa {
+    50% { opacity: 0.78; }
+  }
 </style>
 </head>
 <body>
@@ -14147,7 +14166,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v194 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v195 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17599,7 +17618,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 194;
+const WB_VER = 195;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -18230,7 +18249,7 @@ function rsTick(dt) {
   T.usada = true;
   sfx('announce', 0.9);
   vib(60);
-  toast('🛰️ Seu time está voltando! Eles caem de paraquedas aqui perto.');
+  toast(zone.on && Math.hypot(T.x - zone.tx, T.z - zone.tz) > Math.min(zone.tr, zone.r) * 0.75 ? '🛰️ Seu time está voltando! Eles caem de paraquedas dentro da zona segura.' : '🛰️ Seu time está voltando! Eles caem de paraquedas aqui perto.');
   for (const m of RS.mortos.splice(0)) rsBotVolta(m.name, T.x, T.z);
   if (NET.mid) {
     RS.rsN++;
@@ -18242,6 +18261,7 @@ function rsTick(dt) {
 }
 // bot do time volta caindo de paraquedas
 function rsBotVolta(name, x, z) {
+  [x, z] = rsPontoSeguro(x, z); // v195: nada de voltar dentro do gás
   const b = spawnBot({ team: 0, w: 'pt1', name });
   const g = b.group,
     tx = x + rnd(-6, 6),
@@ -18256,6 +18276,7 @@ function rsBotVolta(name, x, z) {
 // você estava morto e um amigo te trouxe de volta (online)
 function rsVoltar(x, z, quem) {
   if (!dead || matchOver || !inMatch || inLobby) return;
+  [x, z] = rsPontoSeguro(x, z); // v195: nada de voltar dentro do gás
   dead = false;
   knock = null;
   hp = typeof MAX_HP === 'number' ? MAX_HP : 200;
@@ -22097,6 +22118,117 @@ function prAgora() {
   return LB2.on ? lb2PR() : prAlvo();
 }
 
+/* ======================================================================
+   v195 — ZONA IGUAL FF
+   - fora da zona segura o mundo fica escuro e arroxeado (dá pra ver de longe
+     onde é seguro e onde é gás)
+   - parede da zona mais forte: faixa brilhante no chão e listras subindo
+   - você no gás: a tela ganha uma borda roxa
+   - ressurgimento: quem volta cai DENTRO da zona segura (antes caía no gás e morria)
+   ====================================================================== */
+// zona pra todo material do jogo: x, z do centro e o raio (0 = sem zona)
+const ZONEV = { x: 0, y: 0, z: 0 };
+(function zonaChunks() {
+  try {
+    const C = THREE.ShaderChunk,
+      L = THREE.ShaderLib;
+    if (!C || C.wb_zona) return;
+    // o mesmo objeto em todos os materiais (o three não copia objeto comum: muda aqui, muda em todos)
+    for (const k in L) if (L[k] && L[k].uniforms) L[k].uniforms.uZone = { value: ZONEV };
+    C.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying vec3 vZW;\n#endif\n';
+    // posição no mundo a partir da posição na câmera (serve até pra árvore instanciada e boneco com esqueleto)
+    C.fog_vertex +=
+      '\n#ifdef USE_FOG\n{ vec3 zd = mvPosition.xyz - viewMatrix[3].xyz; vZW = vec3(dot(viewMatrix[0].xyz, zd), dot(viewMatrix[1].xyz, zd), dot(viewMatrix[2].xyz, zd)); }\n#endif\n';
+    C.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying vec3 vZW;\nuniform vec3 uZone;\n#endif\n';
+    C.wb_zona = `#ifdef USE_FOG
+if (uZone.z > 0.0) {
+  float zo = smoothstep(-0.5, 2.5, length(vZW.xz - uZone.xy) - uZone.z);
+  vec3 gz = gl_FragColor.rgb * vec3(0.52, 0.44, 0.78) + vec3(0.035, 0.0, 0.075);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, gz, zo * 0.82);
+}
+#endif`;
+    C.fog_fragment += '\n#include <wb_zona>\n';
+  } catch (e) {}
+})();
+// ---------- parede da zona ----------
+const ZW_H = 120;
+function zonaParedeMat() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uR: { value: 100 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+uniform float uT, uR;
+varying vec2 vUv;
+void main() {
+  float h = vUv.y * ${ZW_H.toFixed(1)};      // altura em metros
+  float s = vUv.x * 6.2832 * uR;               // metros ao longo da parede
+  float base = 1.0 - smoothstep(0.0, 1.4, h);  // faixa forte colada no chão
+  float corpo = mix(0.34, 0.06, smoothstep(0.0, 70.0, h));
+  // favo (hexágono) bem leve + listras subindo
+  vec2 q = vec2(s / 3.0, h / 2.6 - uT * 0.35);
+  q.x += 0.5 * mod(floor(q.y), 2.0);
+  vec2 f = abs(fract(q) - 0.5);
+  float grade = 1.0 - smoothstep(0.035, 0.07, min(0.5 - f.x, 0.5 - f.y));
+  float onda = pow(0.5 + 0.5 * sin(h * 0.45 - uT * 2.2), 6.0) * (1.0 - smoothstep(10.0, 60.0, h));
+  float a = corpo + grade * 0.11 * (1.0 - smoothstep(20.0, 90.0, h)) + onda * 0.12 + base * 0.55;
+  vec3 c = mix(vec3(0.32, 0.55, 1.0), vec3(0.85, 0.95, 1.0), clamp(base + grade * 0.5 + onda * 0.4, 0.0, 1.0));
+  gl_FragColor = vec4(c, clamp(a, 0.0, 0.85));
+}`,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    fog: false,
+  });
+}
+let gasEl = null,
+  gasOn = false;
+function zonaTick() {
+  try {
+    const on = !!(zone.on && inMatch && !inLobby);
+    ZONEV.x = zone.cx;
+    ZONEV.y = zone.cz;
+    ZONEV.z = on ? zone.r : 0;
+    const W = zone.wall;
+    if (W && W.material.uniforms) {
+      W.material.uniforms.uT.value = (performance.now() / 1000) % 1000;
+      W.material.uniforms.uR.value = zone.r;
+    }
+    // borda roxa na tela quando você está no gás
+    const fora = on && !dead && phase === 'ground' && !inSafe(player.position.x, player.position.z);
+    if (fora !== gasOn) {
+      gasOn = fora;
+      if (!gasEl) {
+        gasEl = document.createElement('div');
+        gasEl.id = 'gasFx';
+        document.body.appendChild(gasEl);
+      }
+      gasEl.classList.toggle('on', fora);
+    }
+  } catch (e) {}
+}
+// ---------- ressurgimento dentro da zona ----------
+// devolve um ponto seguro perto de (x, z): se estiver no gás (ou quase), puxa pra dentro da PRÓXIMA zona
+function rsPontoSeguro(x, z) {
+  if (!zone.on) return [x, z];
+  const cx = zone.tx,
+    cz = zone.tz,
+    R = Math.min(zone.tr, zone.r);
+  const d = Math.hypot(x - cx, z - cz);
+  if (d <= R * 0.75) return [x, z]; // a torre já está bem dentro
+  const ax = d > 0.01 ? (x - cx) / d : 1,
+    az = d > 0.01 ? (z - cz) / d : 0;
+  // vem do lado da torre, um pouco pra dentro; se cair na água ou fora do mapa, chega mais pro meio
+  for (const k of [0.6, 0.45, 0.3, 0.15, 0]) {
+    const px = cx + ax * R * k,
+      pz = cz + az * R * k;
+    if (Math.abs(px) > MAPH - 12 || Math.abs(pz) > MAPH - 12) continue;
+    if (heightAt(px, pz) < 0.2) continue;
+    if (typeof waterAt === 'function' && waterAt(px, pz)) continue;
+    return [px, pz];
+  }
+  return [cx, cz];
+}
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -22679,6 +22811,7 @@ function animate() {
   nvTick(); // v145: tela de recompensa e botão dos cartões
   mxfTick(); // personagens completos: copia a pose para o esqueleto inteiro
   pesTick(); // v188: sombrinha embaixo dos pés
+  zonaTick(); // v195: gás escuro, parede e borda roxa
   xhTick(); // v189: mira abre com o spray
   if (FT.q.length) fitThumbTick(); // foto da roupa (antes de desenhar a tela)
   lb2Tick(); // v192: lobby com imagem de fundo
@@ -23249,6 +23382,7 @@ function aguaFX(m) {
     WATER.u = U;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
+      sh.uniforms.uZone = { value: ZONEV }; // v195
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWW;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -23344,7 +23478,8 @@ gl_FragColor = vec4( outgoingLight, diffuseColor.a );`,
           `#ifdef USE_FOG
   float wFog = pow(smoothstep(fogNear, fogFar * 2.4, fogDepth), 1.3);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, wFog);
-#endif`,
+#endif
+#include <wb_zona>`,
         );
     };
     m.needsUpdate = true;
@@ -37797,18 +37932,9 @@ function zoneStart() {
 // cria a parede azul da zona e o anel branco (uma vez só)
 function zoneMeshes() {
   if (!zone.wall) {
-    zone.wall = new THREE.Mesh(
-      new THREE.CylinderGeometry(1, 1, 70, 64, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0x3d7bff,
-        transparent: true,
-        opacity: 0.28,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    zone.wall.position.y = 35;
+    zone.wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, ZW_H, 96, 1, true), zonaParedeMat()); // v195
+    zone.wall.position.y = ZW_H / 2 - 2;
+    zone.wall.renderOrder = 3;
     zone.wall.raycast = () => {};
     scene.add(zone.wall);
     zone.next = new THREE.Mesh(
