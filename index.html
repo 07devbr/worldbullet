@@ -14158,6 +14158,298 @@
   @keyframes gasPulsa {
     50% { opacity: 0.78; }
   }
+  /* v198: bolinha de pedido de amizade colada no botão certo */
+  body.ffUI #lobby #lbNet,
+  #fvChat .fvChB,
+  #fvAmg .fvAmgA.add,
+  #fvAmg .fvAmgT {
+    position: relative;
+  }
+  .amgN {
+    z-index: 3;
+    box-shadow:
+      0 0 0 2px #0c0a1a,
+      0 2px 6px #0008;
+    animation: amgPulsa 1.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  #fvChat .fvChB .amgN,
+  #fvAmg .fvAmgT .amgN {
+    top: -7px;
+    right: -7px;
+  }
+  #fvAmg .fvAmgA.add .amgN {
+    top: -4px;
+    right: 2px;
+  }
+  @keyframes amgPulsa {
+    50% {
+      transform: scale(1.18);
+    }
+  }
+  .temPed {
+    border-color: #ff3b30aa !important;
+  }
+  /* v199: chat igual FF (painel do lado esquerdo) */
+  .chatBg {
+    position: fixed;
+    inset: 0;
+    z-index: 118;
+    display: none;
+    background: #05030d88;
+  }
+  .chatBg.open {
+    display: block;
+  }
+  .chBox {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(560px, 66vw);
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(90deg, #0d0b1df5, #15122cee);
+    border-right: 2px solid #ffc93a55;
+    padding: max(6px, env(safe-area-inset-top)) 10px 8px max(10px, env(safe-area-inset-left));
+    font-family: var(--ffF, system-ui), sans-serif;
+    color: #fff;
+    animation: chEntra 0.18s ease-out;
+  }
+  @keyframes chEntra {
+    from { transform: translateX(-30px); opacity: 0; }
+  }
+  .chAbas {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #ffffff1a;
+  }
+  .chAbas button {
+    position: relative;
+    flex: 1;
+    height: 34px;
+    border: 1px solid #ffffff22;
+    border-radius: 6px;
+    background: #ffffff0d;
+    color: #cfd3e6;
+    font: 900 italic 12px var(--ffF, system-ui);
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chAbas button.on {
+    background: linear-gradient(#ffd75a, #ffb51f);
+    color: #241500;
+    border-color: #ffd75a;
+  }
+  .chAbas .amgN {
+    top: -6px;
+    right: -4px;
+  }
+  .chAbas .chX {
+    flex: 0 0 34px;
+    font-style: normal;
+    font-size: 16px;
+  }
+  .chLista {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chM {
+    max-width: 92%;
+    padding: 5px 9px 6px;
+    border-radius: 8px;
+    background: #ffffff10;
+    font-size: 13.5px;
+    line-height: 1.3;
+    word-break: break-word;
+    align-self: flex-start;
+  }
+  .chM.eu {
+    align-self: flex-end;
+    background: #ffc93a22;
+  }
+  .chM.sis {
+    align-self: center;
+    background: none;
+    color: #9aa0bb;
+    font-size: 12px;
+  }
+  .chN {
+    border: 0;
+    background: none;
+    padding: 0;
+    margin-right: 6px;
+    color: #7fd0ff;
+    font: 800 13px var(--ffF, system-ui);
+    cursor: pointer;
+  }
+  .chM.eu .chN {
+    color: #ffd75a;
+  }
+  .chT {
+    color: #eef0f8;
+  }
+  .chH {
+    margin-left: 6px;
+    color: #8088a6;
+    font-size: 10px;
+  }
+  .chVazio {
+    margin: 18px 8px;
+    color: #9aa0bb;
+    text-align: center;
+    font-size: 13px;
+  }
+  .chAm,
+  .chCv {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ffffff14;
+    border-radius: 8px;
+    background: #ffffff0a;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+  }
+  .chAm .av {
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 6px;
+    background: #2a2550;
+    display: grid;
+    place-items: center;
+    font: 900 15px var(--ffF, system-ui);
+    color: #9aa0bb;
+  }
+  .chAm.on .av {
+    color: #8ee08e;
+    box-shadow: inset 0 0 0 2px #46c46e;
+  }
+  .chAm div,
+  .chCv div {
+    flex: 1;
+    min-width: 0;
+  }
+  .chAm b {
+    display: block;
+    font-size: 14px;
+  }
+  .chAm small,
+  .chCv small {
+    display: block;
+    color: #9aa0bb;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chAm .amgN {
+    position: static;
+  }
+  .chCv .cvIc {
+    font-size: 20px;
+  }
+  .chCom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0 6px;
+    border-bottom: 1px solid #ffffff12;
+    margin-bottom: 4px;
+  }
+  .chCom small {
+    flex: 1;
+    color: #9aa0bb;
+    font-size: 12px;
+  }
+  .chCom b {
+    flex: 1;
+  }
+  .chVolta {
+    width: 32px;
+    height: 30px;
+    border: 1px solid #ffffff22;
+    border-radius: 6px;
+    background: #ffffff10;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .chEsc {
+    padding-top: 6px;
+    border-top: 1px solid #ffffff1a;
+  }
+  .chRap {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .chRap button {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid #ffffff22;
+    border-radius: 14px;
+    background: #ffffff0d;
+    color: #dfe3f2;
+    font: 700 12px var(--ffF, system-ui);
+    cursor: pointer;
+  }
+  .chLinha {
+    display: flex;
+    gap: 6px;
+  }
+  .chLinha input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #ffffff2a;
+    border-radius: 6px;
+    background: #0008;
+    color: #fff;
+    font: 600 14px var(--ffF, system-ui);
+    outline: none;
+  }
+  .chLinha input:focus {
+    border-color: #ffc93a;
+  }
+  .chLinha .ctBtn {
+    min-width: 86px;
+  }
+  /* a frase do chat embaixo do lobby: tocar abre o chat */
+  #fvChT {
+    cursor: pointer;
+  }
+  #fvAmg .fvAmgA .olho {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    font-style: normal;
+    font-size: 12px;
+    background: #0c0a1a;
+    border-radius: 50%;
+    padding: 1px 2px;
+  }
+  #fvAmg .fvAmgA {
+    position: relative;
+  }
+  .chLista > .ctBtn {
+    align-self: center;
+    padding: 0 18px;
+  }
 </style>
 </head>
 <body>
@@ -14171,7 +14463,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v197 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v199 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17626,7 +17918,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 197;
+const WB_VER = 199;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -22260,6 +22552,7 @@ function fechaLobbyTudo() {
     const e = document.getElementById(id);
     return !!(e && e.classList.contains(cls || 'open'));
   };
+  tenta(chatFecha); // v199
   if (aberto('shop')) tenta(closeShop);
   if (aberto('royale')) tenta(closeRoyale);
   if (aberto('rlSpin')) {
@@ -22304,6 +22597,337 @@ function fechaPartidaTudo() {
   if (typeof bigMapOpen !== 'undefined' && bigMapOpen) tenta(closeBigMap);
   tenta(closeEmoteWheel);
   tenta(closeBox);
+}
+
+/* ======================================================================
+   v199 — CHAT igual FF: MUNDO (todo mundo online), AMIGOS (conversa
+   particular), GUILDA e CONVITES (chamadas pro time e pedidos de amizade).
+   Sem link, telefone ou @ de rede social; palavrão vira ***;
+   tocar no nome abre o cartão do jogador (adicionar, denunciar, bloquear).
+   ====================================================================== */
+const CHT = { aba: 'mundo', mundo: [], pv: {}, nao: {}, com: null, conv: [], convNovo: 0, ok: false, env: 0 };
+const chtHora = (t) => {
+  const d = new Date(t);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+};
+function chtNomeAmigo(uid) {
+  const a = CONTA.d && (CONTA.d.amigos || []).find((x) => x.uid === uid);
+  return a ? a.nome : uid;
+}
+async function chatCarrega() {
+  try {
+    const j = await contaApi('chat', { acao: 'ler' });
+    CHT.mundo = j.mundo || [];
+    for (const c of j.pv || []) CHT.pv[c.com] = c.msgs || [];
+    CHT.ok = true;
+    chatTicker();
+    chatRender();
+  } catch (e) {}
+}
+// mensagem nova chegando pela conexão do jogo
+function chatRecebe(m) {
+  const msg = m.msg;
+  if (!msg || !msg.m) return;
+  if (m.c === 'mundo') {
+    if (CHT.mundo.some((x) => x.id === msg.id)) return;
+    CHT.mundo.push(msg);
+    if (CHT.mundo.length > 80) CHT.mundo.shift();
+    chatTicker();
+  } else if (m.c === 'pv') {
+    const com = msg.u === PROF.uid ? msg.para : msg.u;
+    const L = (CHT.pv[com] = CHT.pv[com] || []);
+    if (L.some((x) => x.id === msg.id)) return;
+    L.push(msg);
+    const vendo = chatAberto() && CHT.aba === 'amigos' && CHT.com === com;
+    if (msg.u !== PROF.uid && !vendo && !(typeof jgBloq === 'function' && jgBloq(msg.u))) {
+      CHT.nao[com] = (CHT.nao[com] || 0) + 1;
+      if (inLobby) toast('💬 ' + msg.n + ': ' + msg.m);
+      sfx('click', 0.5);
+    }
+  }
+  chatBadge();
+  if (chatAberto()) chatRender(true);
+}
+function chatAberto() {
+  const P = document.getElementById('chatP');
+  return !!(P && P.classList.contains('open'));
+}
+// a frase do chat que passa embaixo no lobby
+function chatTicker() {
+  const T = document.getElementById('fvChT');
+  if (!T) return;
+  const L = CHT.mundo.filter((x) => !(typeof jgBloq === 'function' && jgBloq(x.u)));
+  const m = L[L.length - 1];
+  T.textContent = m ? '[Mundo] ' + m.n + ': ' + m.m : '';
+  T.style.display = m ? '' : 'none';
+}
+function chatNovos() {
+  let n = CHT.convNovo;
+  for (const k in CHT.nao) n += CHT.nao[k];
+  return n;
+}
+function chatBadge() {
+  const b = document.querySelector('#fvChat .fvChB:nth-child(2)');
+  if (!b) return;
+  b.style.position = 'relative';
+  let s = b.querySelector(':scope > .amgN');
+  const n = chatNovos();
+  if (!n) return s && s.remove();
+  if (!s) s = b.appendChild(ctEl('i', 'amgN'));
+  s.textContent = n > 9 ? '9+' : n;
+}
+function chatAbre(aba) {
+  if (aba) CHT.aba = aba;
+  let P = document.getElementById('chatP');
+  if (!P) {
+    P = ctEl('div', 'chatBg');
+    P.id = 'chatP';
+    document.body.appendChild(P);
+    P.addEventListener('click', (e) => {
+      if (e.target === P) chatFecha();
+    });
+    P.addEventListener('keydown', (e) => e.stopPropagation());
+    P.addEventListener('keyup', (e) => e.stopPropagation());
+  }
+  P.classList.add('open');
+  chatRender();
+  if (!CHT.ok || Date.now() - (CHT.lido || 0) > 20000) {
+    CHT.lido = Date.now();
+    chatCarrega();
+  }
+  if (CHT.aba === 'guilda') chatGuildaCarrega();
+}
+function chatFecha() {
+  const P = document.getElementById('chatP');
+  if (P) P.classList.remove('open');
+}
+async function chatGuildaCarrega() {
+  try {
+    if (CONTA.tk) GD.d = (await contaApi('guilda', { acao: 'minha' })).guilda;
+  } catch (e) {}
+  if (chatAberto() && CHT.aba === 'guilda') chatRender(true);
+}
+function chatLinha(L, msg, eu) {
+  const r = L.appendChild(ctEl('div', 'chM' + (eu ? ' eu' : '') + (msg.s ? ' sis' : '')));
+  if (msg.s) {
+    r.textContent = msg.m;
+    return r;
+  }
+  const n = r.appendChild(ctEl('button', 'chN'));
+  n.textContent = msg.n || 'Jogador';
+  if (typeof verMark === 'function') verMark(n, msg.vf > 0);
+  if (!eu && msg.u) n.onclick = () => jgCard({ uid: msg.u, nome: msg.n, vf: msg.vf });
+  r.appendChild(ctEl('span', 'chT')).textContent = msg.m;
+  r.appendChild(ctEl('small', 'chH')).textContent = chtHora(msg.t);
+  return r;
+}
+function chatRender(manter) {
+  const P = document.getElementById('chatP');
+  if (!P || !P.classList.contains('open')) return;
+  const velho = P.querySelector('.chLista'),
+    noFim = !velho || velho.scrollTop + velho.clientHeight >= velho.scrollHeight - 30,
+    ae = document.activeElement,
+    digitando = ae && ae.id === 'chIn' ? ae.value : null;
+  P.innerHTML = '';
+  const box = P.appendChild(ctEl('div', 'chBox'));
+  // abas
+  const T = box.appendChild(ctEl('div', 'chAbas'));
+  const nAm = Object.values(CHT.nao).reduce((a, b) => a + b, 0),
+    nCv = CHT.convNovo + (CONTA.d ? (CONTA.d.pedidos || []).length : 0);
+  [
+    ['mundo', '🌐 MUNDO', 0],
+    ['amigos', '👥 AMIGOS', nAm],
+    ['guilda', '🛡️ GUILDA', 0],
+    ['convites', '📨 CONVITES', nCv],
+  ].forEach(([k, t, n]) => {
+    const b = T.appendChild(ctEl('button', k === CHT.aba ? 'on' : ''));
+    b.textContent = t;
+    if (n) b.appendChild(ctEl('i', 'amgN')).textContent = n > 9 ? '9+' : n;
+    b.onclick = () => {
+      CHT.aba = k;
+      if (k === 'convites') CHT.convNovo = 0;
+      if (k === 'guilda') chatGuildaCarrega();
+      chatBadge();
+      chatRender();
+    };
+  });
+  T.appendChild(ctEl('button', 'chX', '✕')).onclick = chatFecha;
+  const L = box.appendChild(ctEl('div', 'chLista'));
+  const bloq = (u) => typeof jgBloq === 'function' && jgBloq(u);
+  let envia = null,
+    dica = 'Escreva uma mensagem...';
+  if (CHT.aba === 'mundo') {
+    const ms = CHT.mundo.filter((x) => !bloq(x.u));
+    if (!ms.length) L.appendChild(ctEl('p', 'chVazio', CHT.ok ? 'Ninguém falou nada ainda. Seja o primeiro! 👋' : 'Carregando o chat...'));
+    ms.forEach((m) => chatLinha(L, m, m.u === PROF.uid));
+    envia = (t) => contaApi('chat', { acao: 'mundo', m: t });
+    dica = 'Fale com todo mundo online...';
+  } else if (CHT.aba === 'amigos') {
+    const am = CONTA.d ? (CONTA.d.amigos || []).slice().sort((a, b) => (CHT.nao[b.uid] | 0) - (CHT.nao[a.uid] | 0) || (b.on | 0) - (a.on | 0)) : [];
+    if (CHT.com && !am.some((a) => a.uid === CHT.com)) CHT.com = null;
+    if (!CHT.com) {
+      if (!CONTA.tk) L.appendChild(ctEl('p', 'chVazio', 'Entre na sua conta pra conversar com seus amigos.'));
+      else if (!am.length) L.appendChild(ctEl('p', 'chVazio', 'Você ainda não tem amigos. Toque no nome de alguém no chat do Mundo pra adicionar!'));
+      am.forEach((a) => {
+        const b = L.appendChild(ctEl('button', 'chAm' + (a.on ? ' on' : '')));
+        b.appendChild(ctEl('span', 'av')).textContent = String(a.nome || '?').slice(0, 1).toUpperCase();
+        const tx = b.appendChild(ctEl('div'));
+        tx.appendChild(ctEl('b')).textContent = a.nome;
+        const ult = (CHT.pv[a.uid] || []).slice(-1)[0];
+        tx.appendChild(ctEl('small')).textContent = ult ? (ult.u === PROF.uid ? 'Você: ' : '') + ult.m : a.on ? (a.st === 'play' ? '🎮 jogando' : '🟢 no lobby') : '⚫ offline';
+        if (CHT.nao[a.uid]) b.appendChild(ctEl('i', 'amgN')).textContent = CHT.nao[a.uid];
+        b.onclick = () => {
+          CHT.com = a.uid;
+          CHT.nao[a.uid] = 0;
+          chatBadge();
+          chatRender();
+        };
+      });
+    } else {
+      const a = am.find((x) => x.uid === CHT.com);
+      const top = L.appendChild(ctEl('div', 'chCom'));
+      top.appendChild(ctEl('button', 'chVolta', '‹')).onclick = () => ((CHT.com = null), chatRender());
+      const nb = top.appendChild(ctEl('button', 'chN'));
+      nb.textContent = a.nome;
+      nb.onclick = () => jgCard(a);
+      top.appendChild(ctEl('small')).textContent = a.on ? (a.st === 'play' ? '🎮 jogando' : '🟢 no lobby') : '⚫ offline';
+      if (a.on && a.st === 'play' && a.sala) top.appendChild(ctEl('button', 'ctBtn sm', '👁️ Assistir')).onclick = () => (chatFecha(), obsAssistir(a));
+      else if (a.on && a.st !== 'play') top.appendChild(ctEl('button', 'ctBtn y sm', '🎮 Convidar')).onclick = (e) => amgConvida(a, e.target);
+      const ms = CHT.pv[a.uid] || [];
+      if (!ms.length) L.appendChild(ctEl('p', 'chVazio', 'Mande um oi pro ' + a.nome + '! 👋'));
+      ms.forEach((m) => chatLinha(L, m, m.u === PROF.uid));
+      envia = (t) => contaApi('chat', { acao: 'pv', uid: a.uid, m: t });
+      dica = 'Mensagem pra ' + a.nome + '...';
+    }
+  } else if (CHT.aba === 'guilda') {
+    const g = GD && GD.d;
+    if (!g) {
+      L.appendChild(ctEl('p', 'chVazio', CONTA.tk ? 'Você ainda não está numa guilda.' : 'Entre na sua conta pra usar a guilda.'));
+      if (CONTA.tk) L.appendChild(ctEl('button', 'ctBtn y', '🛡️ Achar uma guilda')).onclick = () => (chatFecha(), gdAbre());
+    } else {
+      const top = L.appendChild(ctEl('div', 'chCom'));
+      top.appendChild(ctEl('b')).textContent = '🛡️ ' + g.nome;
+      top.appendChild(ctEl('button', 'ctBtn sm', 'Abrir guilda')).onclick = () => (chatFecha(), gdAbre());
+      const ms = (Array.isArray(g.chat) ? g.chat : []).filter((x) => !bloq(x.u));
+      if (!ms.length) L.appendChild(ctEl('p', 'chVazio', 'Nenhuma mensagem na guilda ainda.'));
+      ms.forEach((m) => chatLinha(L, m, m.u === PROF.uid));
+      envia = async (t) => {
+        await contaApi('guilda', { acao: 'chat', m: t });
+        chatGuildaCarrega();
+        return {};
+      };
+      dica = 'Mensagem pra guilda...';
+    }
+  } else {
+    // convites pro time e pedidos de amizade
+    const pd = CONTA.d ? (CONTA.d.pedidos || []).filter((a) => !bloq(a.uid)) : [];
+    if (!CHT.conv.length && !pd.length) L.appendChild(ctEl('p', 'chVazio', 'Nenhum convite agora. Quando um amigo te chamar pro time, aparece aqui.'));
+    pd.forEach((a) => {
+      const r = L.appendChild(ctEl('div', 'chCv'));
+      r.appendChild(ctEl('span', 'cvIc', '👋'));
+      const tx = r.appendChild(ctEl('div'));
+      const nb = tx.appendChild(ctEl('button', 'chN'));
+      nb.textContent = a.nome;
+      nb.onclick = () => jgCard(a);
+      tx.appendChild(ctEl('small')).textContent = 'quer ser seu amigo';
+      r.appendChild(ctEl('button', 'ctBtn y sm', 'Aceitar')).onclick = async (e) => {
+        e.target.disabled = true;
+        await jgAmigos('aceitar', a.uid).catch((er) => toast('😕 ' + er.message));
+        chatRender();
+      };
+      r.appendChild(ctEl('button', 'ctBtn sm ghost', 'Recusar')).onclick = async (e) => {
+        e.target.disabled = true;
+        await jgAmigos('recusar', a.uid).catch((er) => toast('😕 ' + er.message));
+        chatRender();
+      };
+    });
+    CHT.conv
+      .slice()
+      .reverse()
+      .forEach((m) => {
+        const r = L.appendChild(ctEl('div', 'chCv'));
+        r.appendChild(ctEl('span', 'cvIc', '🎮'));
+        const tx = r.appendChild(ctEl('div'));
+        const nb = tx.appendChild(ctEl('button', 'chN'));
+        nb.textContent = m.de.nome;
+        nb.onclick = () => jgCard({ uid: m.de.uid, nome: m.de.nome, vf: m.de.vf });
+        const velho = Date.now() - m.t > 10 * 60e3;
+        tx.appendChild(ctEl('small')).textContent = 'te chamou pro time · ' + chtHora(m.t) + (velho ? ' (pode ter acabado)' : '');
+        r.appendChild(ctEl('button', 'ctBtn y sm', 'Entrar')).onclick = () => (chatFecha(), convEntra(m));
+      });
+  }
+  // escrever
+  if (envia) {
+    const F = box.appendChild(ctEl('div', 'chEsc'));
+    if (!CONTA.tk) {
+      F.appendChild(ctEl('p', 'chVazio', 'Entre na sua conta pra conversar.'));
+    } else {
+      if (CHT.aba === 'mundo') {
+        const Q = F.appendChild(ctEl('div', 'chRap'));
+        ['Bora jogar? 🎮', 'Alguém pra esquadrão?', 'Me adiciona! 🤝', 'GG! 🏆'].forEach((t) => (Q.appendChild(ctEl('button', '', t)).onclick = () => mandar(t)));
+      }
+      const R = F.appendChild(ctEl('div', 'chLinha'));
+      const inp = R.appendChild(ctEl('input'));
+      inp.id = 'chIn';
+      inp.maxLength = 120;
+      inp.placeholder = dica;
+      inp.autocomplete = 'off';
+      if (digitando != null) inp.value = digitando;
+      const bt = R.appendChild(ctEl('button', 'ctBtn y', 'ENVIAR'));
+      const mandar = async (t) => {
+        t = String(t || '').trim();
+        if (!t) return;
+        if (Date.now() - CHT.env < 1500) return toast('Calma! Espere um segundinho.');
+        CHT.env = Date.now();
+        bt.disabled = true;
+        try {
+          const j = await envia(t);
+          inp.value = '';
+          if (j && j.msg) chatRecebe({ c: CHT.aba === 'amigos' ? 'pv' : 'mundo', msg: j.msg });
+        } catch (e) {
+          toast('😕 ' + e.message);
+        }
+        bt.disabled = false;
+        const i2 = document.getElementById('chIn');
+        if (i2 && matchMedia('(pointer:fine)').matches) i2.focus();
+      };
+      bt.onclick = () => mandar(inp.value);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') mandar(inp.value);
+      });
+      if (digitando != null) inp.focus();
+    }
+  }
+  if (noFim || !manter) L.scrollTop = L.scrollHeight;
+  else if (velho) L.scrollTop = velho.scrollTop;
+}
+// guarda o convite pro time (aparece na aba CONVITES)
+function convGuarda(m) {
+  if (!m || !m.de) return;
+  CHT.conv = CHT.conv.filter((x) => x.de.uid !== m.de.uid).concat(Object.assign({}, m, { t: Date.now() }));
+  if (CHT.conv.length > 15) CHT.conv.shift();
+  CHT.convNovo++;
+  chatBadge();
+}
+async function convEntra(m) {
+  if (!inLobby) return toast('Termine a partida para entrar no time do seu amigo.');
+  if (MM) mmCancel(true);
+  ['modeSel', 'charSel', 'vault', 'shop', 'royale', 'amgP', 'contaP'].forEach((k) => {
+    const e = document.getElementById(k);
+    if (e) e.classList.remove('open');
+  });
+  try {
+    await netJoin(m.sala, false);
+    closeNet();
+    toast('👥 Você entrou no time de ' + m.de.nome + '! Ele aperta JOGAR e vocês vão juntos.');
+  } catch (e) {
+    toast('😕 Não deu pra entrar: o time pode já ter começado a partida.');
+  }
+}
+// tocar no amigo que está jogando: vai assistir (se a partida dele for numa sala)
+function obsTocar(a) {
+  if (a.sala) return obsAssistir(a);
+  toast('🎮 ' + a.nome + ' está numa partida offline. Quando ele jogar com conta, dá pra assistir.');
 }
 
 function init() {
@@ -43798,8 +44422,11 @@ function ffV2Build() {
   const ch = fvEl('div', 'fvChat', '<button class="fvChB" title="Amigos">👥</button><button class="fvChB" title="Guilda">💬</button><span id="fvChT"></span>');
   ch.id = 'fvChat';
   ch.children[0].onclick = () => amgOuSala();
-  ch.children[1].onclick = () => gdAbre();
+  ch.children[1].onclick = () => chatAbre();
+  ch.children[1].title = 'Chat';
+  ch.querySelector('#fvChT').onclick = () => chatAbre('mundo');
   L.appendChild(ch);
+  setTimeout(chatCarrega, 1500); // v199: já mostra a última conversa do mundo
   // --- logo na barra de baixo ---
   const bar = L.querySelector('.ffBar');
   if (bar && !bar.querySelector('.fvLogo')) bar.prepend(fvEl('span', 'fvLogo', 'W<b>B</b>'));
@@ -43932,20 +44559,23 @@ function fvAmigos() {
     FV.amgOpen = !FV.amgOpen;
     fvAmigos();
   };
-  if (!FV.amgOpen) return;
+  if (!FV.amgOpen) return amgBadge();
   const lst = am.slice(0, 5);
   lst.forEach((a) => {
     const b = C.appendChild(fvEl('button', 'fvAmgA' + (a.on ? ' on' : '')));
     b.appendChild(fvEl('span', 'av')).textContent = String(a.nome || '?').slice(0, 1).toUpperCase();
     b.appendChild(fvEl('small')).textContent = a.nome;
     if (a.on) b.appendChild(fvEl('i', a.st === 'play' ? 'st play' : 'st'));
-    b.title = a.nome + (a.on ? (a.st === 'play' ? ' · jogando' : ' · no lobby (toque pra convidar)') : ' · offline');
-    b.onclick = () => (a.on && a.st !== 'play' ? amgConvida(a) : amgAbre('amigos'));
+    b.title = a.nome + (a.on ? (a.st === 'play' ? ' · jogando (toque pra assistir)' : ' · no lobby (toque pra convidar)') : ' · offline');
+    if (a.on && a.st === 'play') b.appendChild(fvEl('em', 'olho', '👁'));
+    b.onclick = () => (a.on && a.st !== 'play' ? amgConvida(a) : a.on && a.st === 'play' ? obsTocar(a) : amgAbre('amigos')); // v199: jogando = assistir
   });
   const add = C.appendChild(fvEl('button', 'fvAmgA add', '<span class="av">＋</span><small>Amigos</small>'));
-  add.onclick = () => amgAbre(CONTA.tk ? 'online' : 'amigos');
+  add.onclick = () => amgAbre(CONTA.d && (CONTA.d.pedidos || []).length ? 'pedidos' : CONTA.tk ? 'online' : 'amigos'); // v198: tem pedido? abre direto nos pedidos
+  amgBadge();
 }
 function fvChat() {
+  if (CHT.ok) return chatTicker(); // v199
   const T = document.getElementById('fvChT');
   if (!T) return;
   const c = GD.d && Array.isArray(GD.d.chat) ? GD.d.chat.filter((m) => !m.s) : [];
@@ -45140,7 +45770,7 @@ function mmTick() {
       MM.nq = Q.length;
       if (lead && lead.id === mmMe()) {
         if (Q.length > 1 && (el >= 6 || Q.length >= 8)) mmFound('lead', Q.length);
-        else if (Q.length === 1 && el >= MM.solo + 2) mmFound('solo');
+        else if (Q.length === 1 && el >= MM.solo + 2) mmFound(CONTA.tk ? 'lead' : 'solo', 1); // v199: com conta, a partida fica numa sala (dá pra assistir)
       } else if (lead && lead.qk) mmFound('join', 0, lead.qk);
       else if (el > 16) mmFound('solo'); // o primeiro da fila sumiu: vai sozinho
     } else if (el >= MM.solo) mmFound('solo');
@@ -45203,7 +45833,7 @@ function mmFound(kind, n, code) {
     MM.map = mmPickMap(); // já sorteia: quem entra junto monta o mapa enquanto espera
     MM.code = 'P' + netNewCode().slice(1);
     MM.qk = MM.code + '~' + MM.map;
-    MM.goT = Date.now() + 4200;
+    MM.goT = Date.now() + (n > 1 ? 4200 : 2200); // v199: sozinho não precisa esperar ninguém
     netLobbyPresence();
     mmBanner(MM.map, n);
     mmPreMap(MM.map);
@@ -47329,6 +47959,7 @@ function wbSalaServidor(url) {
         }
         if (m.t === 'rein') return reinSet(m.ate); // v134: o Criador avisou que vai atualizar
         if (m.t === 'ban') return contaMsg(m); // v139: conta suspensa agora
+        if (m.t === 'chat') return chatRecebe(m); // v199
         if (m.t === 'ct' || m.t === 'conv' || m.t === 'auth' || m.t === 'gch' || m.t === 'ev') {
           if (typeof contaMsg === 'function') contaMsg(m);
           return;
@@ -47455,6 +48086,7 @@ function contaAplica(d) {
   // presentes novos
   // v131: presente novo vai pro CORREIO (ícone ✉️ no canto do lobby), não abre mais no meio da tela
   if (d && d.caixa && d.caixa.length > ((antes && antes.caixa && antes.caixa.length) || 0)) setTimeout(() => giftAvisa(d.caixa.length), 700);
+  pedidoAvisa(d); // v198
   amgBadge();
 }
 // ---------- começo: confere a sessão e, se não tem conta, oferece criar ----------
@@ -47852,17 +48484,50 @@ function verDaPres(ch) {
 }
 
 /* ---------- AMIGOS ---------- */
+/* ======================================================================
+   v198 — pedido de amizade aparece de verdade (bolinha vermelha no botão
+   de amigos certo + aviso quando chega um pedido novo)
+   ====================================================================== */
 function amgBadge() {
-  const n = CONTA.d ? (CONTA.d.pedidos || []).length : 0,
-    b = document.getElementById('lbNet');
-  if (!b) return;
-  let s = b.querySelector('.amgN');
-  if (!n) return s && s.remove();
-  if (!s) s = b.appendChild(ctEl('i', 'amgN'));
-  s.textContent = n;
+  const n = CONTA.d ? (CONTA.d.pedidos || []).filter((a) => !(typeof jgBloq === 'function' && jgBloq(a.uid))).length : 0;
+  // todos os botões que abrem os amigos: o de cima, o 👥 de baixo e o "+ Amigos" da coluna
+  const alvos = [document.getElementById('lbNet'), document.querySelector('#fvChat .fvChB'), document.querySelector('#fvAmg .fvAmgA.add'), typeof FV === 'object' && !FV.amgOpen ? document.querySelector('#fvAmg .fvAmgT') : null];
+  const tg = document.querySelector('#fvAmg .fvAmgT'); // coluna aberta: a bolinha fica só no "+ Amigos"
+  if (tg && typeof FV === 'object' && FV.amgOpen) {
+    const s0 = tg.querySelector(':scope > .amgN');
+    if (s0) s0.remove();
+    tg.classList.remove('temPed');
+  }
+  for (const b of alvos) {
+    if (!b) continue;
+    let s = b.querySelector(':scope > .amgN');
+    if (!n) {
+      if (s) s.remove();
+      b.classList.remove('temPed');
+      continue;
+    }
+    if (!s) s = b.appendChild(ctEl('i', 'amgN'));
+    s.textContent = n > 9 ? '9+' : n;
+    b.classList.add('temPed');
+  }
 }
+// chegou pedido novo: avisa (só no lobby; na partida fica a bolinha pra depois)
+const PED = { vistos: null };
+function pedidoAvisa(d) {
+  try {
+    const L = (d && d.pedidos) || [];
+    const ids = new Set(L.map((a) => a.uid));
+    if (PED.vistos === null) {
+      PED.vistos = ids;
+      if (L.length && inLobby) setTimeout(() => toast('👥 Você tem ' + L.length + (L.length > 1 ? ' pedidos' : ' pedido') + ' de amizade! Toque em Amigos pra ver.'), 2500);
+      return;
+    }
+    PED.vistos = ids; // pedido novo na hora: o aviso vem pela conexão do jogo (sem repetir aqui)
+  } catch (e) {}
+}
+
 function amgOuSala() {
-  if (contaPode()) amgAbre();
+  if (contaPode()) amgAbre(CONTA.d && (CONTA.d.pedidos || []).length ? 'pedidos' : undefined); // v198: tem pedido? abre direto nele
   else openNet();
 }
 function amgAbre(tab) {
@@ -48141,6 +48806,7 @@ async function amgConvida(a, b) {
 }
 // alguém te chamou
 function convShow(m) {
+  convGuarda(m); // v199
   let C = document.getElementById('convPop');
   if (!C) {
     C = ctEl('div');

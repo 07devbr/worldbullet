@@ -2280,6 +2280,73 @@ function responde(res, st, o) {
   res.writeHead(st, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS));
   res.end(JSON.stringify(o));
 }
+// ---------------- v199: CHAT igual FF (Mundo + Amigos) ----------------
+// fica na memória do servidor (igual o chat do mundo do FF: reiniciou, começa de novo)
+const CHAT = { mundo: [], pv: new Map() };
+const CHAT_RUIM = ['porra', 'caralho', 'krl', 'crl', 'merda', 'puta', 'puto', 'putinha', 'fdp', 'vsf', 'vtnc', 'tnc', 'pqp', 'buceta', 'bct', 'arrombado', 'arrombada', 'viado', 'viadinho', 'cuzao', 'cuzão', 'desgraçado', 'desgracado', 'otario', 'otário', 'retardado', 'retardada', 'piranha', 'vagabunda', 'vagabundo', 'corno', 'pau no cu', 'filho da puta', 'foda', 'foder', 'fodase', 'foda-se'];
+const CHAT_RE = new RegExp('(^|[^a-zà-ú])(' + CHAT_RUIM.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?=$|[^a-zà-ú])', 'gi');
+function chatLimpa(t) {
+  let m = limpaTxt(t, 120).replace(/\s+/g, ' ');
+  // nada de link, telefone, @ de rede social ou e-mail (ninguém leva ninguém pra fora do jogo)
+  m = m
+    .replace(/\S+@\S+\.\S+/g, '***')
+    .replace(/(https?:\/\/|www\.)\S*/gi, '***')
+    .replace(/\b[\w-]+\.(com|net|org|br|gg|io|me|ly|xyz|app|site|link|tk|co)\b(\/\S*)?/gi, '***')
+    .replace(/(\+?\d[\d\s().-]{7,}\d)/g, '***')
+    .replace(/(^|\s)@[\w.]{3,}/g, '$1***');
+  m = m.replace(CHAT_RE, (x, a, w) => a + w[0] + '*'.repeat(Math.max(1, w.length - 1)));
+  return m.trim();
+}
+const pvChave = (a, b) => (a < b ? a + ':' + b : b + ':' + a);
+const chatId = () => crypto.randomBytes(4).toString('hex');
+API.chat = async function (b) {
+  const ac = String(b.acao || 'ler');
+  if (ac === 'ler') {
+    let r = null;
+    try {
+      r = b.token ? await quem(b) : null;
+    } catch (e) {}
+    const out = { mundo: CHAT.mundo.slice(-50), pv: [] };
+    if (r)
+      for (const f of arr(r.amigos)) {
+        const L = CHAT.pv.get(pvChave(r.uid, f));
+        if (L && L.length) out.pv.push({ com: f, msgs: L.slice(-40) });
+      }
+    return out;
+  }
+  const r = await quem(b);
+  const m = chatLimpa(b.m);
+  if (!m || m.replace(/\*/g, '').trim().length === 0) throw new Erro(400, 'Escreva a mensagem.');
+  if (ac === 'mundo') {
+    if (estourou('chm:' + r.uid, 1, 3000) || estourou('chm2:' + r.uid, 12, 60e3)) throw new Erro(429, 'Calma! Espere uns segundinhos pra mandar de novo.');
+    const msg = { id: chatId(), u: r.uid, n: r.nome, vf: r.vf | 0, m, t: Date.now() };
+    CHAT.mundo.push(msg);
+    if (CHAT.mundo.length > 80) CHAT.mundo.splice(0, CHAT.mundo.length - 80);
+    const pk = pack({ t: 'chat', c: 'mundo', msg });
+    for (const o of clients.values()) send(o, pk);
+    return { ok: true, msg };
+  }
+  if (ac === 'pv') {
+    const para = String(b.uid || '');
+    if (!arr(r.amigos).includes(para)) throw new Erro(403, 'Só dá pra mandar mensagem pra amigos.');
+    if (estourou('chp:' + r.uid, 30, 60e3)) throw new Erro(429, 'Calma! Muitas mensagens seguidas.');
+    const a = await alvo(para);
+    const msg = { id: chatId(), u: r.uid, n: r.nome, vf: r.vf | 0, para, m, t: Date.now() };
+    if (!bloqueou(a, r.uid)) {
+      const k = pvChave(r.uid, para);
+      const L = CHAT.pv.get(k) || [];
+      L.push(msg);
+      if (L.length > 60) L.splice(0, L.length - 60);
+      CHAT.pv.delete(k);
+      CHAT.pv.set(k, L);
+      if (CHAT.pv.size > 5000) CHAT.pv.delete(CHAT.pv.keys().next().value); // a conversa mais antiga sai
+      avisa(para, { t: 'chat', c: 'pv', msg });
+    }
+    avisa(r.uid, { t: 'chat', c: 'pv', msg }); // seus outros aparelhos
+    return { ok: true, msg };
+  }
+  throw new Erro(400, 'Ação desconhecida.');
+};
 function apiHttp(req, res, url) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, CORS);
