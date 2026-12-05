@@ -14529,7 +14529,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v200 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v201 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17987,7 +17987,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 200;
+const WB_VER = 201;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -23357,6 +23357,43 @@ function netRecvGel(peer, pr) {
     }
     NET.gdseen[peer] = top;
   }
+}
+
+/* ======================================================================
+   v201 — BOTS CAEM ESPALHADOS PELO MAPA
+   Antes, quase metade dos bots mirava "onde eu estou agora". Depois da sala de espera isso era a
+   cabine do avião (que fica em cima do Zerão no Macapá) e eles caíam todos juntos lá.
+   Agora cada bot (ou cada time) sorteia um lugar do mapa — casas, prédios, áreas abertas —
+   e prefere um lugar longe de onde os outros já vão cair (ainda pode ter 2-3 no mesmo bairro, igual FF).
+   ====================================================================== */
+const POUSO = [];
+function botPousoAlvo() {
+  let best = null,
+    bestD = -1;
+  for (let k = 0; k < 12; k++) {
+    let x, z;
+    if (Math.random() < 0.65 && houseSpots.length) {
+      const hs = houseSpots[Math.floor(Math.random() * houseSpots.length)];
+      x = hs.x + rnd(-2, 2);
+      z = hs.z + rnd(-2, 2);
+    } else {
+      x = rnd(-MAPH + 25, RIVER_X - 20);
+      z = rnd(-MAPH + 25, MAPH - 25);
+      if (coastD(x, z) < 25) continue; // nada de cair no mar
+    }
+    // embaixo da cabine da sala de espera não (era lá que todo mundo caía)
+    if (MAP.tr && Math.hypot(x - MAP.tr.x, z - MAP.tr.z) < 25 && Math.random() < 0.7) continue;
+    let dm = 1e9;
+    for (const q of POUSO) dm = Math.min(dm, Math.hypot(q.x - x, q.z - z));
+    if (dm > bestD) {
+      bestD = dm;
+      best = { x, z };
+    }
+    if (dm > 35) break;
+  }
+  if (!best) best = { x: rnd(-60, 60), z: rnd(-60, 60) };
+  POUSO.push(best);
+  return [best.x, best.z];
 }
 
 function init() {
@@ -38918,13 +38955,7 @@ function startBotDrop(b) {
     p = g.position,
     st = plane.userData.start,
     zr = zoneRange();
-  let tx = p.x,
-    tz = p.z;
-  if (Math.random() < 0.55 && houseSpots.length) {
-    const hs = houseSpots[Math.floor(Math.random() * houseSpots.length)];
-    tx = hs.x + rnd(-2, 2);
-    tz = hs.z + rnd(-2, 2);
-  }
+  let [tx, tz] = b.puppet || (SQ && b.team > 0 && SQDROP[b.team]) ? [p.x, p.z] : botPousoAlvo(); // v201: cada um num lugar do mapa
   if (SQ && b.team > 0) {
     const T = SQDROP[b.team] || (SQDROP[b.team] = { x: tx, z: tz });
     tx = T.x + rnd(-6, 6);
@@ -39655,6 +39686,7 @@ function startMatchNow() {
   knock = null;
   reviveSt = null;
   for (const k in SQDROP) delete SQDROP[k];
+  POUSO.length = 0; // v201
   document.body.classList.toggle('squad', SQ);
   if (!isTrain()) {
     STATS.matches++; // treino não conta como partida
