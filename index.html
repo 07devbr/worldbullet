@@ -14130,6 +14130,10 @@
   body.lb2 #lbSnow {
     display: none;
   }
+  /* v193: faixa do evento fica por baixo das configurações (antes aparecia por cima do painel) */
+  #evBar {
+    z-index: 39;
+  }
 </style>
 </head>
 <body>
@@ -14143,7 +14147,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v192 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v193 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -14411,7 +14415,7 @@ const DEF = {
   hudStyle: 'ff', // 'ff' = botões no estilo Free Fire (ícones), 'classic' = os antigos com texto
   tips: true,
   cross: true,
-  crossSize: 16,
+  crossSize: 24, // v193: tamanho fixo da mira
   crossColor: '#ffffff',
   diff: 'normal',
   nbots: 19,
@@ -14428,7 +14432,7 @@ const DEF = {
 // Configurações organizadas em abas. { tab, ic, h, d } abre uma aba; { sub } é um subtítulo dentro dela.
 // Cada opção: k = chave em S; t = tipo (range / check / seg / color / action / keys); l = nome; d = explicação curta.
 const SCHEMA = [
-  { tab: 'mira', ic: '🎯', h: 'Mira', d: 'Como a mira te ajuda e como ela aparece na tela' },
+  { tab: 'mira', ic: '🎯', h: 'Mira', d: 'Como a mira te ajuda a acertar' },
   {
     k: 'assist',
     t: 'seg',
@@ -14445,10 +14449,6 @@ const SCHEMA = [
     },
   },
   { k: 'autoFire', t: 'check', l: '🔫 Tiro automático', d: 'Atira sozinho quando a mira passa em cima do inimigo.' },
-  { sub: 'Mira na tela' },
-  { k: 'cross', t: 'check', l: 'Mostrar mira' },
-  { k: 'crossSize', t: 'range', l: 'Tamanho da mira', min: 8, max: 40, step: 1, fmt: (v) => v + ' px' },
-  { k: 'crossColor', t: 'color', l: 'Cor da mira' },
 
   { tab: 'ctrl', ic: '🎮', h: 'Controles', d: 'Sensibilidade e ajudas automáticas' },
   { sub: '🎯 Sensibilidade (igual ao Free Fire)' },
@@ -14527,7 +14527,7 @@ const SCHEMA = [
   { k: 'fov', t: 'range', l: 'Campo de visão', min: 50, max: 90, step: 1, fmt: (v) => v + '°' },
   { k: 'shake', t: 'check', l: 'Tremor da câmera', d: 'Treme um pouquinho ao atirar e ao tomar dano.' },
 
-  { tab: 'hud', ic: '📱', h: 'Botões', d: 'Tamanho, posição e visual dos botões na tela' },
+  { tab: 'hud', ic: '👆', h: 'Botões', d: 'Tamanho, posição e visual dos botões na tela' },
   {
     t: 'action',
     l: 'Posição e tamanho de cada botão',
@@ -14901,6 +14901,9 @@ if (!S.perfV) {
   S.quality = 'auto';
   S.perfV = 1;
 }
+S.cross = true; // v193: mira fixa, sem ajuste
+S.crossSize = 24;
+S.crossColor = '#ffffff';
 if (!['std', 'prec', 'off'].includes(S.assist)) S.assist = S.assist === 'off' ? 'off' : S.assist === 'low' ? 'prec' : 'std';
 if (!S.weakV) {
   S.weakV = 1;
@@ -17596,7 +17599,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 192;
+const WB_VER = 193;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -21505,6 +21508,7 @@ const UI_SVG = {
   cartao: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-4-5 4-5 4 5-4 5z',
   olho: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
   play: 'M8 5v14l11-7z',
+  toque: 'M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z',
   controle: 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
 };
 const EMO2IC = {
@@ -21515,7 +21519,7 @@ const EMO2IC = {
   '🔒': 'cadeado', '🔐': 'cadeado', '🔥': 'fogo', '🪂': 'paraquedas', '🌐': 'globo', '📍': 'pino', '✔': 'check', '✅': 'check', '😀': 'emote', '😎': 'emote',
   '🖼': 'quadro', '🏳': 'bandeira', '🚩': 'bandeira', '👕': 'roupa', '🔊': 'som', '🔈': 'som', '🔘': 'botao', '🖥': 'tela', '📱': 'tela', '👑': 'coroa', '⚔': 'espadas', '🪙': 'moeda',
   '👤': 'pessoa', '☁': 'nuvem', '😄': 'emote', '😃': 'emote', '💃': 'emote', '📦': 'cofre', '🎒': 'mochila', '🎛': 'ajustes', '🏝': 'ilha',
-  '🧠': 'cabeca', '💥': 'dano', '🏁': 'bandeira', '⬆': 'subir', '🃏': 'cartao', '👁': 'olho', '▶': 'play',
+  '🧠': 'cabeca', '💥': 'dano', '🏁': 'bandeira', '⬆': 'subir', '🃏': 'cartao', '👁': 'olho', '▶': 'play', '👆': 'toque',
 };
 function icSvg(n) {
   return UI_SVG[n] ? '<svg class="uiI uiI-' + n + '" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + UI_SVG[n] + '"/></svg>' : '';
