@@ -14171,7 +14171,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v196 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v197 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -14991,6 +14991,9 @@ if (PROF.mode === 'squad') {
   PROF.team = 4;
 }
 if (![1, 2, 4].includes(PROF.team)) PROF.team = 1;
+// v197: fechou e abriu o jogo de novo: volta pro Battle Royale normal, solo (4v4/esquadrão não ficam salvos)
+PROF.mode = 'casual';
+PROF.team = 1;
 // personagens viraram skins do Royale: quem já usava um ganha a skin dele de presente
 if (!PROF.mdlV) {
   PROF.mdlV = 1;
@@ -17623,7 +17626,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 196;
+const WB_VER = 197;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -22243,6 +22246,66 @@ function rsPontoSeguro(x, z) {
   } catch (e) {}
 })();
 
+/* ======================================================================
+   v197 — o que é do lobby fica no lobby, o que é da partida fica na partida
+   ====================================================================== */
+// começou a partida: fecha tudo que é do lobby (correio, perfil, loja, Royale, cofre, passe...)
+function fechaLobbyTudo() {
+  const tenta = (f) => {
+    try {
+      f();
+    } catch (e) {}
+  };
+  const aberto = (id, cls) => {
+    const e = document.getElementById(id);
+    return !!(e && e.classList.contains(cls || 'open'));
+  };
+  if (aberto('shop')) tenta(closeShop);
+  if (aberto('royale')) tenta(closeRoyale);
+  if (aberto('rlSpin')) {
+    tenta(() => (rlBusy = false));
+    tenta(closeRlSpin);
+  }
+  if (aberto('vault')) tenta(closeVault);
+  if (aberto('passPanel')) tenta(closePass);
+  if (aberto('charSel')) tenta(chCloseSel);
+  if (aberto('netPanel')) tenta(closeNet);
+  tenta(salaFecha);
+  tenta(jgFecha);
+  // telas cheias (missões, eventos, ranking, guilda, perfil...) e janelinhas (correio, amigos, presentes...)
+  document.querySelectorAll('.fvScr.open').forEach((P) => tenta(() => fvFecha(P)));
+  document.querySelectorAll('.ctBg.open, .sheetBg.open, #modeSel.open').forEach((P) => P.classList.remove('open'));
+  const rk = document.getElementById('rankM');
+  if (rk && rk.style.display === 'flex') rk.style.display = 'none';
+  // "SUBIU DE NÍVEL / NOVA PATENTE" aberto: guarda pra mostrar de novo quando voltar pro lobby
+  const pm = document.getElementById('premio');
+  if (pm && pm.classList.contains('on')) {
+    pm.classList.remove('on');
+    tenta(() => {
+      PREMIO.aberto = false;
+      if (premioMostra.ult) PREMIO.fila.unshift(premioMostra.ult);
+    });
+  }
+  ['anPeq', 'dailyPanel', 'dailyBox'].forEach((id) => {
+    const e = document.getElementById(id);
+    if (e) e.classList.remove('open');
+  });
+  if (document.getElementById('settings').style.display === 'flex') tenta(closeSettings);
+  tenta(closeEmoteWheel);
+  document.body.classList.remove('ffPanel', 'fvScrOpen');
+}
+// voltou pro lobby: fecha o que é da partida (mapa grande, roda de emotes, mochila do chão)
+function fechaPartidaTudo() {
+  const tenta = (f) => {
+    try {
+      f();
+    } catch (e) {}
+  };
+  if (typeof bigMapOpen !== 'undefined' && bigMapOpen) tenta(closeBigMap);
+  tenta(closeEmoteWheel);
+  tenta(closeBox);
+}
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -22364,7 +22427,7 @@ function animate() {
   autoTune(nowMs);
   fxTick(nowMs);
   const rawD = clock.getDelta(),
-    dt = (paused && !NET.mid) || inLobby ? 0 : Math.min(rawD, 0.1), // até 10 FPS o jogo não fica em câmera lenta
+    dt = (paused && hudEdit && !NET.mid) || inLobby ? 0 : Math.min(rawD, 0.1), // v197: configurações não pausam a partida // até 10 FPS o jogo não fica em câmera lenta
     ldt = inLobby && !paused ? Math.min(rawD, 0.05) : dt, // no lobby o jogo fica parado, mas o boneco continua vivo (respirando, emotes)
     t = clock.elapsedTime;
   fpsN++;
@@ -38499,6 +38562,7 @@ function startMatch() {
   });
 }
 function startMatchNow() {
+  fechaLobbyTudo(); // v197: correio, loja, cofre... não entram na partida
   setTimeout(rsInit, 0); // v143: torres de ressurgimento desta partida
   sqhReset(); // v144
   fimReset();
@@ -39310,6 +39374,7 @@ function premioTick() {
 }
 function premioMostra(P) {
   PREMIO.aberto = true;
+  premioMostra.ult = P; // v197: se a partida começar com ele aberto, volta depois
   let E = document.getElementById('premio');
   if (!E) {
     E = document.createElement('div');
@@ -43124,6 +43189,7 @@ function renderRank() {
 
 function enterLobby() {
   espStop();
+  fechaPartidaTudo(); // v197
   if (NET.mmRoom) {
     NET.mmRoom = false; // sala do matchmaking: acabou a partida, cada um volta sozinho
     setTimeout(() => netLeave(), 300);
