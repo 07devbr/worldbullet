@@ -386,10 +386,10 @@ function bancoSupabase() {
     },
     async onlineInfo(uids) {
       if (!uids.length) return [];
-      return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto,av:perfil->av,bn:perfil->bn,ch:perfil->ch'); // v178: avatar e banner na lista
+      return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto,av:perfil->av,bn:perfil->bn,ch:perfil->ch,tt:perfil->tt'); // v178: avatar e banner na lista
     },
     async ranking() {
-      const q = 'uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,wins:stats->wins,kills:stats->kills';
+      const q = 'uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,wins:stats->wins,kills:stats->kills,tmp:stats->tmp,tt:perfil->tt'; // v202
       try {
         return await sbReq('GET', '?select=' + q + ',guilda&limit=5000');
       } catch (e) {
@@ -421,7 +421,7 @@ function bancoLocal() {
   const pub = (r) => {
     const o = {};
     for (const k of PUB_COLS.split(',')) o[k] = r[k];
-    for (const k of ['av', 'bn', 'ch']) o[k] = r.perfil ? r.perfil[k] : undefined; // v141
+    for (const k of ['av', 'bn', 'ch', 'tt']) o[k] = r.perfil ? r.perfil[k] : undefined; // v141 (+ título v202)
     return cp(o);
   };
   return {
@@ -481,10 +481,10 @@ function bancoLocal() {
       return uids
         .map((u) => M.get(u))
         .filter(Boolean)
-        .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, oculto: (r.perfil || {}).oculto, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch }));
+        .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, oculto: (r.perfil || {}).oculto, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch, tt: (r.perfil || {}).tt }));
     },
     async ranking() {
-      return [...M.values()].map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, guilda: r.guilda || null, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, wins: (r.stats || {}).wins, kills: (r.stats || {}).kills }));
+      return [...M.values()].map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, guilda: r.guilda || null, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, wins: (r.stats || {}).wins, kills: (r.stats || {}).kills, tmp: (r.stats || {}).tmp, tt: (r.perfil || {}).tt }));
     },
   };
 }
@@ -813,15 +813,26 @@ function onlineDe(uid) {
 }
 // v163: avatar e banner exclusivos de quem é verificado (chegam no correio; somem se perder o selo)
 const VF_ITENS = ['av_verificado', 'bn_verificado'];
+// v202: temporada do ranqueado (14 dias) — a mesma conta do jogo. Temporada 13 começou em 05/12/2026 00:00 (Brasília)
+const TEMP_EPOCH = Date.UTC(2026, 11, 5, 3),
+  TEMP_DUR = 14 * 864e5,
+  TEMP_N0 = 13;
+const tmpAtual = (t = Date.now()) => (t < TEMP_EPOCH ? TEMP_N0 - 1 : TEMP_N0 + Math.floor((t - TEMP_EPOCH) / TEMP_DUR));
+const tmpFim = () => TEMP_EPOCH + (tmpAtual() - TEMP_N0 + 1) * TEMP_DUR;
 const VF_KIT = { id: 'vfkit', de: 'WorldBullet', item: { tipo: 'vfkit', msg: '💙 Valeu por ser verificado! Seu avatar, banner e a skin de arma Celestial chegaram. Eles ficam com você enquanto tiver o selo.' } };
 // v133: avatar, banner e personagem aparecem para os amigos (só o nome do item, nada pessoal)
 const pfCampo = (r, k) => {
   const v = r && r.perfil && typeof r.perfil === 'object' ? r.perfil[k] : r ? r[k] : null; // v141: listas trazem av/bn/ch soltos
   if (typeof v !== 'string' || !/^[a-z0-9_]{1,30}$/.test(v)) return undefined;
   if (VF_ITENS.includes(v) && !((r.vf | 0) > 0)) return undefined; // v163: perdeu o verificado = volta o padrão
+  if (k === 'tt') {
+    // v202: título da temporada (t4 Diamante, t5 Mestre, t6 Lenda) só de temporada que já acabou
+    const m = /^t([4-6])_(\d{1,3})$/.exec(v);
+    if (!m || +m[2] >= tmpAtual() || +m[2] < 12) return undefined;
+  }
   return v;
 };
-const publico = (r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, on: !!onlineDe(r.uid), av: pfCampo(r, 'av'), bn: pfCampo(r, 'bn'), ch: pfCampo(r, 'ch'), visto: r.visto || null }); // v141: visto = última vez no jogo
+const publico = (r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, on: !!onlineDe(r.uid), av: pfCampo(r, 'av'), bn: pfCampo(r, 'bn'), ch: pfCampo(r, 'ch'), tt: pfCampo(r, 'tt'), visto: r.visto || null }); // v141: visto = última vez no jogo
 // v141: bloqueou? (a lista fica no perfil da pessoa)
 const bloqueou = (a, uid) => !!(a && a.perfil && Array.isArray(a.perfil.bloq) && a.perfil.bloq.includes(uid));
 async function minha(r, full) {
@@ -1083,6 +1094,25 @@ const ITENS_D = {
   'g:g_favo': [349, 'Favo de Ouro'],
 };
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
+// v203: itens que o Criador LANÇA na loja de diamantes pelo Painel (skins de parede, avatares, banners...)
+// ficam na config 'loja_extra' como { 'cat:id': [preço, nome] } e somam com os fixos de cima
+const LOJA_CATS = ['ch', 'g', 'p', 'e', 'a', 'b', 'w'];
+const LJX = { t: 0, v: null };
+async function lojaExtra(forca) {
+  if (forca || !LJX.v || Date.now() - LJX.t > 20e3) {
+    try {
+      const v = await XB.c.get('loja_extra');
+      LJX.v = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) {
+      if (!LJX.v) LJX.v = {};
+    }
+    LJX.t = Date.now();
+  }
+  return LJX.v;
+}
+async function lojaItens() {
+  return Object.assign({}, ITENS_D, await lojaExtra());
+}
 // v169: correio se limpa sozinho — presente/mensagem com mais de 20 dias some
 const CORREIO_MS = 20 * 864e5;
 const caixaValida = (cx) => arr(cx).filter((x) => x && (!x.t || Date.now() - x.t < CORREIO_MS));
@@ -1138,7 +1168,7 @@ async function recargaTotal(uid, ev) {
     .reduce((a, q) => a + n0(q.diamantes), 0);
 }
 // confere o evento que o Criador mandou salvar
-const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm'];
+const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm', 'w']; // w = skin da parede de gel (v203)
 function rcValida(b) {
   const nome = limpaTxt(b.nome, 40),
     ini = Date.parse(String(b.ini || '')),
@@ -1280,8 +1310,8 @@ async function carregaRank() {
     RANK.p = DB.ranking()
       .then((rows) => {
         const L = (rows || [])
-          .filter((r) => r && !r.banido)
-          .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, g: r.guilda || null, rp: Math.max(0, +r.rp || 0), st4: Math.max(0, +r.st4 || 0), wins: +r.wins || 0, kills: +r.kills || 0 }));
+          .filter((r) => r && !r.banido && +r.tmp === tmpAtual()) // v202: só quem jogou nesta temporada (14 dias)
+          .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, g: r.guilda || null, rp: Math.max(0, +r.rp || 0), st4: Math.max(0, +r.st4 || 0), wins: +r.wins || 0, kills: +r.kills || 0, tt: pfCampo(r, 'tt') }));
         RANK.br = L.filter((r) => r.rp > 0).sort((a, b) => b.rp - a.rp || b.wins - a.wins);
         RANK.cs = L.filter((r) => r.st4 > 0).sort((a, b) => b.st4 - a.st4 || b.wins - a.wins);
         RANK.pts = {};
@@ -1534,7 +1564,7 @@ const API = {
     const jog = L.filter((x) => x && !x.banido && !(x.oculto === true || x.oculto === 'true'))
       .map((x) => {
         const o = onlineDe(x.uid) || { st: 'lobby' };
-        return { uid: x.uid, nome: x.nome, vf: x.vf | 0, av: pfCampo(x, 'av'), bn: pfCampo(x, 'bn'), ch: pfCampo(x, 'ch'), st: o.st, rp: n0(x.rp), st4: n0(x.st4), rel: am.has(x.uid) ? 'amigo' : en.has(x.uid) ? 'enviado' : pe.has(x.uid) ? 'pediu' : '' };
+        return { uid: x.uid, nome: x.nome, vf: x.vf | 0, av: pfCampo(x, 'av'), bn: pfCampo(x, 'bn'), ch: pfCampo(x, 'ch'), tt: pfCampo(x, 'tt'), st: o.st, rp: n0(x.rp), st4: n0(x.st4), rel: am.has(x.uid) ? 'amigo' : en.has(x.uid) ? 'enviado' : pe.has(x.uid) ? 'pediu' : '' };
       })
       .sort((a, b) => (a.st === 'play') - (b.st === 'play') || (b.vf | 0) - (a.vf | 0) || b.rp - a.rp)
       .slice(0, 60);
@@ -1551,7 +1581,7 @@ const API = {
     // v141: ficha pública (perfil): só números do jogo, nada pessoal
     const st = a.stats && typeof a.stats === 'object' ? a.stats : {},
       ficha = {};
-    for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes', 'nvxp']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k];
+    for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes', 'nvxp', 'tmp', 'rpEsc']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k]; // v202: tmp/rpEsc
     for (const k of ['rk', 'rk4']) if (st[k] && typeof st[k] === 'object') ficha[k] = { m: n0(st[k].m), w: n0(st[k].w), k: n0(st[k].k), peak: n0(st[k].peak) }; // v171: ranqueado
     const bi = banInfo(a);
     // v171: perfil completo (frase do perfil e guilda)
@@ -1632,7 +1662,7 @@ const API = {
     const uid = leToken(b.token),
       top = (A) => A.slice(0, 100).map((r) => Object.assign({}, r, { on: !!onlineDe(r.uid), tag: gTag(r.g) })),
       pos = (A) => (uid ? A.findIndex((r) => r.uid === uid) + 1 : 0);
-    return { br: top(RANK.br), cs: top(RANK.cs), eu: uid ? { br: pos(RANK.br), cs: pos(RANK.cs) } : null, total: RANK.br.length, t: RANK.t };
+    return { br: top(RANK.br), cs: top(RANK.cs), eu: uid ? { br: pos(RANK.br), cs: pos(RANK.cs) } : null, total: RANK.br.length, t: RANK.t, temp: tmpAtual(), fim: tmpFim() }; // v202
   },
   // v169: apagar uma mensagem/presente do correio
   async correio_apagar(b) {
@@ -1657,7 +1687,7 @@ const API = {
   async loja(b) {
     const uid = leToken(b.token);
     const r = uid ? await contaDoToken(uid).catch(() => null) : null;
-    return { ligada: MP_OK, pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: ITENS_D, diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
+    return { ligada: MP_OK, pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
   },
   async idade(b) {
     const r = await quem(b),
@@ -1769,7 +1799,7 @@ const API = {
   async gastar(b) {
     const r0 = await quem(b),
       k = String(b.cat || '') + ':' + String(b.id || ''),
-      it = ITENS_D[k];
+      it = (await lojaItens())[k]; // v203: fixos + lançados pelo Criador
     if (!it) throw new Erro(400, 'Esse item não está à venda com diamantes.');
     if (estourou('gs:' + r0.uid, 30, 60e3)) throw new Erro(429, 'Calma, muitas compras seguidas.');
     return filaDm(r0.uid, async () => {
@@ -2085,7 +2115,7 @@ const API = {
         nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : tipo === 'pontos2x' ? 'Pontos de ranque em dobro' : tipo === 'estrelas2x' ? 'Estrelas do 4v4 em dobro' : 'Presente');
       const e = { id: novoId(), tipo, nome, ini: Date.now(), fim: Date.now() + h * 3600e3 };
       if (tipo === 'presente') {
-        if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };
+        if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };
         else e.n = Math.max(1, Math.min(1e5, Math.floor(+b.n || 0)));
       }
       await eventosAtivos(true);
@@ -2128,6 +2158,25 @@ const API = {
       for (const x of rows) for (const s of arr(x.eventos)) if (typeof s === 'string' && s.startsWith('rcp|')) cont[s] = (cont[s] || 0) + 1;
       return { recargas: (await recargas(true)).map((e) => Object.assign(rcPub(e, e.ini <= Date.now() && Date.now() <= e.fim), { pegos: arr(e.tiers).map((x) => cont['rcp|' + e.id + '|' + x.k] || 0) })), agora: Date.now() };
     }
+    // v203: loja de diamantes — lançar item (escolhe o preço) e tirar
+    if (b.acao === 'loja_lista' || b.acao === 'loja_por' || b.acao === 'loja_tirar') {
+      const X = Object.assign({}, await lojaExtra(true));
+      if (b.acao !== 'loja_lista') {
+        const k = String(b.k || ''),
+          [cat, id] = k.split(':');
+        if (!LOJA_CATS.includes(cat) || !/^[a-z0-9_]{1,40}$/.test(id || '')) throw new Erro(400, 'Item inválido.');
+        if (b.acao === 'loja_por') {
+          const preco = Math.floor(+b.preco);
+          if (!(preco >= 1 && preco <= 99999)) throw new Erro(400, 'Preço inválido (1 a 99.999 diamantes).');
+          if (ITENS_D[k]) throw new Erro(400, 'Esse item já está na loja fixa.');
+          X[k] = [preco, limpaTxt(b.nome, 40) || id];
+        } else delete X[k];
+        await XB.c.set('loja_extra', X);
+        LJX.v = X;
+        LJX.t = Date.now();
+      }
+      return { extra: X, fixos: Object.keys(ITENS_D) };
+    }
     // v134: quantos estão online e aviso de atualização
     if (b.acao === 'status') {
       let emSala = 0;
@@ -2151,7 +2200,7 @@ const API = {
       } else if (b.tipo === 'item') {
         const cat = String(b.cat || ''),
           id = limpaTxt(b.id, 40);
-        if (!['g', 'p', 'ch', 'e', 'a', 'b'].includes(cat) || !id) throw new Erro(400, 'Item inválido.');
+        if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(cat) || !id) throw new Erro(400, 'Item inválido.');
         item = { tipo: 'item', cat, item: id, nome: limpaTxt(b.nome, 40), msg };
       } else {
         if (!msg) throw new Erro(400, 'Escreva a mensagem.');
@@ -2203,7 +2252,7 @@ const API = {
     } else if (ac === 'item') {
       const cat = String(b.cat || ''),
         id = limpaTxt(b.id, 40);
-      if (!['g', 'p', 'ch', 'e', 'a', 'b'].includes(cat) || !id) throw new Erro(400, 'Item inválido.'); // v132: emotes também (roupas saíram)
+      if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(cat) || !id) throw new Erro(400, 'Item inválido.'); // v132: emotes também (roupas saíram)
       await daPresente(a, { tipo: 'item', cat, item: id, nome: limpaTxt(b.nome, 40), msg }, de);
     } else if (ac === 'acesso') {
       const tag = String(b.tag || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
