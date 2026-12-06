@@ -14637,6 +14637,69 @@
     height: 54px;
     margin-bottom: 4px;
   }
+  /* v204: etiqueta NOVO no quadradinho e tela NOVIDADES */
+  #lobby .ffBan.novo::after {
+    content: 'NOVO';
+    position: absolute;
+    top: 5px;
+    left: 6px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: #e53935;
+    color: #fff;
+    font: 900 italic 10px var(--ffF, system-ui);
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 6px #0008;
+    animation: novPisca 1.4s ease-in-out infinite;
+  }
+  @keyframes novPisca {
+    50% {
+      transform: scale(1.1);
+    }
+  }
+  #lobby .ffBan .dots em {
+    font: 800 10px var(--ffF, system-ui);
+    font-style: normal;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+  }
+  .novBan .novArt {
+    position: absolute;
+    right: 22px;
+    top: 18px;
+    width: 36%;
+    aspect-ratio: 300 / 110;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px #fff3, 0 6px 18px #0007;
+  }
+  #lobby .ffBan b,
+  #lobby .ffBan small {
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #lobby .ffBan b {
+    max-width: 180px;
+  }
+  .novBan .novQ {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--ffY, #ffc93a);
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .novBan .novLista {
+    margin: 8px 0 12px 18px;
+    padding: 0;
+    text-align: left;
+  }
+  .novBan .novLista li {
+    margin: 5px 0;
+    font-size: 14px;
+    line-height: 1.35;
+    color: #e8ecf6;
+  }
 </style>
 </head>
 <body>
@@ -14650,7 +14713,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v203 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v204 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18108,7 +18171,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 203;
+const WB_VER = 204;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20682,6 +20745,8 @@ function anArte(k) {
 }
 // ---------- v169: AVISO PEQUENO ao entrar (no meio da tela, sem cobrir tudo; uma vez por dia) ----------
 function anPeqDados() {
+  const nv = novPeqDados(true); // v204
+  if (nv) return nv;
   if (rcAtivo())
     return { bg: bnUrl(RC_EV.arte || 'bn_sakura'), tag: '💎 EVENTO DE RECARGA', tit: RC_EV.nome, txt: 'Recarregue ' + RC_EV.tiers[0].n + ' 💎 e ganhe ' + RC_EV.tiers[0].nome + '!', go: () => fvEventos('recarga') };
   return { bg: anArte('bandeirao'), tag: '🏴 EMOTE LENDÁRIO', tit: 'Bandeirão', txt: 'Finque a bandeira gigante e comemore a vitória.', go: () => (openShop(), (shopTab = 'e'), renderShop()) };
@@ -20695,7 +20760,8 @@ function anPeq() {
     document.body.appendChild(P);
   }
   P.innerHTML = '<div class="anpArte"></div><div class="anpTxt"><small></small><b></b><p></p></div><div class="anpBt"><button class="anpGo">VER ▶</button><button class="anpX">✕</button></div>';
-  P.querySelector('.anpArte').style.backgroundImage = d.bg;
+  if (d.bgFull) P.querySelector('.anpArte').style.background = d.bgFull; // v204
+  else P.querySelector('.anpArte').style.backgroundImage = d.bg;
   P.querySelector('small').textContent = d.tag;
   P.querySelector('b').textContent = d.tit;
   P.querySelector('p').textContent = d.txt;
@@ -20712,7 +20778,7 @@ setInterval(() => {
     if (!inLobby || document.hidden) return (_anpT = 0);
     if (++_anpT < 3) return; // espera o lobby aparecer
     const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-    if ((localStorage.getItem('wb_anp') || '') === hoje) return;
+    if ((localStorage.getItem('wb_anp') || '') === hoje && !novPeqDados()) return; // v204: atualização nova aparece mesmo já tendo visto o aviso hoje
     if (document.querySelector('#dailyPanel.open, .ctBg.open, .fvScr.open, #modeSel.open, #splash')) return;
     localStorage.setItem('wb_anp', hoje);
     anPeq();
@@ -22039,7 +22105,7 @@ const EMO2IC = {
   '⚠': 'alerta', '💎': 'diamante', '🥇': 'trofeu', '🏆': 'trofeu', '🏅': 'medalha', '🎖': 'medalha', '🎲': 'dado', '🎰': 'dado',
   '🎁': 'presente', '✉': 'carta', '📩': 'carta', '📨': 'carta', '⚙': 'engrenagem', '💬': 'chat', '🛒': 'loja', '📋': 'missoes',
   '🎉': 'eventos', '🗄': 'cofre', '🔫': 'arma', '🧍': 'pessoa', '🛡': 'escudo', '💀': 'caveira', '☠': 'caveira', '🎮': 'controle',
-  '🔒': 'cadeado', '🔐': 'cadeado', '🔥': 'fogo', '🪂': 'paraquedas', '🧊': 'parede', '🌐': 'globo', '📍': 'pino', '✔': 'check', '✅': 'check', '😀': 'emote', '😎': 'emote',
+  '🔒': 'cadeado', '🔐': 'cadeado', '🔥': 'fogo', '🪂': 'paraquedas', '🧊': 'parede', '📰': 'carta', '🛠': 'engrenagem', '👁': 'olho', '🌐': 'globo', '📍': 'pino', '✔': 'check', '✅': 'check', '😀': 'emote', '😎': 'emote',
   '🖼': 'quadro', '🏳': 'bandeira', '🚩': 'bandeira', '👕': 'roupa', '🔊': 'som', '🔈': 'som', '🔘': 'botao', '🖥': 'tela', '📱': 'tela', '👑': 'coroa', '⚔': 'espadas', '🪙': 'moeda',
   '👤': 'pessoa', '☁': 'nuvem', '😄': 'emote', '😃': 'emote', '💃': 'emote', '📦': 'cofre', '🎒': 'mochila', '🎛': 'ajustes', '🏝': 'ilha',
   '🧠': 'cabeca', '💥': 'dano', '🏁': 'bandeira', '⬆': 'subir', '🃏': 'cartao', '👁': 'olho', '▶': 'play', '👆': 'toque',
@@ -23639,15 +23705,63 @@ function rkTempCheck() {
     PROF.tt = ttMelhor();
     saveProf();
   }
-  STATS.rp = RK_RESET[fimTi];
-  STATS.st4 = Math.floor((STATS.st4 || 0) / 2);
+  if (velho) {
+    // v204: a primeira troca (sistema antigo → novo) não derruba ninguém: mesma patente na escala nova
+    const rp0 = STATS.rp || 0,
+      fr = fimTi < 6 ? Math.max(0, Math.min(0.99, (rp0 - TIERS_V1[fimTi]) / 300)) : 0;
+    STATS.rp = fimTi < 6 ? Math.round(TIERS_V2[fimTi] + fr * (TIERS_V2[fimTi + 1] - TIERS_V2[fimTi])) : TIERS_V2[6] + Math.max(0, rp0 - TIERS_V1[6]) * 2;
+    STATS.dev13 = 1;
+    STATS.patGot = { s: 'T' + n, t: rankInfo(STATS.rp).ti }; // sem prêmio de "subiu de patente" por causa da conversão
+  } else STATS.rp = RK_RESET[fimTi];
+  STATS.st4 = velho ? STATS.st4 || 0 : Math.floor((STATS.st4 || 0) / 2);
   STATS.speak = STATS.rp;
   STATS.speak4 = STATS.st4;
   STATS.coins += prize;
-  const r = { old: ant, n, prize, pkTi, pk4ti: pk4.ti, tit, novo: STATS.rp };
+  const r = { old: ant, n, prize, pkTi, pk4ti: pk4.ti, tit, novo: STATS.rp, conv: velho };
   STATS.tmpPop = r;
   saveStats();
   return r;
+}
+// v204: DEVOLUÇÃO — na v202/v203 a troca pro sistema novo derrubou todo mundo na hora (Lenda → Platina III).
+// Quem tem título da Temporada 12 (Diamante, Mestre, Lenda) volta pra essa patente na escala nova,
+// mantendo o que ganhou/perdeu depois. Fica com o título e as moedas. Uma vez só.
+function rkDevolve() {
+  if (STATS.dev13 || STATS.tmp !== TEMP_N0 || STATS.rpEsc !== 2) return;
+  STATS.dev13 = 1;
+  let ti = 0;
+  for (const t of PROF.titulos || []) {
+    const i = ttInfo(t);
+    if (i && i.s === TEMP_N0 - 1) ti = Math.max(ti, i.ti);
+  }
+  if (ti < 4) return saveStats();
+  const rp0 = STATS.rp || 0,
+    novo = Math.max(rp0, TIERS_V2[ti] + (rp0 - RK_RESET[ti]));
+  STATS.rp = novo;
+  STATS.speak = Math.max(STATS.speak || 0, novo);
+  if (STATS.rk) STATS.rk.peak = Math.max(STATS.rk.peak || 0, novo);
+  STATS.patGot = { s: 'T' + tmpAtual(), t: Math.max((STATS.patGot && STATS.patGot.t) || 0, rankInfo(novo).ti) }; // sem prêmio repetido de patente
+  STATS.devPop = { ti, rp: novo };
+  saveStats();
+}
+function tmpFimTxt() {
+  const d = new Date(tmpFim() - 3 * 36e5);
+  return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+function rkDevPopup() {
+  const v = STATS.devPop;
+  if (!v) return;
+  delete STATS.devPop;
+  saveStats();
+  const D = document.getElementById('dailyBox'),
+    T = TIERS[v.ti];
+  D.innerHTML =
+    '<div class="dlTit">🏆 Sua patente voltou!</div><div class="dlSub">A troca pro ranqueado novo não devia ter derrubado ninguém. Você voltou pra <b style="color:' + T.c + '">' + T.e + ' ' + rankInfo(v.rp).name + '</b> (' + v.rp + ' pontos na escala nova).<br><br>Você continua com o título <b class="ttChip ttC' + v.ti + '">' + T.e + ' ' + T.n.toUpperCase() + ' T' + (TEMP_N0 - 1) + '</b> e as moedas do prêmio.<br>A Temporada ' + TEMP_N0 + ' vai até <b>' + tmpFimTxt() + '</b>.</div><button id="dlGet">Bora!</button>';
+  document.getElementById('dailyPanel').classList.add('open');
+  document.getElementById('dlGet').onclick = () => {
+    document.getElementById('dailyPanel').classList.remove('open');
+    setTimeout(dailyCheck, 300);
+    refreshLobbyHUD();
+  };
 }
 // o Passe continua mensal; o ranqueado tem a temporada dele (14 dias)
 function seasonCheck() {
@@ -23658,10 +23772,13 @@ function seasonCheck() {
     saveStats();
     setTimeout(() => typeof toast === 'function' && toast('🎖️ Passe de ' + seasonName(id) + ' começou! Bora subir de nível'), 2500);
   }
-  return rkTempCheck();
+  const r = rkTempCheck();
+  rkDevolve(); // v204
+  return r || (STATS.devPop ? { dev: 1 } : null);
 }
 function seasonPopup(r) {
   r = r || STATS.tmpPop;
+  if (r && r.dev) return rkDevPopup(); // v204
   if (!r) return;
   delete STATS.tmpPop;
   saveStats();
@@ -23670,7 +23787,9 @@ function seasonPopup(r) {
   D.innerHTML =
     '<div class="dlTit">🏆 Temporada ' + r.n + ' começou!</div><div class="dlSub">A Temporada ' + r.old + ' acabou. Sua melhor patente: <b style="color:' + T.c + '">' + T.e + ' ' + T.n + '</b><br>' +
     (r.tit ? 'Recompensa exclusiva: <b class="ttChip ttC' + r.pkTi + '">' + ttTexto(r.tit) + '</b><br><small>título e moldura no seu perfil, que todo mundo vê</small><br>' : '') +
-    'Prêmio: <b>⭐ ' + r.prize + ' moedas</b><br><br>Agora cada temporada dura <b>14 dias</b>. Você recomeça em <b>' + rankInfo(r.novo).name + '</b>.<br>Subir ficou mais difícil lá em cima e, depois da Lenda, os pontos continuam: brigue pelo <b>Lenda #1</b>!</div><button id="dlGet">Bora!</button>';
+    'Prêmio: <b>⭐ ' + r.prize + ' moedas</b><br><br>Agora cada temporada dura <b>14 dias</b>. ' +
+    (r.conv ? 'Nessa troca ninguém cai: você continua <b>' + rankInfo(r.novo).name + '</b> (agora na escala nova). A próxima virada é em <b>' + tmpFimTxt() + '</b>.' : 'Você recomeça em <b>' + rankInfo(r.novo).name + '</b>.') +
+    '<br>Subir ficou mais difícil lá em cima e, depois da Lenda, os pontos continuam: brigue pelo <b>Lenda #1</b>!</div><button id="dlGet">Bora!</button>';
   document.getElementById('dailyPanel').classList.add('open');
   document.getElementById('dlGet').onclick = () => {
     document.getElementById('dailyPanel').classList.remove('open');
@@ -23783,7 +23902,9 @@ function ttMoldura(el, tt) {
 // tava no meio da partida quando virou a temporada: o aviso aparece quando voltar pro lobby
 function rkTempAvisoLobby() {
   setTimeout(() => {
-    if (STATS.tmpPop && inLobby && !document.getElementById('dailyPanel').classList.contains('open')) seasonPopup(STATS.tmpPop);
+    if (!inLobby || document.getElementById('dailyPanel').classList.contains('open')) return;
+    if (STATS.tmpPop) seasonPopup(STATS.tmpPop);
+    else if (STATS.devPop) rkDevPopup(); // v204
   }, 2500);
 }
 
@@ -24051,6 +24172,172 @@ function admLojaRender() {
       admLojaFaz({ acao: 'loja_tirar', k });
     };
   });
+}
+
+/* ======================================================================
+   v204 — NOVIDADES NO LOBBY
+   - Cada atualização ganha uma entrada aqui embaixo (a mais nova em cima).
+     >>> A CADA VERSÃO NOVA: adicionar a entrada dela no topo de NOVIDADES. <<<
+   - O quadradinho (banner) do lobby mostra as novidades das últimas 3 semanas, com a etiqueta
+     NOVO até a pessoa abrir. Tocando, abre a tela NOVIDADES com a lista do que mudou.
+   - Na primeira vez depois de atualizar, o aviso pequeno do lobby mostra a novidade.
+   - Item que o Criador lança na Loja de diamantes vira banner "NOVO NA LOJA" sozinho (10 dias).
+   ====================================================================== */
+const NOVIDADES = [
+  {
+    v: 204, k: 'novidades', quando: '2026-12-05', ic: '📰', cor: ['#7c4dff', '#140a33'],
+    t: 'NOVIDADES NO LOBBY', s: 'Tudo que chegou no jogo',
+    itens: ['Toda atualização aparece aqui no quadradinho do lobby, com a etiqueta NOVO', 'Toque no banner pra ver tudo que mudou', 'Item novo na Loja de diamantes também aparece aqui', 'Quem era Diamante, Mestre ou Lenda e caiu na troca pro ranqueado novo recebeu a patente de volta'],
+  },
+  {
+    v: 203, k: 'gelskins', quando: '2026-12-05', ic: '🧊', cor: ['#1fa2ff', '#04182b'], img: 'pg_lava',
+    t: 'SKINS DE PAREDE', s: '8 skins pra sua parede', bt: 'VER NO COFRE', go: () => openVault('w'),
+    itens: ['8 skins novas: Tempestade de Gelo, Lava do Dragão, Fortaleza Real, Boto Rosa, Jaguar Cyber, Serpente Esmeralda, Núcleo Tech e Orbe Místico', 'Todo mundo vê a sua skin na partida, inclusive no online', 'Saem na Loja de diamantes e nos Eventos de recarga', 'Equipe no Cofre, na aba Parede'],
+  },
+  {
+    v: 202, k: 'ranqueado', quando: '2026-12-05', ic: '🏆', cor: ['#e53935', '#2a0505'],
+    t: 'RANQUEADO NOVO', s: 'Temporada de 14 dias', bt: 'VER RANQUEADO', go: () => document.getElementById('lbRank').click(),
+    itens: ['A temporada agora dura 14 dias (o Passe continua mensal)', 'Subir ficou mais difícil lá em cima: do Diamante pra cima cada partida tem entrada', 'Abate em jogador de verdade vale 6 pontos; em bot, 2', 'Depois da Lenda os pontos continuam: brigue pelo Lenda #1 no Placar', 'Fim da temporada: moedas e, do Diamante pra cima, título e moldura exclusivos'],
+  },
+  {
+    v: 200, k: 'gel', quando: '2026-12-05', ic: '🧊', cor: ['#4fc3f7', '#062433'],
+    t: 'PAREDE DE GEL', s: 'Segura tiro e granada',
+    itens: ['Botão novo na partida (no PC, tecla T): a parede nasce na sua frente', 'Segura tiro e parte da granada, e quebra se levar tiro demais', '6 por partida, +1 por abate (máximo 10); no 4v4 são 3 por rodada', 'Os bots também usam!'],
+  },
+  {
+    v: 199, k: 'chat', quando: '2026-12-05', ic: '💬', cor: ['#26a69a', '#04211d'],
+    t: 'CHAT IGUAL FF', s: 'Mundo, amigos e guilda', bt: 'ABRIR CHAT', go: () => chatAbre('mundo'),
+    itens: ['Toque no 💬 lá embaixo: abas Mundo, Amigos, Guilda e Convites', 'Converse com todo mundo online ou no privado com seus amigos', 'Toque no nome de alguém pra adicionar, convidar ou denunciar'],
+  },
+  {
+    v: 199, k: 'assistir', quando: '2026-12-05', ic: '👁️', cor: ['#ff7043', '#2b0d04'],
+    t: 'ASSISTA SEUS AMIGOS', s: 'Toque no amigo jogando', bt: 'VER AMIGOS', go: () => amgAbre('amigos'),
+    itens: ['Amigo jogando aparece com 👁 na lista da direita', 'Toque nele e entre na partida dele só assistindo', 'Também dá pra assistir pela conversa com ele no chat'],
+  },
+  {
+    v: 201, k: 'correcoes', quando: '2026-12-05', ic: '🛠️', cor: ['#78909c', '#101619'],
+    t: 'CORREÇÕES', s: 'Bots espalhados e mais',
+    itens: ['Os bots não caem mais todos no mesmo lugar: se espalham pelo mapa', 'O perfil aberto pelo Ranking não fica mais com telas abertas atrás', 'A bolinha de pedido de amizade aparece no botão de amigos'],
+  },
+];
+const NOV = { dias: 21 };
+function novVistos() {
+  try {
+    return JSON.parse(localStorage.getItem('wb_novv') || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+function novNaoVisto(n) {
+  return !novVistos().includes(n.k + n.v);
+}
+function novMarca(n) {
+  const L = novVistos();
+  if (L.includes(n.k + n.v)) return;
+  L.push(n.k + n.v);
+  try {
+    localStorage.setItem('wb_novv', JSON.stringify(L.slice(-60)));
+  } catch (e) {}
+}
+// novidades que ainda aparecem no banner (últimas 3 semanas), as não vistas primeiro
+function novRecentes() {
+  const ag = agoraSv();
+  return NOVIDADES.filter((n) => ag - Date.parse(n.quando + 'T03:00:00Z') < NOV.dias * 864e5)
+    .map((n, i) => [n, i])
+    .sort((a, b) => novNaoVisto(b[0]) - novNaoVisto(a[0]) || a[1] - b[1])
+    .map((x) => x[0]);
+}
+// arte do banner: degradê com raios de luz e o ícone grande na direita (ou a skin, quando tem)
+function novSvg(ic, c1, c2) {
+  const s =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 110" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient><radialGradient id="r" cx=".8" cy=".45" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="300" height="110" fill="url(#g)"/><rect width="300" height="110" fill="url(#r)"/>' +
+    '<g fill="#fff" opacity=".07"><polygon points="150,0 175,0 105,110 80,110"/><polygon points="195,0 205,0 135,110 125,110"/><polygon points="250,0 290,0 220,110 180,110"/></g>' +
+    (ic ? '<text x="242" y="76" font-size="62" text-anchor="middle" transform="rotate(-8 242 56)">' + ic + '</text>' : '') +
+    '</svg>';
+  return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(s).replace(/'/g, '%27') + "') center / cover";
+}
+function novArte(n) {
+  const img = n.img && typeof GEL_TEX === 'object' && GEL_TEX[n.img];
+  return (img ? 'url(' + img + ') right -10px center / auto 118% no-repeat, ' : '') + novSvg(img ? '' : n.ic, n.cor[0], n.cor[1]);
+}
+// ---------- itens que o Criador lançou na Loja de diamantes ----------
+const LJN = { novos: [], t: 0 };
+async function novLojaBusca() {
+  if (Date.now() - LJN.t < 10 * 60e3) return;
+  LJN.t = Date.now();
+  try {
+    const j = await contaApi('loja', {}),
+      ag = agoraSv();
+    LJN.novos = Object.entries(j.itens || {})
+      .filter(([, v]) => Array.isArray(v) && v[2] > 0 && ag - v[2] < 10 * 864e5)
+      .sort((a, b) => b[1][2] - a[1][2])
+      .slice(0, 3)
+      .map(([k, v]) => ({ k, preco: v[0], nome: v[1], t: v[2] }));
+    if (LJN.novos.length && typeof ffBanner === 'function') ffBanner();
+  } catch (e) {}
+}
+function novLojaBan(x) {
+  const [cat, id] = x.k.split(':'),
+    img = cat === 'w' && typeof GEL_TEX === 'object' && GEL_TEX[id];
+  return {
+    k: 'lj_' + x.k,
+    t: 'NOVO NA LOJA',
+    s: x.nome + ' · 💎 ' + x.preco,
+    bg: (img ? 'url(' + img + ') right -10px center / auto 118% no-repeat, ' : '') + novSvg(img ? '' : '🛒', '#00b0ff', '#022238'),
+    novo: !novVistos().includes('lj' + x.k + x.t),
+    go: () => (novMarca({ k: 'lj' + x.k, v: x.t }), lojaAbre('usar')),
+  };
+}
+// lista do quadradinho: recarga (se tiver) → novidades → novos na loja → os de sempre
+const FF_FIXOS = ['bandeirao', 'amigos', 'tdmrank', 'macapa'];
+function ffBansVivos() {
+  const L = [];
+  const rc = FF_BANS.find((b) => b.k === 'recarga');
+  if (rc && rc.vivo && rc.vivo()) L.push(rc);
+  for (const n of novRecentes()) L.push({ k: 'nov_' + n.k, t: n.t, s: n.s, bg: novArte(n), novo: novNaoVisto(n), go: () => novAbre(n.k) });
+  for (const x of LJN.novos) L.push(novLojaBan(x));
+  for (const b of FF_BANS) if (FF_FIXOS.includes(b.k) && (!b.vivo || b.vivo())) L.push(b);
+  return L.slice(0, 10);
+}
+// ---------- tela NOVIDADES ----------
+function novAbre(sel) {
+  const P = fvTela('fvNovP', 'NOVIDADES'),
+    L = NOVIDADES.slice(0, 10),
+    atual = L.find((n) => n.k === sel) || L[0];
+  novMarca(atual);
+  fvAbas(
+    P,
+    L.map((n) => [n.k, n.ic + ' ' + n.t + (novNaoVisto(n) ? ' 🆕' : '')]),
+    atual.k,
+    (k) => novAbre(k),
+  );
+  const B = P.appendChild(fvEl('div', 'fvBanner novBan'));
+  B.style.setProperty('--c1', atual.cor[0]);
+  B.style.setProperty('--c2', atual.cor[1]);
+  const art = B.appendChild(fvEl('div', 'novArt'));
+  art.style.background = novArte(atual);
+  const d = atual.quando.split('-');
+  B.appendChild(fvEl('small', 'novQ')).textContent = '🆕 Atualização de ' + d[2] + '/' + d[1] + ' · versão ' + atual.v;
+  B.appendChild(fvEl('h2')).textContent = atual.t;
+  B.appendChild(fvEl('p')).textContent = atual.s;
+  const ul = B.appendChild(fvEl('ul', 'novLista'));
+  atual.itens.forEach((t) => (ul.appendChild(fvEl('li')).textContent = t));
+  if (atual.go) {
+    const g = B.appendChild(fvEl('button', 'fvBtnY', atual.bt || 'IR AGORA'));
+    g.onclick = () => {
+      fvFecha(P);
+      atual.go();
+    };
+  }
+  if (typeof ffBanner === 'function') ffBanner();
+}
+// aviso pequeno ao entrar: a atualização mais nova que você ainda não viu (uma vez)
+function novPeqDados(marca) {
+  const n = NOVIDADES[0];
+  if (!n || !novNaoVisto(n) || localStorage.getItem('wb_novpeq') === n.k + n.v) return null;
+  if (marca) localStorage.setItem('wb_novpeq', n.k + n.v);
+  return { bgFull: novArte(n), tag: '🆕 ATUALIZAÇÃO NOVA', tit: n.t, txt: n.s, go: () => novAbre(n.k) };
 }
 
 function init() {
@@ -46093,6 +46380,7 @@ function fvEvLista() {
   L.push({ k: 'rank', n: 'Temporada ' + fvTemporadaN() + ' do Ranqueado', ic: '🏆', cor: ['#e53935', '#3a0a0a'], d: 'BR e 4v4 ranqueado: suba de patente sozinho ou com os amigos.', t: fim, go: () => document.getElementById('lbRank').click() });
   L.push({ k: 'pers', n: 'Personagens novos', ic: '🧍', cor: ['#00bfa5', '#003a33'], d: '11 personagens: o Tático vem de graça, os outros com moedas ou diamantes.', t: 0, go: () => document.getElementById('lbChar').click() });
   L.push({ k: 'mapa', n: 'Ilha de Maracá', ic: '🏝️', cor: ['#43a047', '#0a2a0c'], d: 'Mapa novo no sorteio dos modos. Dá pra nadar no mar, no rio e no canal!', t: 0, go: () => openModes() });
+  L.push({ k: 'novidades', n: 'Novidades', ic: '📰', cor: ['#7c4dff', '#140a33'], d: 'Veja tudo que chegou nas últimas atualizações do jogo.', t: 0, go: () => novAbre() }); // v204
   L.push({ k: 'dm', n: 'Loja de diamantes', ic: '💎', cor: ['#00b0ff', '#002a4a'], d: 'Diamantes por Pix ou cartão. Compre só o item que você escolher.', t: 0, go: () => lojaAbre('comprar') });
   return L;
 }
@@ -46558,7 +46846,7 @@ function ffHideStage() {
     (FV.slotB || []).forEach((b) => b && (b.style.display = 'none'));
   }
 }
-function ffBansVivos() {
+function ffBansVivosV1() {
   return FF_BANS.filter((b) => !b.vivo || b.vivo());
 }
 function ffBanner() {
@@ -46567,10 +46855,13 @@ function ffBanner() {
   const BL = ffBansVivos(),
     i = FF.ban % BL.length,
     B = BL[i];
-  b.style.backgroundImage = 'linear-gradient(0deg,#000d,#0000 70%),' + (B.arte ? anArte(B.k) : 'url(' + FF_ART[B.k] + ')'); // v166: anúncios
+  b.style.background = '';
+  if (B.bg) b.style.background = 'linear-gradient(0deg,#000d,#0000 70%), ' + B.bg; // v204: novidades
+  else b.style.backgroundImage = 'linear-gradient(0deg,#000d,#0000 70%),' + (B.arte ? anArte(B.k) : 'url(' + FF_ART[B.k] + ')'); // v166: anúncios
+  b.classList.toggle('novo', !!B.novo);
   b.querySelector('b').textContent = B.t;
   b.querySelector('small').textContent = B.s;
-  b.querySelector('.dots').innerHTML = BL.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
+  b.querySelector('.dots').innerHTML = BL.length > 6 ? '<em>' + (i + 1) + '/' + BL.length + '</em>' : BL.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('');
 }
 // atualiza o que muda no lobby novo (roda junto com o refreshLobbyHUD)
 function ffRefresh() {
@@ -46605,6 +46896,7 @@ function ffRefresh() {
         R.appendChild(b);
       }
     }
+    novLojaBusca(); // v204: item novo na loja vira banner
     ffBanner();
   } catch (e) {
     console.warn('lobby', e);

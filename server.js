@@ -2169,7 +2169,7 @@ const API = {
           const preco = Math.floor(+b.preco);
           if (!(preco >= 1 && preco <= 99999)) throw new Erro(400, 'Preço inválido (1 a 99.999 diamantes).');
           if (ITENS_D[k]) throw new Erro(400, 'Esse item já está na loja fixa.');
-          X[k] = [preco, limpaTxt(b.nome, 40) || id];
+          X[k] = [preco, limpaTxt(b.nome, 40) || id, Date.now()]; // v204: quando lançou (vira banner NOVO NA LOJA)
         } else delete X[k];
         await XB.c.set('loja_extra', X);
         LJX.v = X;
