@@ -14541,7 +14541,6 @@
     background-size: 200% 100%;
     color: #fff;
     text-shadow: 0 1px 1px #0007;
-    animation: ttBrilho 2.4s linear infinite;
   }
   @keyframes ttBrilho {
     to {
@@ -14555,7 +14554,8 @@
     box-shadow: 0 0 0 3px #b266ff, 0 0 12px #b266ffaa !important;
   }
   .ttM6 {
-    animation: ttFogo 1.6s ease-in-out infinite;
+    /* v205: brilho parado (a animação redesenhava a sombra a cada quadro e pesava no celular) */
+    box-shadow: 0 0 0 3px #ff6a2a, 0 0 14px #ff6a2acc, 0 0 24px #ffb03a66 !important;
   }
   @keyframes ttFogo {
     0%,
@@ -14650,7 +14650,6 @@
     font: 900 italic 10px var(--ffF, system-ui);
     letter-spacing: 0.5px;
     box-shadow: 0 2px 6px #0008;
-    animation: novPisca 1.4s ease-in-out infinite;
   }
   @keyframes novPisca {
     50% {
@@ -14713,7 +14712,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v204 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v205 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15329,6 +15328,7 @@ const ZONE_BY = { name: 'Zona', w: null };
 const ITEMS = {
   med: { name: 'Kit médico', col: 0xff5a5a },
   nade: { name: 'Granada', col: 0x9fd04a },
+  gel: { name: 'Parede de gel', col: 0x7fd6f5 }, // v205: acha no chão (vem 2)
   vest1: { name: 'Colete Nv1', type: 'vest', lv: 1, col: 0xd8d8d8 },
   vest2: { name: 'Colete Nv2', type: 'vest', lv: 2, col: 0x4aa3ff },
   vest3: { name: 'Colete Nv3', type: 'vest', lv: 3, col: 0xb066ff },
@@ -18171,7 +18171,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 204;
+const WB_VER = 205;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -23207,60 +23207,85 @@ function obsTocar(a) {
    - no online a parede aparece pra todo mundo da sala e o dano nela também vai junto
    - os bots também usam: levou tiro e está com pouca vida, solta uma parede e se esconde atrás
    ====================================================================== */
-const GEL = { n: 0, max: 10, list: [], ms: [], seq: 0, ult: -9, geos: [], somT: 0 };
-const GEL_R = 3.6, // raio da curva
-  GEL_SPAN = 1.32, // abertura da curva (radianos) → ~4,8 m de largura
-  GEL_H = 2.1, // altura
-  GEL_T = 0.36, // meia espessura
+const GEL = { n: 0, max: 6, list: [], ms: [], seq: 0, ult: -9, geos: [], somT: 0, botSkins: [], aq: 0 };
+// v205: menor e redondinha (antes 4,8 m x 2,1 m). Cada jogador só tem 3 no mapa: a 4ª derrete a mais velha.
+const GEL_R = 3.0, // raio da curva
+  GEL_SPAN = 1.2, // abertura da curva (radianos) → ~3,6 m de largura
+  GEL_H = 1.8, // altura
+  GEL_T = 0.4, // meia espessura
   GEL_HP = 450,
-  GEL_VIDA = 30;
+  GEL_VIDA = 30,
+  GEL_POR_DONO = 3;
 const _gelRC = new THREE.Raycaster();
-// formato da parede: um "travesseiro" de gel curvado, cantos de cima redondos, base mais gordinha
+// formato: uma "pílula" de gel curvada — lados redondos, topo redondo (meia-lua), base um pouco mais gorda.
+// Tem cor por vértice (gel branco) e UV (pra skin: a arte é pintada na frente e atrás).
 function gelGeo(k) {
   if (GEL.geos[k]) return GEL.geos[k];
-  const NU = 26,
-    NW = 14,
+  const NU = 30,
     sd = 1.3 + k * 2.17,
     pos = [],
     col = [],
+    uv = [],
     idx = [];
-  const c1 = new THREE.Color(0xd2f4ff),
-    c2 = new THREE.Color(0x3aa3d8),
+  const c1 = new THREE.Color(0xd6f5ff),
+    c2 = new THREE.Color(0x46aee0),
     cc = new THREE.Color();
+  let NP = 0;
   for (let i = 0; i <= NU; i++) {
     const u = i / NU,
       s = 2 * u - 1,
       a = (s * GEL_SPAN) / 2,
-      e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(s), 5))),
-      ht = Math.pow(e, 0.45) * (1 + 0.035 * Math.sin(u * 7 + sd)), // topo levemente ondulado
-      bt = -0.06;
-    for (let j = 0; j <= NW; j++) {
-      const w = -Math.PI / 2 + (j / NW) * Math.PI * 2, // começa embaixo (a emenda fica enterrada)
-        sw = Math.sin(w),
-        cw = Math.cos(w),
-        n = 1 + 0.1 * Math.sin(u * 9 + sd) * Math.sin(w * 2 + sd) + 0.05 * Math.sin(u * 17 + w * 3 + sd * 2.3), // calombos do gel (suaves)
-        th = GEL_T * (1 + 0.5 * Math.max(0, -sw)) * Math.sqrt(e) * n,
-        yc = (ht + bt) / 2,
-        hh = ((ht - bt) / 2) * (sw > 0 ? 1 + (n - 1) * 0.35 : 1),
-        // seção "gordinha" (superelipse): topo redondo e largo, igual a do FF
-        r = GEL_R + Math.sign(cw) * Math.pow(Math.abs(cw), 0.62) * th,
-        y = yc + Math.sign(sw) * Math.pow(Math.abs(sw), 0.8) * hh;
+      e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s), 2.6)), 1 / 2.6), // silhueta de pílula (cantos bem redondos)
+      th = GEL_T * Math.pow(e, 0.6),
+      hu = Math.pow(e, 0.42) * (1 + 0.03 * Math.sin(u * 7 + sd)),
+      ry = th / GEL_H, // raio do topo, na altura normalizada (fica redondo depois da escala)
+      yS = Math.max(0, hu - ry);
+    // perfil (dx pra fora da curva, y de 0 a 1): lado de fora sobe, meia-lua em cima, lado de dentro desce
+    const P = [];
+    for (let k2 = 0; k2 <= 3; k2++) P.push([1, -0.03 + (yS + 0.03) * (k2 / 3), 1]);
+    for (let k2 = 1; k2 <= 6; k2++) {
+      const an = (k2 / 12) * Math.PI;
+      P.push([Math.cos(an), yS + Math.sin(an) * ry, 1]);
+    }
+    for (let k2 = 6; k2 <= 11; k2++) {
+      const an = (k2 / 12) * Math.PI; // o ponto do meio repete (a arte de fora e a de dentro não se misturam)
+      P.push([Math.cos(an), yS + Math.sin(an) * ry, -1]);
+    }
+    for (let k2 = 0; k2 <= 3; k2++) P.push([-1, yS - (yS + 0.03) * (k2 / 3), -1]);
+    NP = P.length;
+    for (const [dx, y, lado] of P) {
+      const yn = hu > 0 ? Math.max(0, y) / hu : 0,
+        n = 1 + 0.07 * Math.sin(u * 9 + sd) * Math.sin(y * 5 + sd) + 0.035 * Math.sin(u * 19 + y * 7 + sd * 2.3), // calombos suaves
+        bojo = 1 + 0.22 * Math.pow(Math.max(0, 1 - yn), 4), // base mais gordinha
+        r = GEL_R + dx * th * n * bojo;
       pos.push(Math.sin(a) * r, y, Math.cos(a) * r);
-      cc.copy(c2).lerp(c1, Math.min(1, Math.max(0, y * 0.55 + 0.25 + (n - 1) * 2.6 + (cw > 0 ? 0.1 : 0))));
+      uv.push(lado > 0 ? u : 1 - u, Math.max(0, Math.min(1, y)));
+      cc.copy(c2).lerp(c1, Math.min(1, Math.max(0, y * 0.6 + 0.25 + (n - 1) * 2.5 + (dx > 0 ? 0.08 : 0))));
       col.push(cc.r, cc.g, cc.b);
     }
   }
   for (let i = 0; i < NU; i++)
-    for (let j = 0; j < NW; j++) {
-      const a = i * (NW + 1) + j,
-        b = (i + 1) * (NW + 1) + j;
+    for (let j = 0; j < NP - 1; j++) {
+      if (j === 9) continue; // emenda do topo (fora/dentro)
+      const a = i * NP + j,
+        b = (i + 1) * NP + j;
       idx.push(a, b, a + 1, b, b + 1, a + 1);
     }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
+  // o topo (ponto repetido) fica com a mesma normal dos dois lados: sem vinco no meio
+  const N = g.attributes.normal;
+  for (let i = 0; i <= NU; i++) {
+    const a = i * NP + 9,
+      b = a + 1,
+      v = new THREE.Vector3(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize();
+    N.setXYZ(a, v.x, v.y, v.z);
+    N.setXYZ(b, v.x, v.y, v.z);
+  }
   g.computeBoundingSphere();
   return (GEL.geos[k] = g);
 }
@@ -23297,8 +23322,12 @@ function gelPoe(mx, mz, ry, fy, by, o) {
     H = Math.min(GEL_H + 1.4, Math.max(...gs) - base + GEL_H);
   }
   const id = o.id || (NET.me || 'eu') + '~' + ++GEL.seq,
-    seq = GEL.seq;
+    seq = GEL.seq,
+    dono = o.dono || 'eu';
   if (GEL.list.some((w) => w.id === id)) return null;
+  // v205: cada jogador (ou bot) só tem 3 paredes no mapa — a 4ª faz a mais velha derreter
+  const doDono = GEL.list.filter((x) => x.dono === dono && !x.morta && x.vida > 0.45);
+  if (doDono.length >= GEL_POR_DONO) doDono.sort((x, y) => x.t0 - y.t0)[0].vida = 0.45;
   // muitas paredes no mapa: a mais velha some antes (pra não pesar)
   if (GEL.list.length >= 14) {
     const v = GEL.list.reduce((x, y) => (x.vida < y.vida ? x : y));
@@ -23326,15 +23355,15 @@ function gelPoe(mx, mz, ry, fy, by, o) {
   m.castShadow = true;
   m.receiveShadow = true;
   scene.add(m);
-  const w = { id, seq, m, mt, mts, skin, sH: skin ? H * GSK_ALTO : H, hp: GEL_HP, max: GEL_HP, vida: GEL_VIDA, t: 0, H, base, mx, mz, ry, by, C, flash: 0, ps: [] };
+  const w = { id, seq, dono, t0: performance.now(), m, mt, mts, skin, sH: H, hp: GEL_HP, max: GEL_HP, vida: GEL_VIDA, t: 0, H, base, mx, mz, ry, by, C, flash: 0, ps: [] };
   m.userData.gel = w;
   GEL.list.push(w);
   GEL.ms.push(m);
   camSolids.push(m);
   // colisão: 6 pedaços retos seguindo a curva (ninguém atravessa, granada quica)
   const NS = 6,
-    ti = GEL_R - 0.38,
-    to = GEL_R + 0.38;
+    ti = GEL_R - GEL_T - 0.04,
+    to = GEL_R + GEL_T + 0.04;
   for (let i = 0; i < NS; i++) {
     const a0 = -GEL_SPAN / 2 + (i * GEL_SPAN) / NS,
       a1 = a0 + GEL_SPAN / NS;
@@ -23347,7 +23376,7 @@ function gelPoe(mx, mz, ry, fy, by, o) {
   // online: todo mundo da sala vê a parede
   if (by !== 'net' && NET.mid) {
     NET.gl = NET.gl || [];
-    NET.gl.push([seq, nr2(mx), nr2(mz), nr2(ry), nr2(base), nr2(H), performance.now(), skin || '']);
+    NET.gl.push([seq, nr2(mx), nr2(mz), nr2(ry), nr2(base), nr2(H), performance.now(), skin || '', o.tag || '']);
     if (NET.gl.length > 6) NET.gl.shift();
   }
   return w;
@@ -23471,8 +23500,11 @@ function gelReset(n) {
   GEL.n = Math.min(GEL.max, n);
   GEL.ult = -9;
   gelHud();
-  const sk = typeof gelSkinMeu === 'function' && gelSkinMeu();
-  if (sk) gelSkinTex(sk); // v203: já carrega a arte da sua skin
+  if (typeof gelSkinMeu === 'function') {
+    const L = GELSKINS.filter((x) => x.id !== 'none').sort(() => Math.random() - 0.5);
+    GEL.botSkins = L.slice(0, 2).map((x) => x.id); // v205: no máximo 2 skins diferentes por partida
+    setTimeout(gelAquece, 1200);
+  }
 }
 function gelGanha() {
   if (GEL.n >= GEL.max) return;
@@ -23490,13 +23522,13 @@ function gelUsar() {
   if (knock || swimming || dead || inLobby || matchOver || phase !== 'ground' || paused || driving || ESPERA) return;
   if (NET.obs && NET.obs.on) return;
   if (TM && TM.phase !== 'fight') return toast('🧊 A parede de gel libera quando a rodada começar');
-  if (GEL.n <= 0) return toast('🧊 Sem parede de gel — derrube inimigos pra ganhar mais');
+  if (GEL.n <= 0) return toast('🧊 Sem parede de gel — procure no chão (vem de 2 em 2)');
   const now = tNow();
   if (now - GEL.ult < 0.6) return;
   const P = player.position,
     fx = -Math.sin(camYaw),
     fz = -Math.cos(camYaw);
-  const w = gelPoe(P.x + fx * 2.4, P.z + fz * 2.4, camYaw + Math.PI, P.y, 'me', { skin: gelSkinMeu() });
+  const w = gelPoe(P.x + fx * 2.0, P.z + fz * 2.0, camYaw + Math.PI, P.y, 'me', { skin: gelSkinMeu(), dono: NET.me || 'eu' });
   if (!w) return;
   GEL.ult = now;
   GEL.n--;
@@ -23522,7 +23554,8 @@ function gelBot(b, T, dist, dt) {
   const p = b.group.position,
     tp = T === player ? player.position : T.group.position,
     an = Math.atan2(tp.x - p.x, tp.z - p.z);
-  const w = gelPoe(p.x + Math.sin(an) * 2.2, p.z + Math.cos(an) * 2.2, an, p.y, b, { skin: gelSkinBot(b) });
+  const tag = 'b' + (b.nid || bots.indexOf(b));
+  const w = gelPoe(p.x + Math.sin(an) * 1.9, p.z + Math.cos(an) * 1.9, an, p.y, b, { skin: gelSkinBot(b), dono: (NET.me || 'eu') + '.' + tag, tag });
   if (!w) return false;
   b.gel--;
   b.gelCd = 9;
@@ -23536,7 +23569,7 @@ function gelBot(b, T, dist, dt) {
 function gelNetBuild(o, now) {
   NET.gl = (NET.gl || []).filter((g) => now - g[6] < 4000);
   NET.gd = (NET.gd || []).filter((g) => now - g[3] < 2500);
-  if (NET.gl.length) o.gl = NET.gl.map((g) => (g[7] ? g.slice(0, 6).concat(g[7]) : g.slice(0, 6))); // v203: + skin
+  if (NET.gl.length) o.gl = NET.gl.map((g) => (g[8] ? g.slice(0, 6).concat(g[7] || '', g[8]) : g[7] ? g.slice(0, 6).concat(g[7]) : g.slice(0, 6))); // v203: + skin, v205: + bot
   if (NET.gd.length) o.gd = NET.gd.slice(-12).map((g) => g.slice(0, 3));
 }
 function netRecvGel(peer, pr) {
@@ -23552,7 +23585,8 @@ function netRecvGel(peer, pr) {
       top = Math.max(top, sq);
       const v = g.slice(1, 6).map((x) => netNum(x));
       if (Math.abs(v[0]) > 900 || Math.abs(v[1]) > 900 || Math.abs(v[3]) > 400) continue;
-      gelPoe(v[0], v[1], v[2], v[3], 'net', { base: v[3], H: Math.max(1, Math.min(4, v[4] || GEL_H)), id: peer + '~' + sq, skin: typeof g[6] === 'string' ? g[6] : null });
+      const tg = typeof g[7] === 'string' ? g[7].slice(0, 12) : '';
+      gelPoe(v[0], v[1], v[2], v[3], 'net', { base: v[3], H: Math.max(1, Math.min(4, v[4] || GEL_H)), id: peer + '~' + sq, skin: typeof g[6] === 'string' ? g[6] : null, dono: peer + (tg ? '.' + tg : '') });
     }
     NET.glseen[peer] = top;
   }
@@ -23569,6 +23603,40 @@ function netRecvGel(peer, pr) {
     }
     NET.gdseen[peer] = top;
   }
+}
+
+// v205: prepara o visual da parede no começo da partida (o celular monta o shader e sobe a textura agora,
+// e não no meio do tiroteio quando a 1ª parede aparece)
+function gelAquece() {
+  try {
+    if (!scene || !renderer || !camera) return;
+    const ids = [null].concat(GEL.botSkins || [], gelSkinMeu() ? [gelSkinMeu()] : []);
+    const tmp = [];
+    for (const id of ids) {
+      let m;
+      if (id && gelSkinDe(id)) m = gelSkinMalha(id).m;
+      else {
+        const mt = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.16, metalness: 0, emissive: 0x2d8fc4, emissiveIntensity: 0.12 });
+        mt.onBeforeCompile = gelShader;
+        mt.customProgramCacheKey = () => 'gel1';
+        m = new THREE.Mesh(gelGeo(0), mt);
+      }
+      m.position.set(camera.position.x, -400, camera.position.z);
+      m.frustumCulled = false;
+      m.castShadow = true;
+      scene.add(m);
+      tmp.push(m);
+    }
+    renderer.compile(scene, camera);
+    setTimeout(() => tmp.forEach((m) => (scene.remove(m), m.material.dispose())), 600);
+  } catch (e) {}
+}
+
+// v205: a partida solo logado é uma sala online (pros amigos poderem assistir). Sem ninguém lá,
+// manda o estado 2x por segundo em vez de 10 (economiza internet e bateria); alguém entrou → volta ao normal
+function netSozinho() {
+  for (const id in NET.pres) if (id !== NET.me && NET.pres[id] && NET.pres[id].s === NET.code) return false;
+  return true;
 }
 
 /* ======================================================================
@@ -23923,9 +23991,8 @@ const GEL_INFO = {"pg_gelo": {"topo": 0.749, "cor": "#1979aa"}, "pg_lava": {"top
 
 /* ======================================================================
    v203 — SKINS DA PAREDE DE GEL
-   A padrão continua o gel branco. Com skin, a parede vira um bloco curvo da cor da skin
-   com a arte colada na frente e atrás; o que sobe da arte (chifres, ondas, ameias, cristais...)
-   sai do topo como uma crista. Mesma colisão e mesma vida da padrão (skin é só visual).
+   A padrão continua o gel branco. Com skin, a arte é pintada na própria parede redonda
+   (frente e trás), em cima da cor da skin (v205). Mesma colisão e mesma vida da padrão (skin é só visual).
    As skins não são vendidas por moedas nem saem no Royale: o Criador lança pelo Painel
    (Loja de diamantes, Evento de recarga, presente ou correio).
    ====================================================================== */
@@ -23940,9 +24007,7 @@ const GELSKINS = [
   { id: 'pg_tech', name: 'Núcleo Tech', rar: 'e', rl: 'adm' },
   { id: 'pg_orbe', name: 'Orbe Místico', rar: 'e', rl: 'adm' },
 ];
-const GSK = { tex: {}, esperando: {}, caixa: null, laminas: {} };
-const GSK_T = 0.26, // meia espessura do bloco da skin
-  GSK_ALTO = 1.08; // o bloco da skin é 8% mais alto que o gel (a colisão é a mesma)
+const GSK = { tex: {}, blob: 0 };
 function gelSkinDe(id) {
   return (id && id !== 'none' && GEL_TEX[id] && GELSKINS.find((s) => s.id === id)) || null;
 }
@@ -23956,100 +24021,51 @@ function gelSkinEquipa(id) {
   saveProf();
   if (id !== 'none') gelSkinTex(id); // já carrega a arte
 }
+// v205: as artes viram "blob" (endereço curto na memória) em vez de um texto gigante de 130 KB
+// que o navegador tinha que reler toda vez que aparecia no Cofre, na Loja ou no banner
+function gelBlobs() {
+  if (GSK.blob) return;
+  GSK.blob = 1;
+  for (const k in GEL_TEX) {
+    const v = GEL_TEX[k];
+    if (typeof v !== 'string' || v.slice(0, 5) !== 'data:') continue;
+    try {
+      const b64 = atob(v.slice(v.indexOf(',') + 1)),
+        u8 = new Uint8Array(b64.length);
+      for (let i = 0; i < b64.length; i++) u8[i] = b64.charCodeAt(i);
+      GEL_TEX[k] = URL.createObjectURL(new Blob([u8], { type: 'image/webp' }));
+    } catch (e) {}
+  }
+}
+setTimeout(gelBlobs, 2500);
+// v205: a skin é PINTADA na parede redonda: a arte em cima da cor da skin (sem buraco, sem recorte)
 function gelSkinTex(id) {
   if (GSK.tex[id]) return GSK.tex[id];
-  const t = new THREE.TextureLoader().load(GEL_TEX[id], () => {
-    t.userData.ok = true;
-    for (const m of GSK.esperando[id] || []) m.visible = true;
-    delete GSK.esperando[id];
-  });
+  gelBlobs();
+  const cv = document.createElement('canvas');
+  cv.width = 768;
+  cv.height = 384;
+  const c = cv.getContext('2d');
+  c.fillStyle = (GEL_INFO[id] && GEL_INFO[id].cor) || '#335';
+  c.fillRect(0, 0, 768, 384);
+  const t = new THREE.CanvasTexture(cv);
   t.encoding = THREE.sRGBEncoding;
   t.anisotropy = 4;
-  t.userData = { ok: false };
+  const img = new Image();
+  img.onload = () => {
+    c.drawImage(img, 0, 0, 768, 384);
+    t.needsUpdate = true;
+  };
+  img.src = GEL_TEX[id];
   return (GSK.tex[id] = t);
 }
-// corpo: bloco curvo (mesma curva da parede), altura 1
-function gelCaixaGeo() {
-  if (GSK.caixa) return GSK.caixa;
-  const Ro = GEL_R + GSK_T,
-    Ri = GEL_R - GSK_T,
-    a0 = -GEL_SPAN / 2 - Math.PI / 2,
-    a1 = GEL_SPAN / 2 - Math.PI / 2,
-    sh = new THREE.Shape();
-  sh.moveTo(Math.cos(a0) * Ro, Math.sin(a0) * Ro);
-  sh.absarc(0, 0, Ro, a0, a1, false);
-  sh.lineTo(Math.cos(a1) * Ri, Math.sin(a1) * Ri);
-  sh.absarc(0, 0, Ri, a1, a0, true);
-  sh.closePath();
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false, curveSegments: 28 });
-  g.rotateX(-Math.PI / 2);
-  g.computeBoundingSphere();
-  return (GSK.caixa = g);
-}
-// lâmina curva com a arte (fora = virada pra fora da curva; dentro = virada pra quem pôs a parede)
-function gelLamina(r, y0, y1, v0, v1, fora) {
-  const n = 28,
-    pos = [],
-    uv = [],
-    idx = [];
-  for (let i = 0; i <= n; i++) {
-    const u = i / n,
-      a = (u - 0.5) * GEL_SPAN,
-      x = Math.sin(a) * r,
-      z = Math.cos(a) * r,
-      ut = fora ? u : 1 - u; // a arte fica de frente certinho dos dois lados
-    pos.push(x, y0, z, x, y1, z);
-    uv.push(ut, v0, ut, v1);
-  }
-  for (let i = 0; i < n; i++) {
-    const a = i * 2,
-      b = a + 2;
-    if (fora) idx.push(a, b, a + 1, b, b + 1, a + 1);
-    else idx.push(a, a + 1, b, b, a + 1, b + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  g.computeBoundingSphere();
-  return g;
-}
-function gelLaminas(id) {
-  if (GSK.laminas[id]) return GSK.laminas[id];
-  const topo = Math.max(0.55, Math.min(1, (GEL_INFO[id] && GEL_INFO[id].topo) || 0.85)),
-    e = GSK_T + 0.012,
-    yc = (topo - 0.035) / topo,
-    yt = 1 / topo;
-  return (GSK.laminas[id] = [
-    gelLamina(GEL_R + e, 0, 1, 0, topo, true),
-    gelLamina(GEL_R - e, 0, 1, 0, topo, false),
-    yt > 1.02 ? gelLamina(GEL_R, yc, yt, topo - 0.035, 1, true) : null, // crista (o que sobe da arte)
-    yt > 1.02 ? gelLamina(GEL_R, yc, yt, topo - 0.035, 1, false) : null,
-  ]);
-}
-// monta a malha da parede com skin (o bloco é o que segura tiro; a arte é só visual)
 function gelSkinMalha(id) {
-  const info = GEL_INFO[id] || {},
-    corpo = new THREE.MeshStandardMaterial({ color: info.cor || '#335', roughness: 0.75, metalness: 0.08, emissive: 0xffffff, emissiveIntensity: 0 }),
-    tex = gelSkinTex(id),
-    arte = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.32, alphaTest: 0.5, roughness: 0.55, metalness: 0.05 });
-  corpo.userData = { ei: 0, c0: corpo.color.clone() };
-  arte.userData = { ei: 0.32, c0: new THREE.Color(0xffffff) };
-  const m = new THREE.Mesh(gelCaixaGeo(), corpo);
-  for (const g of gelLaminas(id)) {
-    if (!g) continue;
-    const l = new THREE.Mesh(g, arte);
-    l.raycast = () => {};
-    l.castShadow = false;
-    l.receiveShadow = true;
-    if (!tex.userData.ok) {
-      l.visible = false;
-      (GSK.esperando[id] = GSK.esperando[id] || []).push(l);
-    }
-    m.add(l);
-  }
-  return { m, mts: [corpo, arte] };
+  const tex = gelSkinTex(id),
+    mt = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.28, roughness: 0.32, metalness: 0.04 });
+  mt.onBeforeCompile = gelShader; // brilho gelado na borda, igual a padrão
+  mt.customProgramCacheKey = () => 'gel1s';
+  mt.userData = { ei: 0.28, c0: new THREE.Color(0xffffff) };
+  return { m: new THREE.Mesh(gelGeo(0), mt), mts: [mt] };
 }
 // arte do item (Loja, Cofre, prêmios)
 function gelSkinArt(it) {
@@ -24078,8 +24094,8 @@ function gelSkinVault(B, grid, note, card) {
 // bot: às vezes usa uma skin (aparece na partida pra galera ver)
 function gelSkinBot(b) {
   if (b.gelSkin === undefined) {
-    const L = GELSKINS.filter((s) => s.id !== 'none');
-    b.gelSkin = Math.random() < 0.22 ? L[Math.floor(Math.random() * L.length)].id : null;
+    const L = GEL.botSkins && GEL.botSkins.length ? GEL.botSkins : [];
+    b.gelSkin = L.length && Math.random() < 0.22 ? L[Math.floor(Math.random() * L.length)] : null;
   }
   return b.gelSkin;
 }
@@ -24185,6 +24201,11 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 205, k: 'gel2', quando: '2026-12-06', ic: '🧊', cor: ['#4fc3f7', '#062433'],
+    t: 'PAREDE DE GEL NOVA', s: 'Redondinha e acha no chão',
+    itens: ['A parede ficou menor e redondinha, e a skin agora é pintada nela', 'Começa a partida com 2; o resto você acha no chão (vem de 2 em 2, máximo 6)', 'Cada jogador só tem 3 paredes no mapa: a 4ª faz a mais velha derreter', 'No 4v4 continuam 3 por rodada', 'Jogo mais leve: as artes pesam menos e a 1ª parede não engasga mais'],
+  },
+  {
     v: 204, k: 'novidades', quando: '2026-12-05', ic: '📰', cor: ['#7c4dff', '#140a33'],
     t: 'NOVIDADES NO LOBBY', s: 'Tudo que chegou no jogo',
     itens: ['Toda atualização aparece aqui no quadradinho do lobby, com a etiqueta NOVO', 'Toque no banner pra ver tudo que mudou', 'Item novo na Loja de diamantes também aparece aqui', 'Quem era Diamante, Mestre ou Lenda e caiu na troca pro ranqueado novo recebeu a patente de volta'],
@@ -24198,11 +24219,6 @@ const NOVIDADES = [
     v: 202, k: 'ranqueado', quando: '2026-12-05', ic: '🏆', cor: ['#e53935', '#2a0505'],
     t: 'RANQUEADO NOVO', s: 'Temporada de 14 dias', bt: 'VER RANQUEADO', go: () => document.getElementById('lbRank').click(),
     itens: ['A temporada agora dura 14 dias (o Passe continua mensal)', 'Subir ficou mais difícil lá em cima: do Diamante pra cima cada partida tem entrada', 'Abate em jogador de verdade vale 6 pontos; em bot, 2', 'Depois da Lenda os pontos continuam: brigue pelo Lenda #1 no Placar', 'Fim da temporada: moedas e, do Diamante pra cima, título e moldura exclusivos'],
-  },
-  {
-    v: 200, k: 'gel', quando: '2026-12-05', ic: '🧊', cor: ['#4fc3f7', '#062433'],
-    t: 'PAREDE DE GEL', s: 'Segura tiro e granada',
-    itens: ['Botão novo na partida (no PC, tecla T): a parede nasce na sua frente', 'Segura tiro e parte da granada, e quebra se levar tiro demais', '6 por partida, +1 por abate (máximo 10); no 4v4 são 3 por rodada', 'Os bots também usam!'],
   },
   {
     v: 199, k: 'chat', quando: '2026-12-05', ic: '💬', cor: ['#26a69a', '#04211d'],
@@ -36376,7 +36392,7 @@ function closeBox() {
 function itemIcon(id) {
   if (WEAPONS[id]) return gunSVG(id);
   const it = ITEMS[id];
-  const e = id === 'med' ? '✚' : id === 'nade' ? '💣' : it.type === 'vest' ? '🦺' : it.type === 'helm' ? '⛑️' : '🎒';
+  const e = id === 'med' ? '✚' : id === 'nade' ? '💣' : id === 'gel' ? '🧊' : it.type === 'vest' ? '🦺' : it.type === 'helm' ? '⛑️' : '🎒';
   return '<span class="ie">' + e + '</span>';
 }
 function itemName(id) {
@@ -36418,7 +36434,7 @@ function takeFromBox(L) {
     takeLoot(L);
     return true;
   }
-  toast(L.id === 'med' || L.id === 'nade' ? '🎒 Mochila cheia' : 'Você já tem igual ou melhor');
+  toast(L.id === 'med' || L.id === 'nade' || L.id === 'gel' ? '🎒 Mochila cheia' : 'Você já tem igual ou melhor');
   return false;
 }
 function takeAllBox() {
@@ -36530,6 +36546,7 @@ function renderInvAntigo() {
     ['Largar', () => meds > 0 && invDrop('med', () => meds--)],
   ]);
   row(itemIcon('nade'), 'Granada', itemCol('nade'), nades + '/' + nadeCap(), [['Largar', () => nades > 0 && invDrop('nade', () => nades--)]]);
+  row(itemIcon('gel'), 'Parede de gel', itemCol('gel'), GEL.n + '/' + GEL.max, []); // v205
   if (lv) row(itemIcon('bag' + lv), ITEMS['bag' + lv].name, itemCol('bag' + lv), 'Kits ' + medCap() + ' · Granadas ' + nadeCap(), []);
 }
 
@@ -36705,7 +36722,7 @@ function pickNear() {
       takeLoot(L);
       sfx('swap', 0.6);
       vib(15);
-    } else toast(L.id === 'med' || L.id === 'nade' ? '🎒 Mochila cheia' : 'Você já tem igual ou melhor');
+    } else toast(L.id === 'med' || L.id === 'nade' || L.id === 'gel' ? '🎒 Mochila cheia' : 'Você já tem igual ou melhor');
     setNearLoot(null);
     return;
   }
@@ -36789,6 +36806,7 @@ function itemUseful(id) {
   if (!it) return false;
   if (id === 'med') return meds < medCap();
   if (id === 'nade') return nades < nadeCap();
+  if (id === 'gel') return GEL.n < GEL.max; // v205
   if (it.type === 'bag') return it.lv > (gear.bag || 0);
   if (it.type === 'vest') return it.lv > gear.vest || (it.lv === gear.vest && gear.vestD < 60);
   if (it.type === 'helm') return it.lv > gear.helm || (it.lv === gear.helm && gear.helmD < 60);
@@ -36799,10 +36817,11 @@ function itemUseful(id) {
 function randItem() {
   const r = Math.random();
   if (r < 0.3) return 'med';
-  if (r < 0.45) return 'nade';
+  if (r < 0.42) return 'nade';
+  if (r < 0.52) return 'gel'; // v205: parede de gel no chão
   const lv = Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
-  if (r < 0.55) return 'bag' + lv; // mochila
-  return (r < 0.72 ? 'vest' : 'helm') + lv;
+  if (r < 0.6) return 'bag' + lv; // mochila
+  return (r < 0.78 ? 'vest' : 'helm') + lv;
 }
 
 // Modelo 3D do item no chão
@@ -36824,6 +36843,11 @@ function buildItemModel(id) {
       add(new THREE.BoxGeometry(0.08, 0.26, 0.02), red, 0, 0, z);
     });
     add(new THREE.BoxGeometry(0.2, 0.05, 0.06), mat(0x333333, 0.6), 0, 0.2, 0);
+  } else if (id === 'gel') {
+    // v205: duas bolhas de gel numa base (o item da parede)
+    const gm = new THREE.MeshStandardMaterial({ color: 0xbfefff, emissive: 0x2d8fc4, emissiveIntensity: 0.35, roughness: 0.2 });
+    [-0.16, 0.16].forEach((x) => add(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), gm, x, -0.1, 0));
+    add(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 18), mat(0x2b5d75, 0.6), 0, -0.12, 0);
   } else if (id === 'nade') {
     [-0.17, 0.17].forEach((x) => {
       add(new THREE.SphereGeometry(0.13, 12, 10), mat(0x5d6b35, 0.7), x, 0, 0);
@@ -36859,6 +36883,11 @@ function takeItem(id) {
     if (meds >= medCap()) return false;
     meds++;
     toast('✚ Kit médico (' + meds + '/' + medCap() + ')');
+  } else if (id === 'gel') {
+    if (GEL.n >= GEL.max) return false; // v205
+    GEL.n = Math.min(GEL.max, GEL.n + 2);
+    gelHud();
+    toast('🧊 Parede de gel (' + GEL.n + '/' + GEL.max + ')');
   } else if (id === 'nade') {
     if (nades >= nadeCap()) return false;
     nades++;
@@ -38582,7 +38611,7 @@ function setNearLoot(L) {
     return;
   }
   if (ITEMS[L.id])
-    b.innerHTML = itemIcon(L.id) + '<span>Pegar ' + ITEMS[L.id].name + '<small>' + (L.id === 'med' || L.id === 'nade' ? 'vai para a mochila' : 'equipa na hora') + '</small></span>';
+    b.innerHTML = itemIcon(L.id) + '<span>Pegar ' + ITEMS[L.id].name + '<small>' + (L.id === 'med' || L.id === 'nade' || L.id === 'gel' ? 'vai para a mochila' : 'equipa na hora') + '</small></span>';
   else
     b.innerHTML =
       gunSVG(L.id) +
@@ -38838,7 +38867,6 @@ function killBot(b, by) {
     kills++;
     if (TM) TM.money = Math.min(TM_MAXM, TM.money + 200); // 4v4: dinheiro por abate
     MS.kills = (MS.kills || 0) + 1;
-    gelGanha(); // v200: +1 parede de gel por abate
     if (killSrc === 'nade') MS.nadeKills = (MS.nadeKills || 0) + 1;
     else if (holstered) MS.punchKills = (MS.punchKills || 0) + 1;
     document.getElementById('kills').textContent = '🎯 ' + kills;
@@ -40704,7 +40732,7 @@ function startMatchNow() {
   invOpen = false;
   document.getElementById('invPanel').classList.remove('open');
   nades = 1; // e uma granada
-  gelReset(6); // v200: paredes de gel
+  gelReset(2); // v200/v205: começa com 2 paredes de gel (o resto acha no chão)
   grenades.splice(0).forEach((G) => scene.remove(G.m));
   resetStance();
   cancelHeal();
@@ -53679,7 +53707,7 @@ function netTick() {
     }
     NET.lastPos = { x: P.x, z: P.z };
   }
-  if (now - NET.sendT > (inNet ? 100 : 700)) {
+  if (now - NET.sendT > (inNet ? (NET.host && netSozinho() ? 500 : 100) : 700)) { // v205: sozinho na sala manda menos
     NET.sendT = now;
     netSend(false);
   }
