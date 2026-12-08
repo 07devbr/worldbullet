@@ -14712,7 +14712,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v205 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v206 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15026,7 +15026,6 @@ const SCHEMA = [
   { k: 'invY', t: 'check', l: 'Inverter eixo vertical' },
   { k: 'autoPick', t: 'check', l: '🎒 Coleta automática', d: 'Pega munição, cura e arma (se tiver mão livre) sozinho.' },
   { sub: '📱 Celular' },
-  { k: 'haptic', t: 'check', l: 'Vibração', d: 'Vibra ao atirar e ao tomar dano.' },
   { sub: '🖱️ Computador' },
   { k: 'mouseLock', t: 'check', l: 'Mouse controla a câmera', d: 'A seta some e o mouse mira, como nos jogos de PC. ESC solta a seta.' },
 
@@ -15047,7 +15046,7 @@ const SCHEMA = [
       potato: 'Para notebook e celular fracos: imagem mais leve, sem sombras e menos enfeites no mapa.',
       low: 'Sem sombras e com menos enfeites. Bom para aparelhos medianos.',
       med: 'Sombras ligadas e mapa completo.',
-      high: 'Tudo no máximo: sombras finas e imagem bem nítida.',
+      high: 'Tudo no máximo: sombras finas e imagem bem nítida. Pesada no celular: se travar, o jogo passa pro Auto sozinho.',
     },
   },
   {
@@ -15483,6 +15482,24 @@ if (!S.weakV) {
       setTimeout(() => toast('💻 Aparelho mais fraco: modo leve ligado (dá para mudar em ⚙️ Gráficos)'), 4000);
     }
     localStorage.setItem('br3d_settings', JSON.stringify(S));
+  } catch (e) {}
+}
+// v206: anti-travada — gráficos voltam pro Auto; celular mais fraco fica em 30 FPS estáveis; "Livre" no celular vira 60
+if (!S.perfV2) {
+  S.perfV2 = 1;
+  try {
+    const tinha = S.quality;
+    S.quality = 'auto';
+    if (weakDev()) S.fpsCap = 30;
+    else if (isTouchDev() && !(S.fpsCap > 0)) S.fpsCap = 60;
+    localStorage.setItem('br3d_settings', JSON.stringify(S));
+    if (tinha && tinha !== 'auto') {
+      const tt = setInterval(() => {
+        if (typeof inLobby === 'undefined' || !inLobby || document.getElementById('splash')) return;
+        clearInterval(tt);
+        setTimeout(() => toast('⚡ Anti-travada: gráficos no Auto' + (weakDev() ? ' e FPS 30 estável' : '') + ' (dá pra mudar em ⚙️)'), 2500);
+      }, 1000);
+    }
   } catch (e) {}
 }
 // v136: sensibilidade nova (quem já jogava fica com a mesma de antes) e bots automáticos
@@ -18171,7 +18188,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 205;
+const WB_VER = 206;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -22366,7 +22383,7 @@ function sombraTick() {
   const sm = renderer.shadowMap;
   if (sm.autoUpdate) sm.autoUpdate = false;
   shF++;
-  sm.needsUpdate = shForca || shF % (SH_LEVE ? 4 : 2) === 0;
+  sm.needsUpdate = shForca || shF % (SH_LEVE || inLobby ? 4 : 2) === 0; // v206: no lobby a cada 4
   shForca = false;
 }
 // ---------- resolução: limite de pixels por qualidade ----------
@@ -22680,7 +22697,7 @@ function lb2Tick2() {
   for (; n < LB2.som.length; n++) LB2.som[n].visible = false;
 }
 function lb2PR() {
-  return Math.min(devicePixelRatio, effQ() === 'potato' ? 1.25 : 1.75);
+  return Math.min(devicePixelRatio, { potato: 1, low: 1.25, med: 1.5 }[effQ()] || 1.75); // v206
 }
 function prAgora() {
   return LB2.on ? lb2PR() : prAlvo();
@@ -24201,6 +24218,11 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 206, k: 'leve', quando: '2026-12-06', ic: '⚡', cor: ['#ffb300', '#2a1800'],
+    t: 'JOGO MAIS LEVE', s: 'Anti-travada e sem vibração',
+    itens: ['Gráficos voltaram pro Auto: escolhe sozinho o que o seu celular aguenta', 'Celular mais fraco fica em 30 FPS estáveis (dá pra mudar em ⚙️)', 'Se a Alta ou a Média travar, o jogo passa pro Auto sozinho', 'Salto do avião mais leve: lá de cima o jogo desenha menos coisa', 'Vibração removida (dano da zona não engasga mais)'],
+  },
+  {
     v: 205, k: 'gel2', quando: '2026-12-06', ic: '🧊', cor: ['#4fc3f7', '#062433'],
     t: 'PAREDE DE GEL NOVA', s: 'Redondinha e acha no chão',
     itens: ['A parede ficou menor e redondinha, e a skin agora é pintada nela', 'Começa a partida com 2; o resto você acha no chão (vem de 2 em 2, máximo 6)', 'Cada jogador só tem 3 paredes no mapa: a 4ª faz a mais velha derreter', 'No 4v4 continuam 3 por rodada', 'Jogo mais leve: as artes pesam menos e a 1ª parede não engasga mais'],
@@ -24354,6 +24376,45 @@ function novPeqDados(marca) {
   if (!n || !novNaoVisto(n) || localStorage.getItem('wb_novpeq') === n.k + n.v) return null;
   if (marca) localStorage.setItem('wb_novpeq', n.k + n.v);
   return { bgFull: novArte(n), tag: '🆕 ATUALIZAÇÃO NOVA', tit: n.t, txt: n.s, go: () => novAbre(n.k) };
+}
+
+/* ======================================================================
+   v206 — ANTI-TRAVADA
+   - Gráfico fixo (Alta/Média/Baixa) que o aparelho não aguenta: depois de ~6 s travando no chão,
+     o jogo passa sozinho pro Auto um nível abaixo (e avisa).
+   - No Auto, só mede o FPS com os pés no chão (o salto do avião é o momento mais pesado e
+     fazia o Auto baixar demais a qualidade à toa).
+   ====================================================================== */
+let fixoRuim = 0,
+  fixoAvisou = false;
+function autoTune(nowMs) {
+  if (S.quality === 'auto') return autoTuneV1(nowMs);
+  if (!inMatch || paused || inLobby || phase !== 'ground' || fixoAvisou || S.quality === 'potato' || telaCoberta()) {
+    perfStart = 0;
+    return;
+  }
+  if (!perfStart) {
+    perfStart = nowMs;
+    perfN = 0;
+    return;
+  }
+  perfN++;
+  if (nowMs - perfStart < 3000) return;
+  const fps = (perfN * 1000) / (nowMs - perfStart),
+    cap = S.fpsCap > 0 ? Math.min(S.fpsCap, 60) : 60;
+  perfStart = 0;
+  fixoRuim = fps < cap * 0.6 ? fixoRuim + 1 : 0;
+  if (fixoRuim < 2) return;
+  fixoAvisou = true;
+  const i = QORDER.indexOf(S.quality),
+    de = QNAME[S.quality] || S.quality;
+  S.quality = 'auto';
+  autoQ = QORDER[Math.max(0, i - 1)];
+  try {
+    localStorage.setItem('br3d_settings', JSON.stringify(S));
+  } catch (e) {}
+  applyGraphics(true);
+  toast('📉 Tava travando na qualidade ' + de + ': mudei pro Auto (' + QNAME[autoQ] + ')');
 }
 
 function init() {
@@ -24906,7 +24967,7 @@ function animate() {
   }
   NAT.wind.value = clock.elapsedTime; // vento nas folhas
   grassTick(); // capim em volta de você
-  const fa = Math.max(0, P.y);
+  const fa = Math.max(0, P.y) * ({ potato: 0.45, low: 0.6, med: 0.85 }[effQ()] || 1); // v206
   const vd = viewDist();
   scene.fog.far = vd + fa * 2.6;
   scene.fog.near = Math.round(vd * 0.26) + fa * 0.9;
@@ -49058,8 +49119,8 @@ function effQ() {
 }
 
 // Modo Auto: a cada 3 s de partida mede o FPS; se estiver baixo, desce um nível de qualidade
-function autoTune(nowMs) {
-  if (S.quality !== 'auto' || !inMatch || paused || inLobby || telaCoberta()) {
+function autoTuneV1(nowMs) {
+  if (S.quality !== 'auto' || !inMatch || paused || inLobby || phase !== 'ground' || telaCoberta()) {
     perfStart = 0;
     return;
   }
@@ -54318,11 +54379,7 @@ function playTune(seq, bpm, wave) {
 }
 
 function vib(ms) {
-  if (S.haptic && navigator.vibrate) {
-    try {
-      navigator.vibrate(ms);
-    } catch (e) {}
-  }
+  // v206: vibração removida (travava o jogo em alguns celulares)
 }
 
 /* ======================================================================
