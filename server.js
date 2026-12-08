@@ -350,6 +350,11 @@ function bancoSupabase() {
       const q = String(n).replace(/[*%,()"\\]/g, '_');
       return sbReq('GET', '?nome=ilike.' + enc(q) + '&select=uid,nome&limit=10');
     },
+    // v213: Painel do Criador: procura pelo pedaço do nick
+    async byNomeParte(n) {
+      const q = String(n).replace(/[*%,()"\\]/g, '_');
+      return sbReq('GET', '?nome=ilike.*' + enc(q) + '*&select=uid,nome,vf&limit=20');
+    },
     async many(uids) {
       if (!uids.length) return [];
       return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=' + PUB_SEL);
@@ -436,6 +441,10 @@ function bancoLocal() {
     async byNome(n) {
       const k = String(n).toLowerCase();
       return [...M.values()].filter((r) => String(r.nome || '').toLowerCase() === k).map((r) => ({ uid: r.uid, nome: r.nome }));
+    },
+    async byNomeParte(n) {
+      const k = String(n).toLowerCase();
+      return [...M.values()].filter((r) => String(r.nome || '').toLowerCase().includes(k)).slice(0, 20).map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0 }));
     },
     async many(uids) {
       return uids.map((u) => M.get(u)).filter(Boolean).map(pub);
@@ -896,11 +905,49 @@ async function devolveRoupas(r) {
     return r;
   }
 }
+// v213: troca de personagens (saíram os da Quaternius; entraram Manequim, Ninja e Soldado, grátis).
+// Uma vez por conta: moedas de volta pelo correio (comprou com moedas), diamantes de volta (comprou com
+// diamante) e +200 diamantes pelo transtorno (contas criadas antes da troca).
+const PERS_VELHOS = { q_casual: 800, q_estilo: 800, q_praia: 800, q_fazendeiro: 1200, q_peao: 1200, q_punk: 1500, q_aventureiro: 2000, q_agente: 2500, q_rei: 4000, q_astronauta: 4000, f_casual: 800, f_social: 800, f_executiva: 1200, f_operaria: 1200, f_punk: 1500, f_aventureira: 2000, f_scifi: 2500, f_medieval: 3000, f_bruxa: 4000 };
+const TROCA_T = Date.parse('2026-12-09T03:00:00Z'); // conta criada antes disso ganha os 200 diamantes
+async function trocaPersonagens(r) {
+  if (!r || arr(r.eventos).includes('mig213')) return r;
+  try {
+    return await filaDm(r.uid, async () => {
+      const a = await DB.get(r.uid); // lê de novo dentro da fila (nunca entrega duas vezes)
+      if (!a || arr(a.eventos).includes('mig213')) return a || r;
+      const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
+        pagosDm = arr(a.itens_pagos).filter((k) => /^ch:[qf]_/.test(String(k))),
+        voltaDm = pagosDm.reduce((t, k) => t + ((ITENS_D_VELHOS[k] || [0])[0] | 0), 0),
+        moedas = arr(pf.chars).filter((c) => PERS_VELHOS[c] && !pagosDm.includes('ch:' + c)).reduce((t, c) => t + PERS_VELHOS[c], 0),
+        cr = Date.parse(a.criado || ''),
+        bonus = !(cr >= TROCA_T) ? 200 : 0,
+        patch = { eventos: arr(a.eventos).concat('mig213').slice(-200) };
+      if (voltaDm || bonus) patch.diamantes = n0(a.diamantes) + voltaDm + bonus;
+      if (pagosDm.length) patch.itens_pagos = arr(a.itens_pagos).filter((k) => !/^ch:[qf]_/.test(String(k)));
+      if (moedas || voltaDm || bonus) {
+        const msg =
+          '🔄 Os personagens do jogo mudaram! Entraram o Manequim, o Ninja e o Soldado, grátis pra todo mundo.' +
+          (moedas ? ' Aqui estão de volta as ' + moedas + ' moedas dos personagens que você tinha comprado.' : '') +
+          (voltaDm ? ' Os ' + voltaDm + ' 💎 dos personagens comprados com diamante já voltaram pra sua conta.' : '') +
+          (bonus ? ' E ganhou +200 💎 de presente pelo transtorno!' : '');
+        const item = moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg };
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, item)).slice(-50);
+      }
+      const a2 = await DB.update(a.uid, patch);
+      console.log('🔄 troca de personagens', a.uid, 'moedas', moedas, 'dm', voltaDm, 'bônus', bonus);
+      return a2 || Object.assign(a, patch);
+    });
+  } catch (e) {
+    console.warn('trocaPersonagens', e.message);
+    return r;
+  }
+}
 // a conta ganhou ID novo (6 números)? a sessão com o ID antigo ainda acha ela
 async function contaDoToken(uid) {
   let r = await DB.get(uid);
   if (!r && !ID6.test(uid)) r = await DB.byOld(uid);
-  return entregaGlobais(await devolveRoupas(r)); // v132: correio para todos
+  return entregaGlobais(await trocaPersonagens(await devolveRoupas(r))); // v132: correio para todos (v213: troca de personagens)
 }
 // ---------------- SUSPENSÃO DA CONTA (v139) ----------------
 // Fica guardada em "eventos" como 'ban|<até quando>|<motivo>' (até = 0: permanente). Não precisa mudar o banco.
@@ -1092,7 +1139,16 @@ const ITENS_D = {
   'g:g_escamas': [249, 'Escamas'],
   'g:g_hacker': [299, 'Hacker'],
   'g:g_favo': [349, 'Favo de Ouro'],
+  // v213: emotes de dança do Mixamo
+  'e:cavalinho': [60, 'Dança do Cavalinho'],
+  'e:hiphop': [50, 'Hip Hop'],
 };
+// v213: os personagens antigos (Quaternius) saíram do jogo: saem da loja, mas o preço fica guardado pra devolver
+const ITENS_D_VELHOS = {};
+for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k)) {
+  ITENS_D_VELHOS[k] = ITENS_D[k];
+  delete ITENS_D[k];
+}
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
 // v203: itens que o Criador LANÇA na loja de diamantes pelo Painel (skins de parede, avatares, banners...)
 // ficam na config 'loja_extra' como { 'cat:id': [preço, nome] } e somam com os fixos de cima
@@ -1113,6 +1169,24 @@ async function lojaExtra(forca) {
 async function lojaItens() {
   return Object.assign({}, ITENS_D, await lojaExtra());
 }
+// v213: AVISO NO LOBBY (o Criador escreve no Painel; aparece pra todo mundo no quadradinho do lobby)
+const AVL = { t: 0, v: null };
+async function avisoLobby(forca) {
+  if (forca || Date.now() - AVL.t > 20e3) {
+    try {
+      AVL.v = await XB.c.get('aviso_lobby');
+    } catch (e) {}
+    AVL.t = Date.now();
+  }
+  const v = AVL.v;
+  return v && typeof v === 'object' && v.txt && v.ate > Date.now() ? v : null;
+}
+// v213: chat silenciado pelo Criador (fica na lista "eventos" da conta: mudo:<até quando>)
+const mudoAte = (r) =>
+  arr(r && r.eventos).reduce((m, x) => {
+    const k = /^mudo:(\d+)$/.exec(String(x));
+    return k ? Math.max(m, +k[1]) : m;
+  }, 0);
 // v169: correio se limpa sozinho — presente/mensagem com mais de 20 dias some
 const CORREIO_MS = 20 * 864e5;
 const caixaValida = (cx) => arr(cx).filter((x) => x && (!x.t || Date.now() - x.t < CORREIO_MS));
@@ -1687,7 +1761,7 @@ const API = {
   async loja(b) {
     const uid = leToken(b.token);
     const r = uid ? await contaDoToken(uid).catch(() => null) : null;
-    return { ligada: MP_OK, pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
+    return { aviso: await avisoLobby(), ligada: MP_OK, pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
   },
   async idade(b) {
     const r = await quem(b),
@@ -2219,6 +2293,49 @@ const API = {
       CG.t = 0;
       return { ok: true, lista: (await correioGlobal(true)).map(cgPub) };
     }
+    // v213: quem está online agora (toca pra abrir a ficha)
+    if (b.acao === 'online') {
+      const uids = [...porConta.keys()].slice(0, 300),
+        L = await DB.many(uids);
+      return { lista: L.map((x) => Object.assign({ uid: x.uid, nome: x.nome, vf: x.vf | 0, ch: pfCampo(x, 'ch') }, onlineDe(x.uid) || {})).sort((x, y) => (x.st === y.st ? String(x.nome).localeCompare(String(y.nome)) : x.st === 'play' ? -1 : 1)) };
+    }
+    // v213: procurar jogador pelo nick (pedaço do nome)
+    if (b.acao === 'buscar') {
+      const q = limpaTxt(b.q, 20);
+      if (!q || q.length < 2) throw new Erro(400, 'Digite pelo menos 2 letras do nick.');
+      const L = DB.byNomeParte ? await DB.byNomeParte(q) : await DB.byNome(q);
+      return { lista: arr(L).slice(0, 20).map((x) => ({ uid: x.uid, nome: x.nome, vf: x.vf | 0, on: !!onlineDe(x.uid) })) };
+    }
+    // v213: aviso no lobby pra todo mundo
+    if (b.acao === 'aviso_por') {
+      const txt = limpaTxt(b.txt, 90);
+      if (!txt) throw new Erro(400, 'Escreva o aviso.');
+      const horas = Math.max(1, Math.min(24 * 14, Math.floor(+b.horas || 24)));
+      const v = { id: novoId(), txt, sub: limpaTxt(b.sub, 60), cor: /^#[0-9a-f]{6}$/i.test(String(b.cor || '')) ? b.cor : '#ff6d00', ate: Date.now() + horas * 3600e3, de: r.nome };
+      await XB.c.set('aviso_lobby', v);
+      await avisoLobby(true);
+      for (const S of porConta.values()) for (const c of S) send(c, { t: 'aviso' });
+      return { ok: true, aviso: v };
+    }
+    if (b.acao === 'aviso_tirar') {
+      await XB.c.set('aviso_lobby', {});
+      await avisoLobby(true);
+      for (const S of porConta.values()) for (const c of S) send(c, { t: 'aviso' });
+      return { ok: true, aviso: null };
+    }
+    if (b.acao === 'aviso_ver') return { aviso: await avisoLobby(true) };
+    // v213: ver/limpar o chat do Mundo, apagar uma mensagem
+    if (b.acao === 'chat_ver') return { mundo: CHAT.mundo.slice(-60) };
+    if (b.acao === 'chat_apagar' || b.acao === 'chat_limpar') {
+      if (b.acao === 'chat_limpar') CHAT.mundo.splice(0);
+      else {
+        const i = CHAT.mundo.findIndex((x) => x.id === b.id);
+        if (i >= 0) CHAT.mundo.splice(i, 1);
+      }
+      const pk = pack({ t: 'chat', c: 'apagou', id: b.acao === 'chat_limpar' ? '*' : String(b.id || '') });
+      for (const o of clients.values()) send(o, pk);
+      return { ok: true, mundo: CHAT.mundo.slice(-60) };
+    }
     let a;
     try {
       a = await alvo(String(b.uid || '').replace(/\D/g, ''));
@@ -2231,9 +2348,17 @@ const API = {
       msg = limpaTxt(b.msg, 200);
     if (ac === 'ver')
       return {
-        jogador: Object.assign(publico(a), { usuario: a.usuario, admin: !!a.admin, banido: !!a.banido, ban: banInfo(a), acesso: arr(a.acesso), criado: a.criado, visto: a.visto, sus: n0(obj(a.stats)._sus), diamantes: n0(a.diamantes) }),
+        jogador: Object.assign(publico(a), { usuario: a.usuario, admin: !!a.admin, banido: !!a.banido, ban: banInfo(a), acesso: arr(a.acesso), criado: a.criado, visto: a.visto, sus: n0(obj(a.stats)._sus), diamantes: n0(a.diamantes), mudo: mudoAte(a) > Date.now() ? mudoAte(a) : 0, est: { kills: n0(obj(a.stats).kills), wins: n0(obj(a.stats).wins), matches: n0(obj(a.stats).matches), coins: n0(obj(a.stats).coins), rp: n0(obj(a.stats).rp), st4: n0(obj(a.stats).st4) } }), // v213: mudo + números
       };
-    if (ac === 'verificar') {
+    if (ac === 'silenciar') {
+      // v213: sem chat por um tempo (0 = libera)
+      if (a.admin) throw new Erro(400, 'Essa conta é de Criador.');
+      const h = Math.max(0, Math.min(24 * 30, Math.floor(+b.horas || 0))),
+        ev = arr(a.eventos).filter((x) => !/^mudo:/.test(String(x)));
+      if (h) ev.push('mudo:' + (Date.now() + h * 3600e3));
+      await DB.update(a.uid, { eventos: ev.slice(-200) });
+      if (h) avisa(a.uid, { t: 'ct', msgSis: '🔇 Você ficou sem chat por ' + (h >= 24 ? Math.round(h / 24) + ' dia(s)' : h + ' hora(s)') + '.' });
+    } else if (ac === 'verificar') {
       if (a.admin) throw new Erro(400, 'Essa conta é de Criador.');
       const vf = b.on ? 1 : 0;
       await DB.update(a.uid, vf ? { vf } : { vf, eventos: arr(a.eventos).filter((x) => x !== 'cg:vfkit') }); // v163: se for verificado de novo, o kit chega de novo
@@ -2364,6 +2489,8 @@ API.chat = async function (b) {
     return out;
   }
   const r = await quem(b);
+  const mu = mudoAte(r); // v213
+  if (mu > Date.now()) throw new Erro(403, '🔇 Você está sem chat até ' + new Date(mu).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + '.');
   const m = chatLimpa(b.m);
   if (!m || m.replace(/\*/g, '').trim().length === 0) throw new Erro(400, 'Escreva a mensagem.');
   if (ac === 'mundo') {
