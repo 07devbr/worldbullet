@@ -14761,6 +14761,11 @@ body.driving #vmBtn, body.inflight #vmBtn, body.spec #vmBtn, body.hudedit #vmBtn
 #vmP .vmIt small { font: 900 13px system-ui, sans-serif; color: #ffd54f; }
 #vmP .vmIt:disabled { opacity: 0.45; }
 #vmP .vmNota { margin: 0; font: 600 12px system-ui, sans-serif; opacity: 0.75; }
+/* v214: mira 1x (ponto vermelho) e o nível da mira no botão de mirar */
+#ads.r1 { display: block; }
+#ads.r1 .lens, #ads.r1 .ret { display: none; }
+#adsBtn[data-x]::after { content: attr(data-x); position: absolute; right: -4px; bottom: -4px; padding: 1px 5px; border-radius: 7px; background: #000c; color: #ffd54f; font: 900 11px system-ui, sans-serif; }
+#adsBtn[data-x=''], #adsBtn[data-x='']::after { }
 </style>
 </head>
 <body>
@@ -18746,7 +18751,7 @@ function lunetaMostra(mode) {
     E.id = 'adsScope';
     document.getElementById('ads').appendChild(E);
   }
-  E.innerHTML = mode === 's2' || mode === 's4' || mode === 's8' ? lunetaSvg(mode) : '';
+  E.innerHTML = mode === 's2' || mode === 's4' || mode === 's8' ? lunetaSvg(mode) : mode === 'r1' ? miraR1Svg() : ''; // v214: 1x
 }
 
 /* ============ v143: PONTOS DE RESSURGIMENTO, OLHINHO 👁️ e CURTIDAS ============
@@ -20621,7 +20626,7 @@ function renderInv() {
     tit = 'ARMA PRINCIPAL · ' + W.name;
     txt = 'É possível equipar duas armas principais ao mesmo tempo. ' + W.tag + ' · pente de ' + W.mag + ' balas.';
     const bar = (nm, v) => '<div class="fiSt"><span>' + nm + '</span><i><b style="width:' + Math.round(Math.max(0.06, Math.min(1, v)) * 100) + '%"></b></i></div>';
-    extra = bar('Dano', (W.body ? W.body[1] : 20) * (W.pellets || 1) / 120) + bar('Cadência', W.rate ? 0.08 / W.rate : 0.3) + bar('Alcance', (W.range || 60) / 160) + bar('Pente', W.mag / 60);
+    extra = bar('Dano', (W.body ? W.body[1] : 20) * (W.pellets || 1) / 330) + bar('Cadência', W.rate ? 0.08 / W.rate : 0.3) + bar('Alcance', (W.range || 60) / 160) + bar('Pente', W.mag / 60);
     if (!cur) bt.push(['Usar', () => (equipSlot(n), renderInv())]);
     if (loadout.w1 && loadout.w2) bt.push(['⇅ Trocar de lugar', invSwapSlots]);
     bt.push([
@@ -24329,7 +24334,7 @@ function admLojaRender() {
 const NOVIDADES = [
   {
     v: 214, k: 'band214', quando: '2026-12-08', ic: '🇧🇷', cor: ['#009c3b', '#06240f'], emo: 'bandeirao',
-    t: 'BANDEIRÃO NOVO', s: 'Bandeira do Brasil gigante + máquinas de loja', bt: 'VER NA LOJA', go: () => (openShop(), (shopTab = 'e'), renderShop()),
+    t: 'BANDEIRÃO NOVO', s: 'Dano igual FF, miras no chão e máquinas de loja', bt: 'VER NA LOJA', go: () => (openShop(), (shopTab = 'e'), renderShop()),
     itens: [
       'Bandeirão refeito: o boneco arranca a bandeira do chão e balança ela por cima da cabeça com as duas mãos, quicando, com papel picado. Não trava mais o jogo',
       'Emotes: ficaram só o Bandeirão e as danças Cavalinho e Hip Hop. Quem tinha comprado outro recebe as moedas de volta no correio (ou os diamantes)',
@@ -24339,6 +24344,9 @@ const NOVIDADES = [
       'Mochila e armas nas costas agora ficam presas no corpo (não saem mais pro lado)',
       'Corrida sem arma sem os braços abertos, pulo sem o joelho no peito e o corpo não dobra mais quando a câmera olha de frente',
       'Lobby bem mais leve: o celular faz 3x menos conta por quadro e as danças não ficam mais lentas',
+      'Dano igual FF (vida 200): AK 40 no peito e 290 na cabeça, Desert 90/272, USP 20/110, G18 20/135, AWM 320 (150 com colete) e 1150 na cabeça',
+      'Miras no chão: 2x, 4x e 8x (também na máquina de loja e no air drop). Sem mira, fuzil, submetralhadora e sniper usam a mira 1x de ponto vermelho',
+      '4v4: os bots aparecem de novo (time azul e time vermelho) e cada bot tem personagem e cor diferentes',
     ],
   },
   {
@@ -25605,6 +25613,8 @@ const VM_ITENS = [
   { id: 'bag2', p: 200, n: 'Mochila Nv2', ic: '🎒' },
   { id: 'helm2', p: 250, n: 'Capacete Nv2', ic: '⛑️' },
   { id: 'vest2', p: 300, n: 'Colete Nv2', ic: '🦺' },
+  { id: 'mira2', p: 150, n: 'Mira 2x', ic: '🔭' },
+  { id: 'mira4', p: 280, n: 'Mira 4x', ic: '🔭' },
 ];
 function vmModo() {
   return inMatch && !inLobby && !TM && !TR;
@@ -25870,13 +25880,181 @@ function vmRender() {
 function vmCompra(it) {
   if (!vmModo() || VM.din < it.p) return;
   if (!takeItem(it.id)) {
-    toast(it.id === 'med' || it.id === 'nade' || it.id === 'gel' ? '🎒 Mochila cheia' : 'Você já tem igual ou melhor');
+    toast(it.id === 'med' || it.id === 'nade' || it.id === 'gel' ? '🎒 Mochila cheia' : /^mira/.test(it.id) ? '🔭 Você já tem essa mira' : 'Você já tem igual ou melhor');
     return;
   }
   VM.din -= it.p;
   vmHud();
   sfx('coin', 0.7);
   vmRender();
+}
+
+/* ======================================================================
+   v214 — DANO IGUAL FF + MIRAS NO CHÃO
+   DANO (vida 200, igual FF). Números de cada tiro: [corpo sem colete, cabeça sem capacete].
+   Sabiá = USP, Jabuti = G18, Tucano = Desert, Onça = AK, Harpia = AWM (os que você passou);
+   o resto segue a arma parecida do FF. Escopeta: dano de cada chumbinho.
+   Colete/capacete: Nv1 segura 20%, Nv2 30%, Nv3 40%. Sniper atravessa menos o colete:
+   Harpia (AWM) 320 → ~150 com colete Nv2, 1150 → ~540 na cabeça com capacete Nv2.
+   MIRAS: fuzil, submetralhadora, revólver e sniper começam com a mira 1x (ponto vermelho).
+   Mira 2x, 4x e 8x aparecem no chão (e na máquina de loja e no air drop):
+   • 2x: submetralhadora, revólver, fuzil e sniper   • 4x: fuzil e sniper   • 8x: sniper
+   A arma usa sozinha a maior mira que você tem e que encaixa nela. 4v4 e treino: todas liberadas.
+   ====================================================================== */
+const DANO_FF = {
+  pt1: [20, 110], // USP
+  pt2: [20, 135], // G18
+  pt3: [90, 272], // Desert
+  rv1: [70, 210],
+  rv2: [82, 250],
+  ar1: [40, 290], // AK
+  ar2: [32, 200],
+  ar3: [36, 230],
+  smg1: [22, 90],
+  smg2: [30, 130],
+  smg3: [24, 100],
+  smg4: [22, 95],
+  smg5: [26, 110],
+  sg1: [15, 34], // por chumbinho (8 = 120 no corpo de perto)
+  sg2: [12, 28],
+  sg3: [18, 40],
+  sr1: [180, 520],
+  sr2: [320, 1150], // AWM
+};
+const ARMOR_SNIPER = [0, 0.45, 0.53, 0.6]; // quanto o colete/capacete segura contra sniper
+for (const id in DANO_FF) {
+  const W = WEAPONS[id];
+  if (!W) continue;
+  const [b, h] = DANO_FF[id];
+  W.body = [b, b];
+  W.head = [h, h];
+  if (W.cls === 'sniper') W.armor = ARMOR_SNIPER;
+}
+// ---------- miras ----------
+const MIRAS = { tem: [] };
+const MIRA_OK = { smg: [2], ar: [2, 4], sniper: [2, 4, 8] };
+MIRA_ZOOM.r1 = 1.25;
+for (const id in WEAPONS) {
+  const W = WEAPONS[id];
+  if (W) W.luneta0 = W.luneta || ''; // pistola e escopeta: sem mira (como era)
+}
+Object.assign(ITEMS, {
+  mira2: { name: 'Mira 2x', type: 'mira', lv: 2, col: 0x4aa3ff },
+  mira4: { name: 'Mira 4x', type: 'mira', lv: 4, col: 0xb066ff },
+  mira8: { name: 'Mira 8x', type: 'mira', lv: 8, col: 0xffc83a },
+});
+function miraTem() {
+  return TM || TR ? [2, 4, 8] : MIRAS.tem;
+}
+function miraEncaixa(W) {
+  return !W || !W.luneta0 ? [] : W.tag === 'Revólver' ? [2] : MIRA_OK[W.cls] || [];
+}
+// cada arma usa a maior mira que você tem e que encaixa nela (sem nenhuma: 1x)
+function miraAtualiza() {
+  const T = miraTem();
+  for (const id in WEAPONS) {
+    const W = WEAPONS[id];
+    if (!W || !W.luneta0) continue;
+    let best = 0;
+    for (const l of miraEncaixa(W)) if (T.includes(l) && l > best) best = l;
+    W.luneta = best ? 's' + best : 'r1';
+    W.zoom = MIRA_ZOOM[W.luneta];
+  }
+  const b = document.getElementById('adsBtn'),
+    W = WEAPONS[curId];
+  if (b) b.dataset.x = W && W.luneta ? (W.luneta === 'r1' ? '1x' : W.luneta.slice(1) + 'x') : '';
+}
+function miraZera() {
+  MIRAS.tem = [];
+  miraAtualiza();
+}
+function miraPega(lv) {
+  if (MIRAS.tem.includes(lv)) return false;
+  MIRAS.tem.push(lv);
+  miraAtualiza();
+  const onde = lv === 8 ? 'sniper' : lv === 4 ? 'fuzil e sniper' : 'submetralhadora, revólver, fuzil e sniper';
+  toast('🔭 Mira ' + lv + 'x — encaixa em ' + onde);
+  return true;
+}
+// mira no chão: tubinho com as lentes e a faixa da cor do nível
+function miraModelo(g, it, add) {
+  const corpo = mat(0x1d2128, 0.45, 0.5),
+    faixa = mat(it.col, 0.4, 0.3),
+    lente = new THREE.MeshStandardMaterial({ color: 0x6fb7ff, emissive: 0x1b4f7a, roughness: 0.1, metalness: 0.2 });
+  const L = it.lv === 8 ? 0.62 : it.lv === 4 ? 0.48 : 0.36,
+    r = it.lv === 8 ? 0.085 : 0.07;
+  const tubo = add(new THREE.CylinderGeometry(r, r, L, 14), corpo, 0, 0.02, 0);
+  tubo.rotation.z = Math.PI / 2;
+  [-1, 1].forEach((s) => {
+    const c = add(new THREE.CylinderGeometry(r * 1.45, r * 1.2, 0.12, 14), corpo, (s * L) / 2, 0.02, 0);
+    c.rotation.z = Math.PI / 2;
+    const v = add(new THREE.CircleGeometry(r * 1.3, 14), lente, s * (L / 2 + 0.061), 0.02, 0);
+    v.rotation.y = (s * Math.PI) / 2;
+  });
+  const f = add(new THREE.CylinderGeometry(r * 1.08, r * 1.08, 0.05, 14), faixa, 0, 0.02, 0);
+  f.rotation.z = Math.PI / 2;
+  add(new THREE.BoxGeometry(0.16, 0.06, 0.08), corpo, 0, -0.07, 0); // trilho
+}
+// mira 1x (ponto vermelho igual FF): a capa da holográfica em volta e a traseira da arma embaixo
+function miraR1Svg() {
+  if (LUNETA.r1) return LUNETA.r1;
+  let s = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs>';
+  s += '<linearGradient id="r1a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset=".5" stop-color="#1b1e23"/><stop offset="1" stop-color="#0c0d10"/></linearGradient>';
+  s += '<linearGradient id="r1b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2e35"/><stop offset="1" stop-color="#101216"/></linearGradient>';
+  s += '<radialGradient id="r1g"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".35" stop-color="#ff2020" stop-opacity=".9"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient>';
+  s += '<linearGradient id="r1v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b070ff" stop-opacity=".35"/><stop offset=".25" stop-color="#b070ff" stop-opacity="0"/><stop offset=".8" stop-color="#5a8cff" stop-opacity="0"/><stop offset="1" stop-color="#5a8cff" stop-opacity=".3"/></linearGradient></defs>';
+  // traseira da arma (embaixo)
+  s += '<path d="M250 1000 L300 760 Q305 735 330 735 L670 735 Q695 735 700 760 L750 1000 Z" fill="url(#r1b)"/>';
+  for (let i = 0; i < 6; i++) s += '<rect x="' + (338 + i * 56) + '" y="770" width="36" height="70" rx="8" fill="#1e2127" stroke="#0a0b0d" stroke-width="3"/>';
+  s += '<rect x="300" y="700" width="400" height="48" rx="12" fill="#23262c" stroke="#0a0b0d" stroke-width="5"/>';
+  // capa da mira (quadrado arredondado grosso)
+  s += '<path d="M500 318 L640 318 Q720 318 724 398 L730 640 Q730 700 668 702 L332 702 Q270 700 270 640 L276 398 Q280 318 360 318 Z M500 360 L372 360 Q318 362 316 414 L312 628 Q312 662 350 664 L650 664 Q688 662 688 628 L684 414 Q682 362 628 360 Z" fill="url(#r1a)" fill-rule="evenodd" stroke="#08090b" stroke-width="6"/>';
+  // reflexo da lente (roxo em cima, azul embaixo, igual FF)
+  s += '<path d="M372 360 Q318 362 316 414 L312 628 Q312 662 350 664 L650 664 Q688 662 688 628 L684 414 Q682 362 628 360 Z" fill="url(#r1v)"/>';
+  s += '<path d="M372 362 L628 362" stroke="#c9a0ff" stroke-width="3" opacity=".55"/>';
+  // ponto vermelho no centro
+  s += '<circle cx="500" cy="500" r="16" fill="url(#r1g)"/><circle cx="500" cy="500" r="4.5" fill="#ff3030"/>';
+  return (LUNETA.r1 = s + '</svg>');
+}
+
+/* ======================================================================
+   v214 — BOTS VARIADOS E 4v4 VISÍVEL
+   Os personagens novos (Manequim, Ninja, Soldado) não usam mais a "pintura" antiga das roupas
+   (ela foi feita pros bonecos do Quaternius e desmontava a versão leve: no 4v4 os bots viravam um
+   borrão ou sumiam de longe). Agora a cor vai como um tom por cima da textura:
+   • 4v4: time azul e time vermelho (dá pra ver de longe quem é quem)
+   • Battle Royale: cada bot sai com um tom diferente (manequim dourado, ninja vermelho, soldado
+     do deserto...), além de sortear o personagem.
+   ====================================================================== */
+const BOT_COR = {
+  m_ch36: [[1, 1, 1], [0.62, 0.62, 0.68], [0.36, 0.3, 0.27], [0.55, 0.72, 1.12], [1.18, 0.95, 0.45], [1.12, 0.52, 0.48], [0.58, 0.98, 0.6], [0.85, 0.6, 1.05]],
+  m_ch24: [[1, 1, 1], [1.65, 0.7, 0.68], [0.8, 1.45, 0.8], [1.35, 1.35, 1.4], [1.7, 1.35, 0.7], [0.75, 1.1, 1.7]],
+  m_ch49: [[1, 1, 1], [1.38, 1.12, 0.74], [1.05, 1.05, 1.18], [0.68, 0.68, 0.7], [0.82, 0.92, 1.3], [1.25, 0.85, 0.8]],
+};
+function botCor(model, R) {
+  const L = BOT_COR[model];
+  if (!L) return null;
+  const r = R ? R() : Math.random();
+  return r < 0.3 ? null : L[Math.floor((R ? R() : Math.random()) * L.length)];
+}
+// aplica o tom em todas as malhas do personagem (as do esqueleto completo e a leve)
+function mxCor(g, o) {
+  if (!o || !/^m_/.test(String(o.model || ''))) return;
+  let c = null;
+  if (o.tint) {
+    const s = o.shirt >>> 0;
+    c = ((s >> 16) & 255) > (s & 255) ? [1.15, 0.5, 0.48] : [0.5, 0.68, 1.15]; // vermelho / azul
+  } else if (Array.isArray(o.cor)) c = o.cor;
+  else if (typeof o.corR === 'function') c = botCor(o.model, o.corR); // bot da sala online: mesmo tom pra todo mundo
+  if (!c) return;
+  g.traverse((m) => {
+    if (!m.isSkinnedMesh || !m.material) return;
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach((M) => {
+      if (!M.color || typeof M.color.setRGB !== 'function' || M.userData.corV214) return;
+      M.userData.corV214 = 1;
+      M.color.setRGB(M.color.r * c[0], M.color.g * c[1], M.color.b * c[2]);
+    });
+  });
 }
 
 function init() {
@@ -34478,7 +34656,7 @@ function buildCharacter(o) {
   // v129: as roupas saíram do jogo (os personagens já vêm vestidos) — quem ainda mandar roupa aparece normal
   if (o.fit && OUTFITS.some((x) => x.id === o.fit)) o = Object.assign({}, o, { fit: null, tint: false });
   // cor de time: pinta cada parte do personagem (camisa, colete, calça, sapato...)
-  const tinta = MXF_DATA[o.model] ? fitLookOf(o) : null;
+  const tinta = MXF_DATA[o.model] && !/^m_/.test(o.model) ? fitLookOf(o) : null; // v214: personagens novos usam o tom (mxCor), não a pintura antiga
   const mx = o.model && o.model !== 'recruta' && typeof MX_DATA !== 'undefined' && MX_DATA[o.model];
   // colete, bolsos e mochila (só no Recruta)
   if (!mx) {
@@ -34577,6 +34755,7 @@ function buildCharacter(o) {
   g.userData.model = mx ? o.model : 'recruta';
   g.userData.ch = ch;
   if (mx) mxfAttach(g, o.full && MXF_DATA[o.full] ? o.full : o.model, o.full ? null : tinta); // perto da câmera: malha e esqueleto originais (v212: o.full = corpo do boneco novo)
+  mxCor(g, o); // v214: tom do time (4v4) ou do bot
   return g;
 }
 // Pele com esqueleto: junta todas as peças do boneco numa malha só que dobra macio nas juntas (joelho,
@@ -36788,7 +36967,10 @@ function updateAmmo() {
     scd = W.zoom > 1 && !holstered ? '' : 'none';
   if (sc.style.display !== scd) sc.style.display = scd;
   setCls(sc, zoomOn ? 'on' : '');
-  document.getElementById('adsBtn').classList.toggle('on', zoomOn);
+  const ab = document.getElementById('adsBtn'),
+    lx = W.luneta ? (W.luneta === 'r1' ? '1x' : W.luneta.slice(1) + 'x') : ''; // v214: nível da mira no botão
+  ab.classList.toggle('on', zoomOn);
+  if (ab.dataset.x !== lx) ab.dataset.x = lx;
   document.body.classList.toggle('semMira', !(W.zoom > 1) || holstered); // v144: arma sem mira = sem botão (v213: com as mãos também)
 }
 
@@ -37118,13 +37300,13 @@ function shoot() {
       } else if (hh[0].object.userData.gel) {
         // v200: acertou a parede de gel
         const rg = W.body;
-        gelDano(hh[0].object.userData.gel, rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1)), end, true);
+        gelDano(hh[0].object.userData.gel, Math.round((rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1))) * 0.55), end, true); // v214: dano novo é maior, a parede aguenta igual antes
         if (W.pellets === 1 || i % 3 === 0) impact(end, dir, 'gel');
       } else if (findCarRoot(hh[0].object)) {
         // acertou um carro
         const car = findCarRoot(hh[0].object),
           rg = W.body;
-        carDamage(car, rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1)), 'me');
+        carDamage(car, Math.round((rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1))) * 0.55), 'me'); // v214
         spark(end);
         if (W.pellets === 1 || i % 3 === 0) impact(end, dir, 'metal');
       } else if (W.pellets === 1 || i % 3 === 0) {
@@ -37137,7 +37319,7 @@ function shoot() {
   }
   hitMap.forEach((e, r) => {
     const bb = r.userData.bot,
-      dd = bb ? armorHit(bb, e.dmg, e.head) : e.dmg; // colete/capacete do bot
+      dd = bb ? armorHit(bb, e.dmg, e.head, false, W.armor, 0.5) : e.dmg; // colete/capacete do bot (v214: sniper atravessa menos)
     if (bb) {
       MS.dmg = (MS.dmg || 0) + dd;
       if (e.head) MS.heads = (MS.heads || 0) + 1;
@@ -37981,7 +38163,7 @@ function closeBox() {
 function itemIcon(id) {
   if (WEAPONS[id]) return gunSVG(id);
   const it = ITEMS[id];
-  const e = id === 'med' ? '✚' : id === 'nade' ? '💣' : id === 'gel' ? '🧊' : it.type === 'vest' ? '🦺' : it.type === 'helm' ? '⛑️' : '🎒';
+  const e = id === 'med' ? '✚' : id === 'nade' ? '💣' : id === 'gel' ? '🧊' : it.type === 'vest' ? '🦺' : it.type === 'helm' ? '⛑️' : it.type === 'mira' ? '🔭' : '🎒';
   return '<span class="ie">' + e + '</span>';
 }
 function itemName(id) {
@@ -38398,6 +38580,7 @@ function itemUseful(id) {
   if (id === 'nade') return nades < nadeCap();
   if (id === 'gel') return GEL.n < GEL.max; // v205
   if (it.type === 'bag') return it.lv > (gear.bag || 0);
+  if (it.type === 'mira') return !MIRAS.tem.includes(it.lv); // v214
   if (it.type === 'vest') return it.lv > gear.vest || (it.lv === gear.vest && gear.vestD < 60);
   if (it.type === 'helm') return it.lv > gear.helm || (it.lv === gear.helm && gear.helmD < 60);
   return false;
@@ -38406,12 +38589,16 @@ function itemUseful(id) {
 // Sorteia um item (kit médico é o mais comum; nível 3 é raro)
 function randItem() {
   const r = Math.random();
-  if (r < 0.28) return 'med';
-  if (r < 0.38) return 'nade';
-  if (r < 0.56) return 'gel'; // v205: parede de gel no chão (v213: aparece quase o dobro)
+  if (r < 0.26) return 'med';
+  if (r < 0.35) return 'nade';
+  if (r < 0.52) return 'gel'; // v205: parede de gel no chão (v213: aparece quase o dobro)
+  if (r < 0.62) {
+    const q = Math.random(); // v214: miras no chão
+    return q < 0.48 ? 'mira2' : q < 0.82 ? 'mira4' : 'mira8';
+  }
   const lv = Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
-  if (r < 0.63) return 'bag' + lv; // mochila
-  return (r < 0.8 ? 'vest' : 'helm') + lv;
+  if (r < 0.69) return 'bag' + lv; // mochila
+  return (r < 0.85 ? 'vest' : 'helm') + lv;
 }
 
 // Modelo 3D do item no chão
@@ -38449,6 +38636,8 @@ function buildItemModel(id) {
     add(new THREE.BoxGeometry(0.58, 0.08, 0.26), band, 0, 0.12, 0);
     [-0.17, 0, 0.17].forEach((x) => add(new THREE.BoxGeometry(0.14, 0.16, 0.06), cloth, x, -0.14, 0.14));
     [-0.2, 0.2].forEach((x) => add(new THREE.BoxGeometry(0.12, 0.14, 0.2), cloth, x, 0.36, 0));
+  } else if (it.type === 'mira') {
+    miraModelo(g, it, add); // v214
   } else if (it.type === 'bag') {
     const cloth = K(mat([0x5a4a32, 0x3f4a2e, 0x2e3440][it.lv - 1], 0.85), KIND.CLOTH);
     add(new THREE.BoxGeometry(0.42, 0.52, 0.24), cloth, 0, 0, 0);
@@ -38469,6 +38658,13 @@ function buildItemModel(id) {
 // Pega kit/colete/capacete. Devolve false se não vale a pena (já tem igual ou melhor)
 function takeItem(id) {
   const it = ITEMS[id];
+  if (it && it.type === 'mira') {
+    // v214: mira 2x/4x/8x
+    if (!miraPega(it.lv)) return false;
+    sfx('swap', 0.7);
+    vib(20);
+    return true;
+  }
   if (id === 'med') {
     if (meds >= medCap()) return false;
     meds++;
@@ -38502,18 +38698,18 @@ function takeItem(id) {
 
 // Colete (corpo) ou capacete (cabeça) seguram parte do dano e vão se gastando.
 // o = jogador (gear) ou bot; mine = é o jogador (mostra aviso e atualiza a tela)
-function armorHit(o, d, head, mine) {
+function armorHit(o, d, head, mine, cuts, dk) {
   const k = head ? 'helm' : 'vest',
     lv = o[k];
   if (!lv) return d;
-  o[k + 'D'] -= d * (1 - 0.2 * lv); // nível maior gasta mais devagar
+  o[k + 'D'] -= d * (1 - 0.2 * lv) * (dk || 1); // nível maior gasta mais devagar (v214: dk = tiro com o dano novo)
   if (o[k + 'D'] <= 0) {
     o[k] = 0;
     o[k + 'D'] = 0;
     if (mine) toast(head ? '⛑️ Seu capacete quebrou!' : '🦺 Seu colete quebrou!');
   }
   if (mine) updateGear();
-  return Math.max(1, Math.round(d * (1 - ARMOR_CUT[lv])));
+  return Math.max(1, Math.round(d * (1 - (cuts ? cuts[lv] : ARMOR_CUT[lv]))));
 }
 
 // Mostra colete/capacete acima da vida e a quantidade de kits no botão
@@ -38820,6 +39016,7 @@ function airContents() {
   if (Math.random() < 0.5) it.push(['sg3', 'rv2', 'pt3', 'smg4'][Math.floor(Math.random() * 4)]);
   it.push(Math.random() < 0.5 ? 'vest3' : 'helm3');
   if (Math.random() < 0.45) it.push('bag3');
+  if (Math.random() < 0.65) it.push(Math.random() < 0.6 ? 'mira8' : 'mira4'); // v214
   it.push('med', 'med', 'med', 'nade', 'nade');
   return it;
 }
@@ -40229,6 +40426,7 @@ function spawnBot(opt) {
     model: pick(Q_CHARS), // só os personagens do jogo (FBX)
     ch: pick(CHAR_DEF).id,
   }));
+  if (!(opt && opt.look) && g.userData.model) mxCor(g, { model: g.userData.model, cor: botCor(g.userData.model) }); // v214: tom variado
   const wid = opt && opt.w ? opt.w : null; // battle royale: os bots também começam sem arma
   if (!wid) {
     g.userData.noGun = true;
@@ -42287,6 +42485,7 @@ function startMatchNow() {
   firstBlood = false;
   score = 0;
   VM.din = 0; // v214: dinheiro da partida (máquinas)
+  miraZera(); // v214: começa sem mira (1x)
   setTimeout(vmHud, 0);
   MS = { kills: 0, heads: 0, dmg: 0, nadeKills: 0, punchKills: 0, heals: 0 };
   document.getElementById('kills').textContent = '🎯 0';
@@ -46208,6 +46407,7 @@ function tmLook(t) {
     hair: pick([0x2a1d12, 0x1a1410, 0x4a3020, 0x0d0d0d]),
     shirt: t ? pick([0x9a3530, 0xa8322c, 0x8a2a2a]) : pick([0x2f5f9a, 0x3a6db0, 0x2a5588]),
     tint: true, // personagem pintado com a cor do time
+    model: pick(Q_CHARS), // v214: cada um com um personagem
     pants: pick([0x2d2a2a, 0x3b3f4a, 0x2e3a2a]),
     vest: t ? 0x4a2020 : 0x1f2f48,
     cap: Math.random() < 0.5 ? (t ? 0x6b1f1f : 0x1f3a6b) : 0,
@@ -51217,6 +51417,7 @@ function botLook(n) {
     vest: pick([0x3a2220, 0x2d3326, 0x2b2b30, 0x4a3b28]),
     cap: R() < 0.6 ? pick([0x1f1f1f, 0x2d3326, 0x6b1f1f]) : 0,
     model: pick(Q_CHARS),
+    corR: R, // v214
   }, R);
 }
 // alguns bots usam roupas da loja (dá vontade de ter também)
@@ -55317,6 +55518,7 @@ function netDied() {
   if (gear.vest && gear.vestD > 30) it.push('vest' + gear.vest);
   if (gear.helm && gear.helmD > 30) it.push('helm' + gear.helm);
   if (gear.bag) it.push('bag' + gear.bag);
+  MIRAS.tem.forEach((l) => it.push('mira' + l)); // v214
   it.forEach((w) => netDropLoot(w, P.x, P.z, box));
 }
 // o dono anota a morte de cada bot (quem matou e o que caiu no chão)
