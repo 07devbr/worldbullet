@@ -14725,7 +14725,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v210 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v211 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18203,7 +18203,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 210;
+const WB_VER = 211;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -24255,6 +24255,11 @@ function admLojaRender() {
    - Item que o Criador lança na Loja de diamantes vira banner "NOVO NA LOJA" sozinho (10 dias).
    ====================================================================== */
 const NOVIDADES = [
+  {
+    v: 211, k: 'fix211', quando: '2026-12-08', ic: '🎯', cor: ['#ef5350', '#2a0a0a'],
+    t: 'MIRA CORRIGIDA', s: 'Sem zoom preso no lobby',
+    itens: ['Terminar a partida mirando (ou vencer com a luneta aberta) não deixa mais o lobby com zoom', 'Na tela de vitória a câmera volta ao normal e você aparece comemorando', 'Ser derrubado tira da mira na hora'],
+  },
   {
     v: 210, k: 'fix210', quando: '2026-12-08', ic: '🔧', cor: ['#26a69a', '#06221f'],
     t: 'CORREÇÕES', s: 'AUG e parede de gel',
@@ -35759,10 +35764,30 @@ function toggleScope() {
 
 // Está mirando agora? (recarregar ou trocar de arma tira da mira, como no FF)
 function adsActive() {
-  return !driving && zoomOn && phase === 'ground' && !dead && !inLobby && reloadT <= 0 && swapT <= 0;
+  return !driving && zoomOn && phase === 'ground' && !dead && !inLobby && !knock && !matchOver && reloadT <= 0 && swapT <= 0; // v211: caído ou partida acabada = sem mira
 }
 
 // Mostra a mira holográfica / ponto vermelho / luneta na tela e anima a câmera
+// v211: sai da mira de uma vez (zoom, luneta, boneco escondido) — vitória e volta pro lobby
+function adsZera() {
+  zoomOn = false;
+  adsK = 0;
+  zoomK = 1;
+  aimTimer = 0;
+  try {
+    if (adsShown) {
+      adsShown = '';
+      document.getElementById('ads').className = '';
+      lunetaMostra('');
+    }
+    document.body.classList.remove('ads');
+    document.getElementById('adsBtn').classList.remove('on');
+    if (typeof SPM === 'object') SPM.on = false;
+    camera.fov = S.fov;
+    camera.updateProjectionMatrix();
+    if (player) player.visible = true;
+  } catch (e) {}
+}
 function updateADS(dt) {
   const sa = spec.on ? specMirando(dt) : (SPM.on = false), // v153
     on = adsActive() || sa,
@@ -37045,6 +37070,7 @@ function renderInvAntigo() {
 /* ---------- Cena de vitória ---------- */
 const vic = { on: false, t: 0, tg: null, ally: null, shown: false };
 function startBooyah() {
+  adsZera(); // v211: venceu mirando: a câmera da vitória volta ao normal
   clearKillIcons(); // escondida na vitória: não pode tocar de novo depois
   vic.on = true;
   vic.t = 0;
@@ -45801,6 +45827,7 @@ function enterLobby() {
   clearKillIcons();
   aimTimer = 0; // não volta pro lobby com o braço esticado mirando
   adsK = 0;
+  adsZera(); // v211: zoom da luneta não vai junto pro lobby
   inLobby = true;
   dead = false;
   hp = MAX_HP;
