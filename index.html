@@ -24408,7 +24408,7 @@ const NOVIDADES = [
       'A Fortaleza ganhou portão no sul, no leste e no oeste, iguais ao da frente: portal branco com arco, portas azuis, túnel por dentro da muralha e ponte por cima do fosso',
       'Cada portão novo tem uma rua chegando nele, e os bots também entram e saem por qualquer portão',
       'O resto da Fortaleza continua igual (o portão da frente com o revelim, as casas do pátio, as rampas e os baluartes)',
-      'Mapa grande: mostra o nome certo do mapa (antes aparecia sempre Macapá) e os nomes dos lugares não ficam mais um em cima do outro — as cidades aparecem primeiro',
+      'Mapa grande e minimapa mais limpos: só aparecem os nomes dos lugares principais, sem um em cima do outro, e o mapa grande mostra o nome certo do mapa (antes era sempre Macapá)',
       'Novidades: a foto não fica mais por cima do texto, e dá pra rolar quando o texto é grande',
       'Escopeta igual FF: cada chumbinho tira 15 a 20 e aparece um número amarelo pra cada um. Os chumbinhos saem espalhados em volta da mira (Pororoca e Mapinguari até ~160 de perto, Bumba de dois canos até ~180)',
       'Miras: a 8x agora é só da Harpia (AWM). Fuzil, submetralhadora e o Gavião usam 1x, 2x e 4x, e os revólveres (pistolas com mira) usam a 2x',
@@ -26679,6 +26679,8 @@ MAPS.amapa = {
   tr: { x: AMA.zerao[0], z: AMA.zerao[1] }, // treino no campo do Zerão
   hills: 1.15,
   semCentro: true,
+  // v216b: só esses nomes aparecem no mapa grande e no minimapa (o resto deixava o mapa poluído)
+  nomes: { Oiapoque: 1, Calçoene: 1, 'Praia do Goiabal': 'Goiabal', Tartarugalzinho: 1, 'Serra do Navio': 1, Aeroporto: 1, 'Porto Grande': 1, Cutias: 1, Itaubal: 1, Zerão: 1, Fortaleza: 1, 'Marco Zero': 1, Santana: 1, Mazagão: 1, 'Laranjal do Jari': 'Laranjal', 'Vitória do Jari': 'Vitória do Jari' },
   chao: [1040, 1000, 30], // tamanho do chão (largura, altura, deslocamento pro leste)
   lootN: 330,
   moedas: 46,
@@ -27368,6 +27370,8 @@ MAPS.maraca.tm.push(
   { n: 'Vila Maracá', x: -40, z: 65, r: 38, b0: [-40, 31], b1: [-40, 99], c: [-40, 65] },
   { n: 'Vila do Igarapé', x: -62, z: 200, r: 34, b0: [-92, 200], b1: [-32, 200], c: [-62, 200] }
 );
+// v216b: só esses nomes aparecem no mapa grande e no minimapa
+MAPS.maraca.nomes = { Farol: 1, 'Ponta da Pescada': 1, Ruínas: 1, Acampamento: 1, 'Base de Pesquisa': 1, 'Vila Maracá': 1, 'Vila dos Pescadores': 'Pescadores', 'Fazenda Abandonada': 'Fazenda', 'Campo dos Buritis': 'Buritis', 'Pista de Pouso': 1, 'Vila do Igarapé': 'Igarapé' };
 MAPS.maraca.desc = 'Duas ilhas com canal, vilas de madeira, palafitas, farol, fazenda e ruínas';
 
 function init() {
@@ -51773,14 +51777,23 @@ function drawMinimap() {
   // nomes dos lugares
   x.font = 'bold 8.5px system-ui';
   x.textAlign = 'center';
-  POIS.forEach((p) => {
-    const m = toS(p.x, p.z);
-    if (m[0] < -30 || m[0] > W + 30 || m[1] < -6 || m[1] > W + 6) return;
-    x.fillStyle = 'rgba(0,0,0,0.7)';
-    x.fillText(p.name, m[0] + 0.8, m[1] + 0.8);
-    x.fillStyle = '#ffe9a8';
-    x.fillText(p.name, m[0], m[1]);
-  });
+  {
+    const ocup = []; // v216b: só os nomes principais, sem um em cima do outro
+    POIS.forEach((p) => {
+      const nm = nomeNoMapa(p);
+      if (!nm) return;
+      const m = toS(p.x, p.z);
+      if (m[0] < -30 || m[0] > W + 30 || m[1] < -6 || m[1] > W + 6) return;
+      const w = x.measureText(nm).width + 6,
+        r = [m[0] - w / 2, m[1] - 10, w, 12];
+      if (ocup.some((q) => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) return;
+      ocup.push(r);
+      x.fillStyle = 'rgba(0,0,0,0.7)';
+      x.fillText(nm, m[0] + 0.8, m[1] + 0.8);
+      x.fillStyle = '#ffe9a8';
+      x.fillText(nm, m[0], m[1]);
+    });
+  }
   // cone de visão + você
   const g = x.createRadialGradient(R, R, 2, R, R, 30);
   g.addColorStop(0, 'rgba(255,255,255,0.35)');
@@ -51855,6 +51868,13 @@ function closeBigMap() {
   bigMapOpen = false;
   document.getElementById('bigMap').classList.remove('open');
   relockMouse();
+}
+function nomeNoMapa(p) {
+  if (!p || !p.name) return '';
+  const L = MAP.nomes;
+  if (!L) return p.r >= 12 ? p.name : '';
+  const v = L[p.name];
+  return v ? (v === 1 ? p.name : v) : '';
 }
 function drawBigMap() {
   const c = document.getElementById('bmc');
@@ -51932,13 +51952,14 @@ function drawBigMap() {
   {
     const ocup = [],
       pri = (p) => (p.r >= 60 ? 200 : 0) + (p.cid ? 60 : 0) + p.r, // Fortaleza, depois as cidades, depois o resto (maior primeiro)
-      PL = POIS.filter((p) => p.name).sort((a, b) => pri(b) - pri(a));
+      PL = POIS.filter((p) => nomeNoMapa(p)).sort((a, b) => pri(b) - pri(a));
     for (const p of PL) {
-      const m = T(p.x, p.z),
-        peq = p.r < 12,
-        h = peq ? 13 : 15;
-      x.font = peq ? 'bold 11px system-ui' : 'bold 13px system-ui';
-      const w = x.measureText(p.name).width + 6,
+      const nm = nomeNoMapa(p),
+        m = T(p.x, p.z),
+        peq = false,
+        h = 20; // v216b: com folga em volta (nomes mais espaçados)
+      x.font = 'bold 12px system-ui';
+      const w = x.measureText(nm).width + 14,
         lx = Math.max(w / 2 + 2, Math.min(S - w / 2 - 2, m[0]));
       let pos = null;
       for (const dy of [0, 14, -14, 26, -26]) {
@@ -51952,10 +51973,10 @@ function drawBigMap() {
       }
       if (!pos) continue;
       ocup.push(pos[2]);
-      x.fillStyle = 'rgba(0,0,0,0.75)';
-      x.fillText(p.name, pos[0] + 1, pos[1] + 1);
-      x.fillStyle = peq ? '#efe2bd' : '#ffe9a8';
-      x.fillText(p.name, pos[0], pos[1]);
+      x.fillStyle = 'rgba(0,0,0,0.8)';
+      x.fillText(nm, pos[0] + 1, pos[1] - 3);
+      x.fillStyle = '#fff3cf';
+      x.fillText(nm, pos[0], pos[1] - 4);
     }
   }
   const PP = phase === 'plane' && plane ? plane.position : player.position;
