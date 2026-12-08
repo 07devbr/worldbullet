@@ -943,11 +943,46 @@ async function trocaPersonagens(r) {
     return r;
   }
 }
+// v214: emotes antigos saíram (ficaram o Bandeirão e as danças Cavalinho e Hip Hop). Uma vez por conta:
+// moedas de volta pelo correio (comprou com moedas) e diamantes de volta (comprou com diamante).
+// Os ganhos no Royale/Passe viram os novos no próprio jogo (sem dinheiro).
+const EMO_VELHOS = { passinho: 300, ginga: 400, samba: 400, frevo: 700, robo: 300, flexao: 350, biceps: 250, dab: 200, chorar: 200, saltitante: 600 };
+async function trocaEmotes(r) {
+  if (!r || arr(r.eventos).includes('mig214')) return r;
+  try {
+    return await filaDm(r.uid, async () => {
+      const a = await DB.get(r.uid); // lê de novo dentro da fila (nunca entrega duas vezes)
+      if (!a || arr(a.eventos).includes('mig214')) return a || r;
+      const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
+        eVelho = (k) => /^e:/.test(String(k)) && EMO_VELHOS[String(k).slice(2)] !== undefined,
+        pagosDm = arr(a.itens_pagos).filter(eVelho),
+        voltaDm = pagosDm.reduce((t, k) => t + ((ITENS_D_VELHOS[k] || [0])[0] | 0), 0),
+        moedas = arr(pf.owned).filter((id) => EMO_VELHOS[id] && !pagosDm.includes('e:' + id)).reduce((t, id) => t + EMO_VELHOS[id], 0),
+        patch = { eventos: arr(a.eventos).concat('mig214').slice(-200) };
+      if (voltaDm) patch.diamantes = n0(a.diamantes) + voltaDm;
+      if (pagosDm.length) patch.itens_pagos = arr(a.itens_pagos).filter((k) => !eVelho(k));
+      if (moedas || voltaDm) {
+        const msg =
+          '🔄 Os emotes mudaram! Agora tem o Bandeirão novo (bandeira do Brasil gigante) e as danças Cavalinho e Hip Hop.' +
+          (moedas ? ' Aqui estão de volta as ' + moedas + ' moedas dos emotes que você tinha comprado.' : '') +
+          (voltaDm ? ' Os ' + voltaDm + ' 💎 dos emotes comprados com diamante já voltaram pra sua conta.' : '');
+        const item = moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg };
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, item)).slice(-50);
+      }
+      const a2 = await DB.update(a.uid, patch);
+      console.log('🔄 troca de emotes', a.uid, 'moedas', moedas, 'dm', voltaDm);
+      return a2 || Object.assign(a, patch);
+    });
+  } catch (e) {
+    console.warn('trocaEmotes', e.message);
+    return r;
+  }
+}
 // a conta ganhou ID novo (6 números)? a sessão com o ID antigo ainda acha ela
 async function contaDoToken(uid) {
   let r = await DB.get(uid);
   if (!r && !ID6.test(uid)) r = await DB.byOld(uid);
-  return entregaGlobais(await trocaPersonagens(await devolveRoupas(r))); // v132: correio para todos (v213: troca de personagens)
+  return entregaGlobais(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r)))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
 }
 // ---------------- SUSPENSÃO DA CONTA (v139) ----------------
 // Fica guardada em "eventos" como 'ban|<até quando>|<motivo>' (até = 0: permanente). Não precisa mudar o banco.
@@ -1142,10 +1177,15 @@ const ITENS_D = {
   // v213: emotes de dança do Mixamo
   'e:cavalinho': [60, 'Dança do Cavalinho'],
   'e:hiphop': [50, 'Hip Hop'],
+  // v214: skins de parede de gel lendárias (fixas na loja de diamantes)
+  'w:pg_gelo': [249, 'Tempestade de Gelo'],
+  'w:pg_lava': [249, 'Lava do Dragão'],
+  'w:pg_fortaleza': [249, 'Fortaleza Real'],
+  'w:pg_boto': [249, 'Boto Rosa'],
 };
 // v213: os personagens antigos (Quaternius) saíram do jogo: saem da loja, mas o preço fica guardado pra devolver
 const ITENS_D_VELHOS = {};
-for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k)) {
+for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k) || (/^e:/.test(k) && !['e:bandeirao', 'e:cavalinho', 'e:hiphop'].includes(k))) { // v214: emotes antigos também
   ITENS_D_VELHOS[k] = ITENS_D[k];
   delete ITENS_D[k];
 }
