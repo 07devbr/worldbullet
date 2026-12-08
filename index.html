@@ -14699,6 +14699,14 @@
     line-height: 1.35;
     color: #e8ecf6;
   }
+/* v207: teste de desempenho */
+#dsRes { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: #000a; }
+#dsRes .dsBox { background: #101826; color: #fff; border: 2px solid #ffb300; border-radius: 14px; padding: 12px 14px; max-width: 94vw; max-height: 92vh; overflow: auto; font-family: system-ui, sans-serif; }
+#dsRes h3 { margin: 0 0 6px; font-size: 15px; color: #ffd24a; }
+#dsRes pre { margin: 0; white-space: pre-wrap; font: 12px/1.45 ui-monospace, monospace; color: #e8eefc; }
+#dsRes small { display: block; margin-top: 6px; color: #9fb0d0; font-size: 11px; }
+#dsRes .dsBt { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+#dsRes button { background: #ffb300; color: #1a1200; border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -14712,7 +14720,7 @@
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v206 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v207 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15075,6 +15083,7 @@ const SCHEMA = [
     fmt: (v) => v + ' m',
   },
   { k: 'fps', t: 'check', l: 'Mostrar FPS' },
+  { t: 'action', l: '📊 Teste de desempenho', d: 'Mede 12 s no seu aparelho e mostra o que está pesando (tire print e mande).', btn: '▶ Testar', fn: 'dsTeste' },
   { sub: '🎥 Câmera' },
   {
     k: 'cam',
@@ -18188,7 +18197,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 206;
+const WB_VER = 207;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -24218,6 +24227,11 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 207, k: 'teste', quando: '2026-12-08', ic: '📊', cor: ['#26c6da', '#04222a'],
+    t: 'TESTE DE DESEMPENHO', s: 'Descubra o que trava',
+    itens: ['Novo em ⚙️ > Gráficos: Teste de desempenho', 'Mede 12 segundos no seu aparelho, com e sem o 3D', 'Mostra se o peso é a placa de vídeo ou a tela/menus', 'Tire print do resultado e mande pra gente deixar o jogo mais leve no seu celular'],
+  },
+  {
     v: 206, k: 'leve', quando: '2026-12-06', ic: '⚡', cor: ['#ffb300', '#2a1800'],
     t: 'JOGO MAIS LEVE', s: 'Anti-travada e sem vibração',
     itens: ['Gráficos voltaram pro Auto: escolhe sozinho o que o seu celular aguenta', 'Celular mais fraco fica em 30 FPS estáveis (dá pra mudar em ⚙️)', 'Se a Alta ou a Média travar, o jogo passa pro Auto sozinho', 'Salto do avião mais leve: lá de cima o jogo desenha menos coisa', 'Vibração removida (dano da zona não engasga mais)'],
@@ -24415,6 +24429,136 @@ function autoTune(nowMs) {
   } catch (e) {}
   applyGraphics(true);
   toast('📉 Tava travando na qualidade ' + de + ': mudei pro Auto (' + QNAME[autoQ] + ')');
+}
+
+/* ======================================================================
+   v207 — TESTE DE DESEMPENHO (⚙️ > Gráficos)
+   Mede no celular de verdade: 6 s normal e 5 s sem desenhar o 3D.
+   Se sem o 3D fica liso → o peso é a placa de vídeo; se continua travando → é a tela/menus/JS.
+   Mostra um cartão pra tirar print e mandar.
+   ====================================================================== */
+const DS = { on: 0, txt: '' };
+function dsGpu() {
+  try {
+    const gl = renderer.getContext(),
+      e = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 60);
+  } catch (e) {
+    return '?';
+  }
+}
+function dsFase(ms, sem3d) {
+  return new Promise((res) => {
+    const orig = renderer.render;
+    let rn = 0,
+      rt = 0,
+      lt = 0,
+      ltn = 0,
+      po = null;
+    renderer.render = function (s, c) {
+      rn++;
+      if (sem3d) return;
+      const t = performance.now();
+      orig.call(this, s, c);
+      rt += performance.now() - t;
+    };
+    try {
+      po = new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) {
+          lt += e.duration;
+          ltn++;
+        }
+      });
+      po.observe({ entryTypes: ['longtask'] });
+    } catch (e) {}
+    const iv = [],
+      t0 = performance.now();
+    let last = t0;
+    const loop = () => {
+      const n = performance.now();
+      iv.push(n - last);
+      last = n;
+      if (n - t0 < ms) return requestAnimationFrame(loop);
+      renderer.render = orig;
+      try {
+        if (po) po.disconnect();
+      } catch (e) {}
+      iv.sort((a, b) => a - b);
+      const s = (n - t0) / 1000;
+      res({
+        q3d: rn / s,
+        tela: iv.length / s,
+        p95: iv[Math.floor(iv.length * 0.95)] || 0,
+        pior: iv[iv.length - 1] || 0,
+        trav: iv.filter((x) => x > 100).length,
+        r3d: rn && !sem3d ? rt / rn : 0,
+        lt,
+        ltn,
+      });
+    };
+    requestAnimationFrame(loop);
+  });
+}
+async function dsTeste() {
+  if (DS.on) return;
+  DS.on = 1;
+  try {
+    closeSettings();
+  } catch (e) {}
+  toast('📊 Medindo o desempenho… não mexa por 12 segundos');
+  await new Promise((r) => setTimeout(r, 900));
+  const alvo = fpsAlvo() || 60,
+    onde = inLobby ? 'Lobby' : inMatch ? 'Partida' : 'Tela',
+    a = await dsFase(6000, false),
+    b = await dsFase(5000, true);
+  DS.on = 0;
+  dsMostra(a, b, alvo, onde);
+}
+function dsMostra(a, b, alvo, onde) {
+  const r = (x) => Math.round(x),
+    f1 = (x) => (Math.round(x * 10) / 10).toFixed(1),
+    q = S.quality === 'auto' ? 'Auto → ' + (QNAME[effQ()] || effQ()) : QNAME[S.quality] || S.quality;
+  let ver;
+  if (a.q3d >= alvo * 0.85 && a.trav <= 1) ver = '✅ Aqui rodou liso (' + r(a.q3d) + ' de ' + alvo + ' quadros).';
+  else if (b.trav < a.trav || b.p95 < a.p95 * 0.6) ver = '🎮 O peso é o 3D (placa de vídeo): sem desenhar o 3D a tela ficou lisa.';
+  else ver = '📄 O peso NÃO é o 3D: mesmo sem desenhar o 3D continuou travando (tela, menus ou o próprio celular).';
+  const L = [
+    'WorldBullet v' + WB_VER + ' · ' + onde,
+    'Placa de vídeo: ' + dsGpu(),
+    'Núcleos ' + (navigator.hardwareConcurrency || '?') + ' · RAM ' + (navigator.deviceMemory || '?') + ' GB · tela ' + innerWidth + '×' + innerHeight + ' ×' + f1(devicePixelRatio),
+    'Gráficos: ' + q + ' · resolução ' + f1(renderer.getPixelRatio()) + 'x · limite ' + (S.fpsCap > 0 ? S.fpsCap : 'Livre') + ' FPS',
+    'COM 3D: ' + r(a.q3d) + ' quadros/s (alvo ' + alvo + ') · tela ' + r(a.tela) + '/s · 95% até ' + r(a.p95) + ' ms · pior ' + r(a.pior) + ' ms · travadas ' + a.trav + ' · 3D gasta ' + f1(a.r3d) + ' ms',
+    'SEM 3D: tela ' + r(b.tela) + '/s · 95% até ' + r(b.p95) + ' ms · pior ' + r(b.pior) + ' ms · travadas ' + b.trav,
+    'Tarefas longas: ' + (a.ltn + b.ltn) + ' (' + r(a.lt + b.lt) + ' ms)',
+    ver,
+  ];
+  DS.txt = L.join('\n');
+  let el = document.getElementById('dsRes');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dsRes';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = '';
+  const box = el.appendChild(document.createElement('div'));
+  box.className = 'dsBox';
+  box.appendChild(document.createElement('h3')).textContent = '📊 Teste de desempenho';
+  const pre = box.appendChild(document.createElement('pre'));
+  pre.textContent = DS.txt;
+  box.appendChild(document.createElement('small')).textContent = 'Tire um print desta tela e mande pra quem cuida do jogo.';
+  const bt = box.appendChild(document.createElement('div'));
+  bt.className = 'dsBt';
+  const c = bt.appendChild(document.createElement('button'));
+  c.textContent = '📋 Copiar';
+  c.onclick = () => {
+    try {
+      navigator.clipboard.writeText(DS.txt).then(() => toast('📋 Copiado'));
+    } catch (e) {}
+  };
+  const x = bt.appendChild(document.createElement('button'));
+  x.textContent = 'Fechar';
+  x.onclick = () => (el.style.display = 'none');
+  el.style.display = 'flex';
 }
 
 function init() {
