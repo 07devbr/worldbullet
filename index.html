@@ -14699,6 +14699,34 @@
     line-height: 1.35;
     color: #e8ecf6;
   }
+  /* v215b: a foto não fica mais por cima do texto (o texto contorna a foto) e o painel rola quando o texto é grande */
+  .fvBanner.novBan {
+    display: block;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .novBan .novArt {
+    position: relative;
+    float: right;
+    right: auto;
+    top: auto;
+    width: 34%;
+    margin: 0 0 12px 18px;
+  }
+  .novBan h2,
+  .novBan p {
+    max-width: none;
+  }
+  .novBan .novQ {
+    margin-bottom: 6px;
+  }
+  .novBan p {
+    margin-top: 6px;
+  }
+  .novBan .fvBtnY {
+    display: inline-block;
+    margin-top: 4px;
+  }
 /* v207: teste de desempenho */
 #dsRes { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: #000a; }
 #dsRes .dsBox { background: #101826; color: #fff; border: 2px solid #ffb300; border-radius: 14px; padding: 12px 14px; max-width: 94vw; max-height: 92vh; overflow: auto; font-family: system-ui, sans-serif; }
@@ -14779,7 +14807,7 @@ body.driving #vmBtn, body.inflight #vmBtn, body.spec #vmBtn, body.hudedit #vmBtn
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v215 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v216 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18299,7 +18327,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 215;
+const WB_VER = 216;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -24374,6 +24402,19 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 216, k: 'forte216', quando: '2026-12-08', ic: '🏰', cor: ['#8d6e63', '#1f140f'], mapa: 'amapa',
+    t: 'FORTALEZA COM 4 PORTÕES', s: 'Escopeta igual FF e mapa grande arrumado', bt: 'VER OS MAPAS', go: () => openModes(),
+    itens: [
+      'A Fortaleza ganhou portão no sul, no leste e no oeste, iguais ao da frente: portal branco com arco, portas azuis, túnel por dentro da muralha e ponte por cima do fosso',
+      'Cada portão novo tem uma rua chegando nele, e os bots também entram e saem por qualquer portão',
+      'O resto da Fortaleza continua igual (o portão da frente com o revelim, as casas do pátio, as rampas e os baluartes)',
+      'Mapa grande: mostra o nome certo do mapa (antes aparecia sempre Macapá) e os nomes dos lugares não ficam mais um em cima do outro — as cidades aparecem primeiro',
+      'Novidades: a foto não fica mais por cima do texto, e dá pra rolar quando o texto é grande',
+      'Escopeta igual FF: cada chumbinho tira 15 a 20 e aparece um número amarelo pra cada um. Os chumbinhos saem espalhados em volta da mira (Pororoca e Mapinguari até ~160 de perto, Bumba de dois canos até ~180)',
+      'Miras: a 8x agora é só da Harpia (AWM). Fuzil, submetralhadora e o Gavião usam 1x, 2x e 4x, e os revólveres (pistolas com mira) usam a 2x',
+    ],
+  },
+  {
     v: 215, k: 'amapa215', quando: '2026-12-08', ic: '🗺️', cor: ['#1e88e5', '#06182a'], mapa: 'amapa',
     t: 'MAPA DO AMAPÁ', s: 'Macapá e Santana viraram um mapa só', bt: 'VER OS MAPAS', go: () => openModes(),
     itens: [
@@ -25955,7 +25996,7 @@ function vmCompra(it) {
    Harpia (AWM) 320 → ~150 com colete Nv2, 1150 → ~540 na cabeça com capacete Nv2.
    MIRAS: fuzil, submetralhadora, revólver e sniper começam com a mira 1x (ponto vermelho).
    Mira 2x, 4x e 8x aparecem no chão (e na máquina de loja e no air drop):
-   • 2x: submetralhadora, revólver, fuzil e sniper   • 4x: fuzil e sniper   • 8x: sniper
+   • 2x: submetralhadora, revólver, fuzil e sniper   • 4x: fuzil, submetralhadora e sniper   • 8x: só a Harpia (AWM) (v216)
    A arma usa sozinha a maior mira que você tem e que encaixa nela. 4v4 e treino: todas liberadas.
    ====================================================================== */
 const DANO_FF = {
@@ -25972,8 +26013,8 @@ const DANO_FF = {
   smg3: [24, 100],
   smg4: [22, 95],
   smg5: [26, 110],
-  sg1: [15, 34], // por chumbinho (8 = 120 no corpo de perto)
-  sg2: [12, 28],
+  sg1: [15, 34], // por chumbinho (v216: o dano de verdade fica embaixo, com variação 15~20 igual FF)
+  sg2: [15, 32],
   sg3: [18, 40],
   sr1: [180, 520],
   sr2: [320, 1150], // AWM
@@ -25987,9 +26028,21 @@ for (const id in DANO_FF) {
   W.head = [h, h];
   if (W.cls === 'sniper') W.armor = ARMOR_SNIPER;
 }
+// v216: escopeta igual FF: cada chumbinho tira 15~20 no corpo (aparece um número amarelo pra cada um)
+// Pororoca 8 chumbinhos (até ~160), Mapinguari 9 (até ~160), Bumba de dois canos 8 (até ~180)
+[
+  ['sg1', [15, 20], [34, 42]],
+  ['sg2', [15, 18], [32, 38]],
+  ['sg3', [18, 22], [40, 48]],
+].forEach(([id, b, h]) => {
+  const W = WEAPONS[id];
+  if (!W) return;
+  W.body = b;
+  W.head = h;
+});
 // ---------- miras ----------
 const MIRAS = { tem: [] };
-const MIRA_OK = { smg: [2], ar: [2, 4], sniper: [2, 4, 8] };
+const MIRA_OK = { smg: [2, 4], ar: [2, 4], sniper: [2, 4] }; // v216: 8x só na Harpia (AWM)
 MIRA_ZOOM.r1 = 1.25;
 for (const id in WEAPONS) {
   const W = WEAPONS[id];
@@ -26004,7 +26057,10 @@ function miraTem() {
   return TM || TR ? [2, 4, 8] : MIRAS.tem;
 }
 function miraEncaixa(W) {
-  return !W || !W.luneta0 ? [] : W.tag === 'Revólver' ? [2] : MIRA_OK[W.cls] || [];
+  if (!W || !W.luneta0) return [];
+  if (W.tag === 'Revólver') return [2]; // pistola com mira: só 2x
+  if (W === WEAPONS.sr2) return [2, 4, 8]; // v216: só a Harpia (AWM) pega a 8x
+  return MIRA_OK[W.cls] || [];
 }
 // cada arma usa a maior mira que você tem e que encaixa nela (sem nenhuma: 1x)
 function miraAtualiza() {
@@ -26029,7 +26085,7 @@ function miraPega(lv) {
   if (MIRAS.tem.includes(lv)) return false;
   MIRAS.tem.push(lv);
   miraAtualiza();
-  const onde = lv === 8 ? 'sniper' : lv === 4 ? 'fuzil e sniper' : 'submetralhadora, revólver, fuzil e sniper';
+  const onde = lv === 8 ? 'Harpia (AWM)' : lv === 4 ? 'fuzil, submetralhadora e sniper' : 'submetralhadora, revólver, fuzil e sniper';
   toast('🔭 Mira ' + lv + 'x — encaixa em ' + onde);
   return true;
 }
@@ -26299,7 +26355,10 @@ function encostaRua(R, q, m) {
   return distSeg((R.minX + R.maxX) / 2, (R.minZ + R.maxZ) / 2, ax, az, bx, bz) < lim;
 }
 function vila(nome, cx, cz, r, n, o = {}) {
-  if (nome) poi(nome, cx, cz, Math.min(r, o.poiR || r));
+  if (nome) {
+    poi(nome, cx, cz, Math.min(r, o.poiR || r));
+    POIS[POIS.length - 1].cid = 1; // cidade: o nome aparece primeiro no mapa grande
+  }
   const eu = o.eu !== undefined ? o.eu : nome ? POIS[POIS.length - 1] : null,
     k = o.ruas || 3,
     tipo = o.terra ? 'terra' : 'asfalto',
@@ -26690,6 +26749,7 @@ function amapaLayout() {
   // Santana
   patioConteineres(A.patio[0], A.patio[1]);
   pracaSantana(A.santana[0], A.santana[1]);
+  { const q = POIS.find((p) => p.name === "Igreja de Sant'Ana"); if (q) { q.name = 'Santana'; q.cid = 1; } } // no mapa grande aparece o nome da cidade
   const [pX0, pZ] = portoAmapa(345);
   // Jari e o sul
   cachoeiraSantoAntonio(A.cachoeira[0], A.cachoeira[1]);
@@ -26712,6 +26772,10 @@ function amapaLayout() {
   estrada([[4, 329], [-18, 327], [-30, 310], [-31, 270], [-31, 220], [-30, 180], [-27, 148], [-22, 122], [-10, 108]], 6.5);
   // rua da ponte do revelim (frente da Fortaleza)
   road(fx - 89, fz - 91, fx - 28, fz - 91);
+  // v215b: ruas que chegam nos portões novos da Fortaleza (oeste, sul e leste)
+  estrada([[fx - 60, fz], [fx - 80, fz + 3], [-29, fz + 6]], 5.5);
+  estrada([[fx, fz + 60], [fx - 2, fz + 82], [60, 341]], 5.5);
+  estrada([[fx + 60, fz], [fx + 90, fz + 2], [184, 238]], 5.5);
   // avenida de Macapá: da BR até a Igreja de São José
   estrada([[-10, 108], [40, 104], [100, 100], [160, 98], [200, 100], [226, 98]], 6.5);
   // rua do Mercado (chega na entrada oeste) e a do Trapiche
@@ -26912,6 +26976,7 @@ function laranjal(cx, cz, nome = 'Laranjal do Jari') {
     Z0 = zs[0] - 8,
     Z1 = zs[zs.length - 1] + 8;
   poi(nome, xm + 6, cz, 30);
+  POIS[POIS.length - 1].cid = 1;
   addBox(g, W, 0.2, Z1 - Z0, 0x7a5a3a, xm, Y - 0.1, (Z0 + Z1) / 2, { kind: KIND.WOOD });
   boxes.push({ minX: xm - W / 2, maxX: xm + W / 2, minZ: Z0, maxZ: Z1, h: Y, step: true });
   plats.push({ minX: xm - W / 2, maxX: xm + W / 2, minZ: Z0, maxZ: Z1, h: Y });
@@ -31395,6 +31460,8 @@ const FORT_BR1 = [
 function fortMoat0(u, v) {
   if (u < -72 || u > 72 || v > 72 || v < -100) return 0;
   if (Math.abs(u) < 2.6 && v > -36.3 && v < -22) return 0; // corredor do portão (até o começo da ponte) fica no nível do pátio
+  if (Math.abs(u) < 2.6 && v < 36.3 && v > 22) return 0; // v215: portão sul
+  if (Math.abs(v) < 2.6 && Math.abs(u) < 36.3 && Math.abs(u) > 22) return 0; // v215: portões leste e oeste
   const ss = (a, b, x) => {
     const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
@@ -31643,9 +31710,9 @@ function fortBuild(cx, cz) {
       quad(P2, W3(c0[0], H - 0.28, c0[1]), W3(c1[0], H - 0.28, c1[1]), W3(c1[0], H + 0.02, c1[1]), W3(c0[0], H + 0.02, c0[1]), n);
       quad(P2, W3(c0[0], H + 0.02, c0[1]), W3(c1[0], H + 0.02, c1[1]), W3(a1[0], H + 0.02, a1[1]), W3(a0[0], H + 0.02, a0[1]), [0, 1, 0]);
     };
-    if (g === 'cN') {
-      // cortina norte: abre o vão do portão
-      const len = Math.abs(b[0] - a[0]),
+    if (g === 'cN' || g === 'cS' || g === 'cE' || g === 'cW') {
+      // cortinas: abre o vão do portão no meio (v215: nos 4 lados)
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]),
         tA = (len / 2 - 1.75) / len,
         tB = (len / 2 + 1.75) / len;
       seg(0, tA);
@@ -31660,14 +31727,24 @@ function fortBuild(cx, cz) {
   };
   ring('cN', -A, -1.75, -A, -C);
   ring('cN', 1.75, A, -A, -C);
-  ring('cS', -A, A, C, A);
-  ring('cW', -A, -C, -C, C);
-  ring('cE', C, A, -C, C);
+  // v215: sul, oeste e leste também têm túnel de portão no meio
+  ring('cS', -A, -1.75, C, A);
+  ring('cS', 1.75, A, C, A);
+  ring('cW', -A, -C, -C, -1.75);
+  ring('cW', -A, -C, 1.75, C);
+  ring('cE', C, A, -C, -1.75);
+  ring('cE', C, A, 1.75, C);
   R.plats.push({ minX: cx - A, maxX: cx + A, minZ: cz - A, maxZ: cz - C, h: H }, { minX: cx - A, maxX: cx + A, minZ: cz + C, maxZ: cz + A, h: H });
   R.plats.push({ minX: cx - A, maxX: cx - C, minZ: cz - C, maxZ: cz + C, h: H }, { minX: cx + C, maxX: cx + A, minZ: cz - C, maxZ: cz + C, h: H });
   // teto do túnel do portão
   box(part('cN', STONE, K_ROCK, { cam: true }), part('cN', GRASS, K_GROUND), -1.75, 1.75, 3.4, H, -A, -C, { bottom: part('cN', STONE2, K_ROCK) });
   cBox(-1.75, 1.75, -A, -C, H, { y0: 3.4 });
+  box(part('cS', STONE, K_ROCK, { cam: true }), part('cS', GRASS, K_GROUND), -1.75, 1.75, 3.4, H, C, A, { bottom: part('cS', STONE2, K_ROCK) });
+  cBox(-1.75, 1.75, C, A, H, { y0: 3.4 });
+  box(part('cW', STONE, K_ROCK, { cam: true }), part('cW', GRASS, K_GROUND), -A, -C, 3.4, H, -1.75, 1.75, { bottom: part('cW', STONE2, K_ROCK) });
+  cBox(-A, -C, -1.75, 1.75, H, { y0: 3.4 });
+  box(part('cE', STONE, K_ROCK, { cam: true }), part('cE', GRASS, K_GROUND), C, A, 3.4, H, -1.75, 1.75, { bottom: part('cE', STONE2, K_ROCK) });
+  cBox(C, A, -1.75, 1.75, H, { y0: 3.4 });
   // muretas das cortinas
   const cpar = (g, u0, u1, v0, v1) => {
     box(part(g, STONE, K_ROCK), part(g, STONE2, K_ROCK), u0, u1, H, H + 1.0, v0, v1);
@@ -31733,9 +31810,12 @@ function fortBuild(cx, cz) {
   // ameias também nas cortinas (como no modelo da fortaleza)
   battlement('cN', [-22.5, -A], [-3.8, -A], [0, 0], H);
   battlement('cN', [3.8, -A], [22.5, -A], [0, 0], H);
-  battlement('cS', [-22.5, A], [22.5, A], [0, 0], H);
-  battlement('cW', [-A, -22.5], [-A, 22.5], [0, 0], H);
-  battlement('cE', [A, -22.5], [A, 22.5], [0, 0], H);
+  battlement('cS', [-22.5, A], [-3.8, A], [0, 0], H);
+  battlement('cS', [3.8, A], [22.5, A], [0, 0], H);
+  battlement('cW', [-A, -22.5], [-A, -3.8], [0, 0], H);
+  battlement('cW', [-A, 3.8], [-A, 22.5], [0, 0], H);
+  battlement('cE', [A, -22.5], [A, -3.8], [0, 0], H);
+  battlement('cE', [A, 3.8], [A, 22.5], [0, 0], H);
   // baluartes
   [
     [1, -1],
@@ -31868,6 +31948,81 @@ function fortBuild(cx, cz) {
     cBox(-3.7, 3.7, -38.2, -35.3, -0.15);
     R.loot.push({ u: 0, v: -A + 4, y: 0 });
   }
+
+  // ---------- 3b. v215: portões sul, leste e oeste ----------
+  // Mesmo portal branco do portão do norte (arco, cornijas, frontão, brasão e pilastras), com as portas
+  // azuis abertas dentro do túnel e uma ponte de madeira reta por cima do fosso até o campo.
+  // Desenhado no "jeito do norte" (a = ao longo da muralha, w = negativo para fora) e girado para cada lado.
+  [
+    ['S', (a, w) => [-a, -w]],
+    ['E', (a, w) => [-w, a]],
+    ['W', (a, w) => [w, -a]],
+  ].forEach(([lado, M]) => {
+    const g = 'gate' + lado,
+      Pw = part(g, WHITE, K_PLASTER, { cam: true }),
+      v0 = -A - 1.45,
+      v1 = -A + 0.3,
+      topY = 7.6,
+      L3 = (a, y, w) => {
+        const q = M(a, w);
+        return W3(q[0], y, q[1]);
+      },
+      nL = (n) => {
+        const q = M(n[0], n[2]);
+        return [q[0], n[1], q[1]];
+      },
+      boxL = (Ps, Pt, a0, a1, y0, y1, w0, w1, o) => prism(Ps, Pt, [M(a0, w0), M(a1, w0), M(a1, w1), M(a0, w1)], y0, y1, o),
+      cBoxL = (a0, a1, w0, w1, h, o) => {
+        const p = M(a0, w0),
+          q = M(a1, w1);
+        cBox(Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1]), h, o);
+      };
+    boxL(Pw, Pw, -3.7, -1.75, HB, topY, v0, v1);
+    boxL(Pw, Pw, 1.75, 3.7, HB, topY, v0, v1);
+    cBoxL(-3.7, -1.75, v0, v1, topY);
+    cBoxL(1.75, 3.7, v0, v1, topY);
+    // arco (10 fatias)
+    const NS = 10;
+    for (let i = 0; i < NS; i++) {
+      const ua = -1.75 + (i / NS) * 3.5,
+        ub = ua + 3.5 / NS,
+        ay = (x) => 2.3 + 1.1 * Math.sqrt(Math.max(0, 1 - (x / 1.75) * (x / 1.75)));
+      boxL(Pw, Pw, ua, ub, (ay(ua) + ay(ub)) / 2, topY, v0, v1, { bottom: Pw });
+    }
+    cBoxL(-1.75, 1.75, v0, v1, topY, { y0: 3.4 });
+    // cornijas e frontão
+    const Pc = part(g, 0xd9d2c0, K_PLASTER);
+    boxL(Pc, Pc, -3.95, 3.95, 4.85, 5.1, v0 - 0.18, v1);
+    boxL(Pc, Pc, -3.95, 3.95, topY - 0.1, topY + 0.18, v0 - 0.18, v1);
+    {
+      const y0 = topY + 0.18,
+        ya = y0 + 1.35,
+        L = L3(-3.95, y0, v0),
+        Rr = L3(3.95, y0, v0),
+        Ap = L3(0, ya, v0),
+        L2 = L3(-3.95, y0, v1),
+        R2 = L3(3.95, y0, v1),
+        A2 = L3(0, ya, v1);
+      tri(Pw, L, Rr, Ap, nL([0, 0, -1]));
+      tri(Pw, L2, R2, A2, nL([0, 0, 1]));
+      quad(Pc, L, Ap, A2, L2, nL([-1, 1, 0]));
+      quad(Pc, Rr, Ap, A2, R2, nL([1, 1, 0]));
+    }
+    // brasão escuro sobre o arco e pilastras
+    const Pd = part(g, 0x6f6a5e, K_ROCK);
+    boxL(Pd, Pd, -0.55, 0.55, 5.6, 6.9, v0 - 0.08, v0);
+    [-3.35, -2.1, 2.1, 3.35].forEach((u) => boxL(Pc, Pc, u - 0.22, u + 0.22, 0, topY - 0.1, v0 - 0.1, v0));
+    // portas azuis (com cravos) abertas dentro do túnel
+    const Pd2 = part(g, 0x2b55a6, K_WOOD);
+    boxL(Pd2, Pd2, -1.75, -1.62, 0, 3.2, -A + 0.4, -A + 2.1);
+    boxL(Pd2, Pd2, 1.62, 1.75, 0, 3.2, -A + 0.4, -A + 2.1);
+    // ponte de madeira reta por cima do fosso (do portão até o campo, fora do fosso)
+    deck(g, M(0, -47.5), M(0, v0), 0.05, 0.15, 1.75);
+    // lá embaixo no fosso, a boca do portão é parede: não dá para subir do fosso direto para o túnel
+    cBoxL(-3.7, 3.7, -38.2, -35.3, -0.15);
+    const t = M(0, -A + 4);
+    R.loot.push({ u: t[0], v: t[1], y: 0 });
+  });
 
   // ---------- 4. revelim: triângulo alto de pedra na frente do portão (como no vídeo de drone) ----------
   // paredão em talude que sobe do fundo do fosso, topo de grama com parapeito de tijolo e ameias,
@@ -32149,6 +32304,10 @@ function fortBuild(cx, cz) {
       N('RT_NE', 27.5, -27.5, 1), N('RT_SE', 27.5, 27.5, 1), N('RT_SW', -27.5, 27.5, 1), N('RT_NW', -27.5, -27.5, 1),
       N('M_N', 0, -27.6, 1), N('M_E', 30, 0, 1), N('M_S', 0, 30, 1), N('M_W', -30, 0, 1),
       N('B_NE', 39, -39, 1), N('B_SE', 39, 39, 1), N('B_SW', -39, 39, 1), N('B_NW', -39, -39, 1),
+      // v215: portões sul, leste e oeste (fora da ponte, túnel, saída do túnel e pátio)
+      N('G_S0', 0, 50), N('T_S', 0, 30), N('I_S', 0, 21), N('C_S', 0, 12),
+      N('G_E0', 50, 0), N('T_E', 30, 0), N('I_E', 21, -0.35), N('C_E', 12, -0.35),
+      N('G_W0', -50, 0), N('T_W', -30, 0), N('I_W', -21, 0.5), N('C_W', -12, 0.5),
     ],
     edges: [
       ['O_NE', 'O_SE'], ['O_SE', 'O_SW'], ['O_SW', 'O_NW'], ['O_NE', 'O_N'], ['O_N', 'O_NW'],
@@ -32158,6 +32317,9 @@ function fortBuild(cx, cz) {
       ['RB_NE', 'RT_NE'], ['RB_SE', 'RT_SE'], ['RB_SW', 'RT_SW'], ['RB_NW', 'RT_NW'],
       ['RT_NE', 'M_N'], ['M_N', 'RT_NW'], ['RT_NW', 'M_W'], ['M_W', 'RT_SW'], ['RT_SW', 'M_S'], ['M_S', 'RT_SE'], ['RT_SE', 'M_E'], ['M_E', 'RT_NE'],
       ['RT_NE', 'B_NE'], ['RT_SE', 'B_SE'], ['RT_SW', 'B_SW'], ['RT_NW', 'B_NW'],
+      ['O_SE', 'G_S0'], ['O_SW', 'G_S0'], ['G_S0', 'T_S'], ['T_S', 'I_S'], ['I_S', 'C_S'], ['C_S', 'RB_SE'], ['C_S', 'RB_SW'],
+      ['O_NE', 'G_E0'], ['O_SE', 'G_E0'], ['G_E0', 'T_E'], ['T_E', 'I_E'], ['I_E', 'C_E'], ['C_E', 'CC'], ['C_E', 'RB_NE'], ['C_E', 'RB_SE'],
+      ['O_NW', 'G_W0'], ['O_SW', 'G_W0'], ['G_W0', 'T_W'], ['T_W', 'I_W'], ['I_W', 'C_W'], ['C_W', 'CC'], ['C_W', 'RB_NW'], ['C_W', 'RB_SW'],
     ],
   };
   // paredes (em planta) que bloqueiam a linha reta dos bots: contorno, pátio e revelim
@@ -32171,10 +32333,41 @@ function fortBuild(cx, cz) {
         hi = Math.max(a[0], b[0]);
       R.walls.out.push(W([lo, -A], [-1.75, -A]), W([1.75, -A], [hi, -A]));
       R.walls.gate.push(W([-1.75, -A], [1.75, -A]));
+    } else if (Math.abs(a[1] - A) < 0.01 && Math.abs(b[1] - A) < 0.01) {
+      // v215: cortina sul com portão
+      const lo = Math.min(a[0], b[0]),
+        hi = Math.max(a[0], b[0]);
+      R.walls.out.push(W([lo, A], [-1.75, A]), W([1.75, A], [hi, A]));
+      R.walls.gate.push(W([-1.75, A], [1.75, A]));
+    } else if (Math.abs(Math.abs(a[0]) - A) < 0.01 && Math.abs(b[0] - a[0]) < 0.01) {
+      // v215: cortinas leste e oeste com portão
+      const s = a[0],
+        lo = Math.min(a[1], b[1]),
+        hi = Math.max(a[1], b[1]);
+      R.walls.out.push(W([s, lo], [s, -1.75]), W([s, 1.75], [s, hi]));
+      R.walls.gate.push(W([s, -1.75], [s, 1.75]));
     } else R.walls.out.push(W(a, b));
   }
-  R.walls.inner.push(W([-C, -C], [-1.75, -C]), W([1.75, -C], [C, -C]), W([C, -C], [C, C]), W([C, C], [-C, C]), W([-C, C], [-C, -C]));
-  R.walls.gate.push(W([-1.75, -C], [1.75, -C]));
+  R.walls.inner.push(W([-C, -C], [-1.75, -C]), W([1.75, -C], [C, -C]), W([C, -C], [C, -1.75]), W([C, 1.75], [C, C]), W([C, C], [1.75, C]), W([-1.75, C], [-C, C]), W([-C, C], [-C, 1.75]), W([-C, -1.75], [-C, -C]));
+  R.walls.gate.push(W([-1.75, -C], [1.75, -C]), W([C, -1.75], [C, 1.75]), W([1.75, C], [-1.75, C]), W([-C, 1.75], [-C, -1.75]));
+  // v215: as casas do pátio, o muro do paiol e o poço também barram a linha reta dos bots (agora eles entram por 4 lados)
+  [
+    [7.8, -19.9, 12, 6],
+    [-7.8, -19.9, 12, 6],
+    [7.8, 20.3, 12, 6],
+    [-7.8, 20.3, 12, 6],
+    [-19.9, -7.4, 6.4, 12],
+    [-19.9, 8.4, 6.4, 12],
+    [19.9, -7.4, 6.4, 12],
+    [19.8, 7.4, 9.3, 13.4], // muro do paiol (com a casa dentro)
+    [0, 0.5, 2.6, 2.6], // poço
+  ].forEach(([uc, vc, w, d]) => {
+    const u0 = uc - w / 2 + 0.3,
+      u1 = uc + w / 2 - 0.3,
+      q0 = vc - d / 2 + 0.3,
+      q1 = vc + d / 2 - 0.3;
+    R.walls.inner.push(W([u0, q0], [u1, q0]), W([u1, q0], [u1, q1]), W([u1, q1], [u0, q1]), W([u0, q1], [u0, q0]));
+  });
   {
     const [bE, tipR, bW] = FORT_SHAPE.rav;
     R.walls.rav.push(W(bE, tipR), W(tipR, bW), W(bW, bE));
@@ -38582,11 +38775,20 @@ function shoot() {
       wallO = wh[0].object; // v200: pode ser a parede de gel
     }
   }
+  const _sgR = W.pellets > 1 ? new THREE.Vector3().crossVectors(dir0, new THREE.Vector3(0, 1, 0)).normalize() : null,
+    _sgU = _sgR ? new THREE.Vector3().crossVectors(_sgR, dir0).normalize() : null;
   for (let i = 0; i < W.pellets; i++) {
     const dir = dir0.clone();
-    dir.x += rnd(-sp, sp);
-    dir.y += rnd(-sp, sp);
-    dir.z += rnd(-sp, sp);
+    if (_sgR) {
+      // v216: escopeta: chumbinhos em volta do centro (um no meio, o resto num anel um pouco mais largo na horizontal)
+      const a = (i / W.pellets) * 6.283 + rnd(-0.3, 0.3),
+        rr = i === 0 ? 0.1 * sp : sp * (0.3 + 0.5 * Math.sqrt(Math.random()));
+      dir.addScaledVector(_sgR, Math.cos(a) * rr * 1.15).addScaledVector(_sgU, Math.sin(a) * rr * 0.8);
+    } else {
+      dir.x += rnd(-sp, sp);
+      dir.y += rnd(-sp, sp);
+      dir.z += rnd(-sp, sp);
+    }
     dir.normalize();
     _shotRC.set(rayO, dir);
     let hh = _shotRC.intersectObjects(W.pellets > 1 ? botG.concat(carG) : botG.concat(carG, GEL.ms, nearSolids(rayO, dir, W.range)), true);
@@ -38604,10 +38806,11 @@ function shoot() {
         let dmg = rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1));
         if (W.pellets > 1 && hh[0].distance > W.range * 0.5)
           dmg = Math.max(1, Math.round(dmg * (1 - (hh[0].distance / W.range - 0.5))));
-        const e = hitMap.get(r) || { dmg: 0, head: false, pt: end };
+        const e = hitMap.get(r) || { dmg: 0, head: false, pt: end, ps: [] };
         e.dmg += dmg;
         e.head = e.head || hs;
         e.pt = end;
+        e.ps.push([dmg, end, hs]); // v216: cada chumbinho mostra o seu número
         hitMap.set(r, e);
         impact(end, dir, 'blood');
       } else if (hh[0].object.userData.gel) {
@@ -38639,7 +38842,12 @@ function shoot() {
     }
     const k0 = bb && bb.knock ? 1 : 0;
     hitBot(r, dd, e.head);
-    dmgNumber(e.pt, dd, e.head);
+    if (W.pellets > 1 && e.ps && e.ps.length > 1) {
+      // v216: escopeta: um número pra cada chumbinho que pegou (igual FF), já com o colete descontado
+      const k = e.dmg ? dd / e.dmg : 1,
+        n = e.ps.length;
+      e.ps.forEach(([pd, pt, ph], i) => dmgNumber(pt, Math.max(1, Math.round(pd * k)), ph, (i - (n - 1) / 2) * 15 + rnd(-4, 4), rnd(-16, 12)));
+    } else dmgNumber(e.pt, dd, e.head);
     sfx(e.head ? 'head' : 'hit', 0.9);
     const fim = bb && (!bots.includes(bb) || (bb.knock && !k0) || bb.health <= 0);
     hitX(fim ? 2 : e.head ? 1 : 0); // v189: X na mira
@@ -39122,12 +39330,12 @@ function addShake(v) {
   if (S.shake) shakeK = Math.min(1, shakeK + v);
 }
 
-function dmgNumber(p, v, head) {
+function dmgNumber(p, v, head, ox = 0, oy = 0) {
   const q = p.clone().project(camera);
   if (q.z > 1) return;
   let d = dmgPool.find((x) => !x.busy);
   if (!d) {
-    if (dmgPool.length >= 8) return;
+    if (dmgPool.length >= 16) return; // v216: a escopeta mostra vários de uma vez
     d = { el: document.createElement('div'), busy: false };
     d.el.style.animation = 'none';
     d.el.style.display = 'none';
@@ -39139,8 +39347,8 @@ function dmgNumber(p, v, head) {
   el.className = 'dmg' + (head ? ' head' : '');
   el.style.animation = 'none';
   el.textContent = v;
-  el.style.left = ((q.x + 1) / 2) * innerWidth + 26 + rnd(-8, 12) + 'px'; // v189: do lado da mira
-  el.style.top = ((1 - q.y) / 2) * innerHeight - 16 + rnd(-6, 6) + 'px';
+  el.style.left = ((q.x + 1) / 2) * innerWidth + 26 + rnd(-8, 12) + ox + 'px'; // v189: do lado da mira
+  el.style.top = ((1 - q.y) / 2) * innerHeight - 16 + rnd(-6, 6) + oy + 'px';
   el.style.display = 'block';
   const an = el.animate(
     [
@@ -39907,7 +40115,7 @@ function randItem() {
   if (r < 0.52) return 'gel'; // v205: parede de gel no chão (v213: aparece quase o dobro)
   if (r < 0.62) {
     const q = Math.random(); // v214: miras no chão
-    return q < 0.48 ? 'mira2' : q < 0.82 ? 'mira4' : 'mira8';
+    return q < 0.5 ? 'mira2' : q < 0.9 ? 'mira4' : 'mira8'; // v216: a 8x é só da Harpia, sai menos
   }
   const lv = Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
   if (r < 0.69) return 'bag' + lv; // mochila
@@ -51637,6 +51845,10 @@ function openBigMap() {
   c.width = Sw * 2;
   c.height = Sh * 2;
   document.getElementById('bigMap').classList.add('open');
+  {
+    const t = document.querySelector('#bigMap .bmTop b'); // v215b: nome do mapa de verdade (antes era sempre "Macapá")
+    if (t) t.textContent = (MAP.ic || '🗺️') + ' ' + MAP.name;
+  }
   drawBigMap();
 }
 function closeBigMap() {
@@ -51714,15 +51926,38 @@ function drawBigMap() {
     x.textAlign = 'center';
     x.fillText('📦', m[0], m[1] + 6);
   });
-  x.font = 'bold 13px system-ui';
   x.textAlign = 'center';
-  POIS.forEach((p) => {
-    const m = T(p.x, p.z);
-    x.fillStyle = 'rgba(0,0,0,0.75)';
-    x.fillText(p.name, m[0] + 1, m[1] + 1);
-    x.fillStyle = '#ffe9a8';
-    x.fillText(p.name, m[0], m[1]);
-  });
+  // v215b: nomes sem encavalar: os lugares maiores escrevem primeiro; se não couber, tenta um pouco acima ou
+  // abaixo; se ainda não couber, aquele nome não aparece (os pequenos, tipo ponte e monumento, saem primeiro)
+  {
+    const ocup = [],
+      pri = (p) => (p.r >= 60 ? 200 : 0) + (p.cid ? 60 : 0) + p.r, // Fortaleza, depois as cidades, depois o resto (maior primeiro)
+      PL = POIS.filter((p) => p.name).sort((a, b) => pri(b) - pri(a));
+    for (const p of PL) {
+      const m = T(p.x, p.z),
+        peq = p.r < 12,
+        h = peq ? 13 : 15;
+      x.font = peq ? 'bold 11px system-ui' : 'bold 13px system-ui';
+      const w = x.measureText(p.name).width + 6,
+        lx = Math.max(w / 2 + 2, Math.min(S - w / 2 - 2, m[0]));
+      let pos = null;
+      for (const dy of [0, 14, -14, 26, -26]) {
+        const ly = m[1] + dy,
+          r = [lx - w / 2, ly - h + 3, w, h];
+        if (r[1] < 2 || r[1] + h > SH - 2) continue;
+        if (!ocup.some((q) => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) {
+          pos = [lx, ly, r];
+          break;
+        }
+      }
+      if (!pos) continue;
+      ocup.push(pos[2]);
+      x.fillStyle = 'rgba(0,0,0,0.75)';
+      x.fillText(p.name, pos[0] + 1, pos[1] + 1);
+      x.fillStyle = peq ? '#efe2bd' : '#ffe9a8';
+      x.fillText(p.name, pos[0], pos[1]);
+    }
+  }
   const PP = phase === 'plane' && plane ? plane.position : player.position;
   if (waypoint) {
     const m = T(waypoint.x, waypoint.z),
