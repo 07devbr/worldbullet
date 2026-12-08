@@ -14779,7 +14779,7 @@ body.driving #vmBtn, body.inflight #vmBtn, body.spec #vmBtn, body.hudedit #vmBtn
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v214 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v215 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15691,7 +15691,7 @@ const corpses = [];
 // Mapa: locais com nome, pontos de arma, estradas, superfícies onde dá para ficar em cima,
 // e paredes que a câmera não atravessa
 let MAP_NAME = 'Macapá'; // nome do mapa atual (muda ao trocar de mapa)
-const MAPH = 270, // metade da altura do mapa (norte-sul); também é o limite oeste
+let MAPH = 270, // metade da altura do mapa (norte-sul); também é o limite oeste (v215: muda com o mapa)
   XE = 322, // fim do mapa a leste (inclui o rio Amazonas e o Trapiche)
   MAPW = MAPH + XE, // largura total do desenho do mapa
   RIVER_X = 224, // a partir daqui (leste) começa a margem do rio
@@ -15699,8 +15699,21 @@ const MAPH = 270, // metade da altura do mapa (norte-sul); também é o limite o
   LANDW = RIVER_X + MAPH, // largura da parte de terra
   MAPCX = (RIVER_X - MAPH) / 2, // centro da terra no eixo X
   PLANE_L = Math.hypot(LANDW, 2 * MAPH) / 2 + 35, // metade da rota do avião
-  EQ_Z = 140, // linha do Equador (passa pelo Marco Zero)
-  PIER = { x0: RIVER_X - 2, xc: 282, z: -130, w: 5, h: 0.5, x1: XE - 2 }; // Trapiche Eliezer Levy
+  EQ_Z = 140; // linha do Equador (passa pelo Marco Zero)
+// v215: cada mapa tem o seu tamanho (o Amapá é bem maior que a Maracá)
+function mapaLimites(B) {
+  B = B || { h: 270, xe: 322, rx: 224, eq: 140 };
+  MAPH = B.h;
+  XE = B.xe;
+  RIVER_X = B.rx;
+  MAPW = MAPH + XE;
+  XMAX = RIVER_X + 4;
+  LANDW = RIVER_X + MAPH;
+  MAPCX = (RIVER_X - MAPH) / 2;
+  PLANE_L = Math.hypot(LANDW, 2 * MAPH) / 2 + 35;
+  EQ_Z = B.eq !== undefined ? B.eq : 140;
+}
+const PIER = { x0: RIVER_X - 2, xc: 282, z: -130, w: 5, h: 0.5, x1: XE - 2 }; // Trapiche Eliezer Levy
 // ======================================================================
 // MAPA 2: ILHA DE SANTANA (o porto)
 // Porto de Santana (cais, navio cargueiro e guindastes) · Pátio de Contêineres · Estação da
@@ -16593,12 +16606,35 @@ function coastPolyD(x, z) {
       nx = Math.ceil((XE + MAPH + 60) / s) + 1,
       nz = Math.ceil((2 * MAPH + 60) / s) + 1,
       A = new Float32Array(nx * nz);
+    const ex = (wx, wz) => {
+      let d = -1e9;
+      for (const P of COAST.poly) d = Math.max(d, polySD(P, wx, wz));
+      if (COAST.rios) for (const R of COAST.rios) d = Math.min(d, rioDist(R, wx, wz)); // v215: rio corta a terra
+      return d;
+    };
+    const C = 4,
+      cw = Math.ceil((nx - 1) / C) + 1,
+      ch = Math.ceil((nz - 1) / C) + 1,
+      B = new Float32Array(cw * ch);
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) B[j * cw + i] = ex(x0 + i * s * C, z0 + j * s * C);
     for (let j = 0; j < nz; j++)
       for (let i = 0; i < nx; i++) {
         const wx = x0 + i * s,
-          wz = z0 + j * s;
-        let d = -1e9;
-        for (const P of COAST.poly) d = Math.max(d, polySD(P, wx, wz));
+          wz = z0 + j * s,
+          I = Math.min(cw - 2, Math.floor(i / C)),
+          J = Math.min(ch - 2, Math.floor(j / C)),
+          k = J * cw + I,
+          a = B[k],
+          b = B[k + 1],
+          c = B[k + cw],
+          e = B[k + cw + 1];
+        let d;
+        if (Math.min(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(e)) > 9) {
+          // longe da costa: a distância muda devagar, interpola (mesmo sinal garantido)
+          const tx = i / C - I,
+            tz = j / C - J;
+          d = (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + e * tx) * tz;
+        } else d = ex(wx, wz);
         // costa com curvinhas (não fica reta)
         A[j * nx + i] = d + 2.2 * Math.sin(wx * 0.071 + 1.3) * Math.cos(wz * 0.063 - 0.4) + 1.2 * Math.sin(wz * 0.17 + wx * 0.05);
       }
@@ -17038,7 +17074,7 @@ function ponteCanal(x) {
 }
 
 // Monta o mapa da Ilha de Maracá
-function maracaLayout() {
+function maracaLayoutV214() {
   // ---------- trilhas de terra ----------
   roadTerra(-150, -40, 100, -40); // trilha principal (leste-oeste)
   roadTerra(-120, -40, -120, 84);
@@ -17194,17 +17230,22 @@ MAPS.maraca = {
     { n: 'Pista de Pouso', x: 40, z: 160, r: 38, b0: [8, 160], b1: [72, 160], c: [40, 160] },
   ],
 };
-const MAP_IDS = ['macapa', 'santana', 'maraca'];
+const MAP_IDS = ['amapa', 'maraca']; // v215: Macapá e Santana viraram o mapa do Amapá
+const MAP_NET = ['macapa', 'santana', 'maraca', 'amapa']; // número do mapa na rede (não muda de lugar)
+const mapNetId = (i) => { const id = MAP_NET[i | 0]; return MAP_IDS.includes(id) ? id : 'amapa'; };
 const WORLD = { objs: [], built: false };
 // Troca o mapa: apaga o mundo atual e monta o outro (mesma semente para todo mundo da sala)
 function switchMap(id) {
-  if (!MAPS[id]) id = 'macapa';
+  if (!MAPS[id]) id = 'amapa';
   if (WORLD.built && MAP.id === id) return false;
   MAP = MAPS[id];
   MAP_NAME = MAP.name;
+  mapaLimites(MAP.lim); // v215
+  LOOT_N = MAP.lootN || 220;
   delete COAST.poly;
   delete COAST.grid;
-  Object.assign(COAST, MAP.coast.poly ? { poly: MAP.coast.poly } : JSON.parse(JSON.stringify(MAP.coast)));
+  delete COAST.rios;
+  Object.assign(COAST, MAP.coast.poly ? { poly: MAP.coast.poly, rios: MAP.coast.rios || null } : JSON.parse(JSON.stringify(MAP.coast)));
   Object.assign(PIER, MAP.pier);
   Object.assign(TR_C, MAP.tr);
   TM_AREAS = MAP.tm;
@@ -17322,7 +17363,7 @@ let swimming = false,
 // tem água de verdade aqui? (mar, rio, canal). O fosso da Fortaleza é fundo mas é seco:
 // a água do mapa tem um buraco em cima da Fortaleza, então lá não tem água.
 function aguaAqui(x, z) {
-  if (FORT && x > 50 && x < 222 && z > -66 && z < 143) return false;
+  if (FORT && x > FORT.cx - 86 && x < FORT.cx + 86 && z > FORT.cz - 120 && z < FORT.cz + 89) return false; // v215: onde a Fortaleza estiver
   return x > RIVER_X || coastD(x, z) < 3;
 }
 // chão "de água": onde o fundo é mais fundo que a boia, a superfície segura o jogador
@@ -18258,7 +18299,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 214;
+const WB_VER = 215;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -22481,8 +22522,8 @@ function terrenoBlocos() {
     TB.m = [];
     const gx = G.parameters.widthSegments,
       gy = G.parameters.heightSegments,
-      NX = 8,
-      NY = 6,
+      NX = 10,
+      NY = 10,
       idx = G.index.array,
       P = G.attributes.position;
     groundMesh.updateMatrixWorld(true);
@@ -24333,6 +24374,21 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 215, k: 'amapa215', quando: '2026-12-08', ic: '🗺️', cor: ['#1e88e5', '#06182a'], mapa: 'amapa',
+    t: 'MAPA DO AMAPÁ', s: 'Macapá e Santana viraram um mapa só', bt: 'VER OS MAPAS', go: () => openModes(),
+    itens: [
+      'Mapa novo: o Amapá inteiro, no formato do estado e 1,5x maior que o mapa de Macapá. Agora o jogo tem 2 mapas: Amapá e Ilha de Maracá',
+      'O Rio Araguari corta o mapa no meio: dá pra atravessar nadando, pela Ponte de Ferreira Gomes, pela Ponte do Cutias ou por cima da barragem da Usina',
+      'Macapá: Fortaleza, Zerão, Marco Zero, Mercado Central, Igreja de São José e o Trapiche. Santana: Pátio de Contêineres, Igreja de Sant\'Ana e o Porto com navio',
+      'Cidades novas: Oiapoque (com a Ponte Binacional e o monumento Aqui Começa o Brasil), Calçoene, Serra do Navio, Porto Grande, Pedra Branca, Tartarugalzinho, Pracuúba, Amapá, Ferreira Gomes, Cutias, Itaubal, Mazagão, Vitória do Jari e Laranjal do Jari (palafitas)',
+      'Lugares novos: Parque do Solstício, Praia do Goiabal, Garimpo do Lourenço, Cachoeira de Santo Antônio, Farol do Cabo Orange, Base do Tumucumaque e sítios espalhados no campo',
+      'Estradas com curva (BR-156 e BR-210) ligando tudo, e cada cidade com ruas e casas de verdade',
+      '4v4 no Amapá: 9 arenas (Fortaleza, Zerão, Marco Zero, Mercado, Pátio, Igreja de Sant\'Ana, Estação e Galpões de Serra do Navio e Aeroporto)',
+      'Ilha de Maracá melhorada: trilhas com curva, Vila Maracá no meio, Vila do Igarapé, Vila dos Pescadores com palafitas, Vila do Norte, sítios e mais 2 arenas de 4v4',
+      'Quem tinha Macapá ou Santana marcado no sorteio de mapas agora joga no Amapá',
+    ],
+  },
+  {
     v: 214, k: 'band214', quando: '2026-12-08', ic: '🇧🇷', cor: ['#009c3b', '#06240f'], emo: 'bandeirao',
     t: 'BANDEIRÃO NOVO', s: 'Dano igual FF, miras no chão e máquinas de loja', bt: 'VER NA LOJA', go: () => (openShop(), (shopTab = 'e'), renderShop()),
     itens: [
@@ -24453,6 +24509,7 @@ function novSvg(ic, c1, c2) {
   return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(s).replace(/'/g, '%27') + "') center / cover";
 }
 function novArte(n) {
+  if (n.mapa && typeof FF_ART === 'object' && FF_ART[n.mapa]) return 'linear-gradient(90deg,#000b,#0000 75%), url(' + FF_ART[n.mapa] + ') center / cover'; // v215: foto do mapa
   const img = (n.ch && typeof MX_THUMB === 'object' && MX_THUMB[n.ch]) || (n.emo && typeof EMO_ICO === 'object' && EMO_ICO[n.emo]) || (n.img && typeof GEL_TEX === 'object' && GEL_TEX[n.img]); // v208: bonequinho do emote (v213: personagem)
   return (img ? 'url(' + img + ') right -10px center / auto 118% no-repeat, ' : '') + novSvg(img ? '' : n.ic, n.cor[0], n.cor[1]);
 }
@@ -26057,6 +26114,1197 @@ function mxCor(g, o) {
   });
 }
 
+/* ======================================================================
+   v215 — PEÇAS PRA MAPAS NOVOS (Amapá e Maracá melhorada)
+   • estrada(): rua/estrada em CURVA (asfalto ou terra), que segue os pontos suavizada
+   • ponteRio(): ponte de verdade sobre rio (carro passa), procura as margens sozinha
+   • vila(): cidadezinha com ruas tortas, casas viradas pra rua, praça, igreja, postes e carros
+   • capela(): igrejinha simples (nave, torre do sino e cruz)
+   • rndTerra(): ponto sorteado em terra firme (pra loot/moedas não ficarem só na praia)
+   ====================================================================== */
+const _ec = { a: null, t: null }; // materiais das estradas (um só pra todas)
+function estradaMat(tipo) {
+  if (tipo === 'terra') return _ec.t || (_ec.t = K(new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1 }), KIND.GROUND));
+  if (tipo === 'faixa') return _ec.f || (_ec.f = K(new THREE.MeshStandardMaterial({ color: 0xe8e2c8, roughness: 0.9 }), KIND.ASPHALT));
+  if (tipo === 'capim') return _ec.c || (_ec.c = K(new THREE.MeshStandardMaterial({ color: 0x7d8a48, roughness: 1 }), KIND.GROUND));
+  if (tipo === 'calcada') return _ec.k || (_ec.k = K(new THREE.MeshStandardMaterial({ color: 0xbdb6a8, roughness: 0.95 }), KIND.PLASTER));
+  if (!_ec.a) {
+    _ec.a = K(new THREE.MeshStandardMaterial({ color: 0x45474d, roughness: 1 }), KIND.ASPHALT);
+    _ec.a.color.multiplyScalar(0.62); // asfalto escuro (igual às ruas retas)
+  }
+  return _ec.a;
+}
+// pontos da curva (suavizada) a cada ~passo metros
+function curvaPts(P, passo) {
+  if (P.length < 3) {
+    const [a, b] = P,
+      L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      n = Math.max(1, Math.ceil(L / passo)),
+      out = [];
+    for (let i = 0; i <= n; i++) out.push([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]);
+    return out;
+  }
+  const C = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const n = Math.max(2, Math.ceil(C.getLength() / passo));
+  return C.getSpacedPoints(n).map((v) => [v.x, v.z]);
+}
+// fita no chão seguindo os pontos (largura w, altura y). dash = [traço, vão] pra faixa tracejada
+function fitaChao(S, w, y, mt, dash) {
+  const pos = [],
+    idx = [];
+  let acc = 0,
+    k = 0;
+  for (let i = 0; i < S.length - 1; i++) {
+    const [ax, az] = S[i],
+      [bx, bz] = S[i + 1],
+      L = Math.hypot(bx - ax, bz - az) || 1,
+      tx = (bx - ax) / L,
+      tz = (bz - az) / L,
+      nx = -tz,
+      nz = tx;
+    if (dash) {
+      const ciclo = dash[0] + dash[1];
+      const ini = acc % ciclo;
+      acc += L;
+      if (ini > dash[0]) continue; // vão
+    }
+    // um quadrado por pedaço (emenda com o próximo pela média das normais)
+    const [px, pz] = i > 0 ? S[i - 1] : S[i],
+      [qx, qz] = i + 2 < S.length ? S[i + 2] : S[i + 1];
+    const n0 = norm2(bx - px, bz - pz),
+      n1 = norm2(qx - ax, qz - az);
+    const h = w / 2;
+    pos.push(ax + n0[0] * h, y, az + n0[1] * h, ax - n0[0] * h, y, az - n0[1] * h, bx + n1[0] * h, y, bz + n1[1] * h, bx - n1[0] * h, y, bz - n1[1] * h);
+    idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    k += 4;
+  }
+  if (!pos.length) return null;
+  const G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  G.setIndex(idx);
+  G.computeVertexNormals();
+  // confere se a fita aponta pra cima (se não, vira os triângulos)
+  if (G.attributes.normal.getY(0) < 0) {
+    for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+    G.setIndex(idx);
+    G.computeVertexNormals();
+  }
+  const m = new THREE.Mesh(G, mt);
+  m.receiveShadow = true;
+  m.raycast = () => {};
+  scene.add(m);
+  return m;
+}
+function norm2(x, z) {
+  const L = Math.hypot(x, z) || 1;
+  return [-z / L, x / L];
+}
+// estrada em curva: P = [[x,z], ...]. tipo 'asfalto' (com faixa) ou 'terra' (com capim no meio)
+function estrada(P, w = 6, tipo = 'asfalto') {
+  const S = curvaPts(P, 2.5);
+  fitaChao(S, w, tipo === 'terra' ? 0.016 : 0.015, estradaMat(tipo));
+  if (tipo === 'asfalto' && w >= 5.5) fitaChao(S, 0.25, 0.021, estradaMat('faixa'), [2.5, 3.5]);
+  if (tipo === 'terra') fitaChao(S, 1.1, 0.019, estradaMat('capim'));
+  // pedaços pra deixar o chão plano e a natureza longe (caixinhas ao longo da curva)
+  for (let i = 0; i < S.length - 1; i += 2) {
+    const a = S[i],
+      b = S[Math.min(S.length - 1, i + 2)],
+      h = w / 2;
+    roads.push({ minX: Math.min(a[0], b[0]) - h, maxX: Math.max(a[0], b[0]) + h, minZ: Math.min(a[1], b[1]) - h, maxZ: Math.max(a[1], b[1]) + h, curva: true, s: [a[0], a[1], b[0], b[1], h] });
+  }
+  return S;
+}
+// ponte norte-sul (no eixo z) sobre o rio em x, perto de zc. W = largura, Y = altura do tabuleiro
+function ponteRio(x, zc, W = 7, nome = '', o = {}) {
+  let z0 = zc,
+    z1 = zc;
+  while (z0 > zc - 90 && coastD(x, z0) < 7) z0 -= 0.5;
+  while (z1 < zc + 90 && coastD(x, z1) < 7) z1 += 0.5;
+  // começa e termina já em terra firme
+  z0 += 1;
+  z1 -= 1;
+  const Y = o.Y || 1.4,
+    g = new THREE.Group(),
+    concreto = 0xb8b2a6,
+    L = z1 - z0;
+  if (nome) poi(nome, x, (z0 + z1) / 2, 6);
+  addBox(g, W, 0.35, L, concreto, x, Y - 0.18, (z0 + z1) / 2, { kind: KIND.ASPHALT });
+  addBox(g, W - 1.6, 0.02, L, 0x2b2c30, x, Y + 0.01, (z0 + z1) / 2, { kind: KIND.ASPHALT }); // pista
+  boxes.push({ minX: x - W / 2, maxX: x + W / 2, minZ: z0, maxZ: z1, h: Y, step: true });
+  plats.push({ minX: x - W / 2, maxX: x + W / 2, minZ: z0, maxZ: z1, h: Y });
+  bridges.push({ minX: x - W / 2, maxX: x + W / 2, minZ: z0, maxZ: z1, h: Y });
+  for (const s of [-1, 1]) {
+    // mureta (segura tiro e não deixa cair)
+    addBox(g, 0.35, 0.9, L, 0xd9d4c8, x + s * (W / 2 - 0.18), Y + 0.45, (z0 + z1) / 2, { kind: KIND.PLASTER });
+    boxes.push({ minX: x + s * (W / 2 - 0.18) - 0.18, maxX: x + s * (W / 2 - 0.18) + 0.18, minZ: z0, maxZ: z1, h: Y + 0.9, y0: Y });
+    for (let z = z0 + 4; z < z1 - 2; z += 9) {
+      const p = mesh(new THREE.CylinderGeometry(0.45, 0.55, 5, 8), K(mat(0xa8a296, 0.9), KIND.PLASTER));
+      p.position.set(x + s * (W / 2 - 1.2), Y - 2.7, z);
+      g.add(p);
+    }
+  }
+  // postes de luz
+  for (let z = z0 + 6; z < z1 - 3; z += 16) poste(g, x + W / 2 - 0.5, z, Y, Math.PI);
+  scene.add(g);
+  solids.push(g);
+  rampaSobe(x, z0 - 4, 's', 4, W, Y);
+  rampaSobe(x, z1 + 4, 'n', 4, W, Y);
+  DECKS.push({ minX: x - W, maxX: x + W, minZ: z0 - 4.5, maxZ: z1 + 4.5 });
+  return [z0 - 8, z1 + 8]; // onde a estrada encosta
+}
+// igrejinha (porta virada pra "door": 'n','s','e','w')
+function capela(x, z, door = 's', cor = 0xf2efe6) {
+  const ns = door === 'n' || door === 's',
+    w = ns ? 9 : 14,
+    d = ns ? 14 : 9;
+  building(x, z, w, d, { door, h: 5.2, dw: 2.2, wall: cor, roof: 0x8e3b2f, floor: 0x9a8066 });
+  // torre do sino na frente
+  const f = door === 's' ? [0, d / 2 + 1.6] : door === 'n' ? [0, -d / 2 - 1.6] : door === 'e' ? [w / 2 + 1.6, 0] : [-w / 2 - 1.6, 0],
+    g = new THREE.Group(),
+    tx = x + f[0],
+    tz = z + f[1];
+  solidBox(g, tx, tz, 3, 3, 9, cor, { kind: KIND.PLASTER });
+  addBox(g, 3.4, 0.4, 3.4, 0x8e3b2f, tx, 9.2, tz, { kind: KIND.ROOF });
+  const c1 = addBox(g, 0.25, 1.8, 0.25, 0xf5d76e, tx, 10.3, tz, { kind: KIND.METAL });
+  const c2 = addBox(g, 1.1, 0.25, 0.25, 0xf5d76e, tx, 10.7, tz, { kind: KIND.METAL });
+  c1.castShadow = c2.castShadow = true;
+  addBox(g, 1.2, 1.4, 3.05, 0x2a2018, tx, 7.2, tz, { kind: KIND.WOOD }); // janela do sino
+  scene.add(g);
+  solids.push(g);
+}
+// cidadezinha com ruas tortas. o: { ruas, terra, praca, igreja, predios, cor, anel, sem }
+// distância de um ponto até um segmento
+function distSeg(x, z, ax, az, bx, bz) {
+  const dx = bx - ax,
+    dz = bz - az,
+    L = dx * dx + dz * dz,
+    t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+}
+// o retângulo R encosta na rua q (com folga m)? Rua curva: conta a distância de verdade até o pedaço da rua
+function encostaRua(R, q, m) {
+  if (!(R.minX < q.maxX + m && R.maxX > q.minX - m && R.minZ < q.maxZ + m && R.maxZ > q.minZ - m)) return false;
+  if (!q.s) return true;
+  const [ax, az, bx, bz, h] = q.s,
+    lim = h + m;
+  // ponto do retângulo mais perto do segmento: testa cantos, meios dos lados e pontos do segmento dentro do retângulo
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4,
+      x = ax + (bx - ax) * t,
+      z = az + (bz - az) * t,
+      cx = Math.max(R.minX, Math.min(R.maxX, x)),
+      cz = Math.max(R.minZ, Math.min(R.maxZ, z));
+    if (Math.hypot(x - cx, z - cz) < lim) return true;
+  }
+  return distSeg((R.minX + R.maxX) / 2, (R.minZ + R.maxZ) / 2, ax, az, bx, bz) < lim;
+}
+function vila(nome, cx, cz, r, n, o = {}) {
+  if (nome) poi(nome, cx, cz, Math.min(r, o.poiR || r));
+  const eu = o.eu !== undefined ? o.eu : nome ? POIS[POIS.length - 1] : null,
+    k = o.ruas || 3,
+    tipo = o.terra ? 'terra' : 'asfalto',
+    wr = o.terra ? 4.5 : 5.5,
+    a0 = o.a0 !== undefined ? o.a0 : rnd(0, 6.28),
+    ruas = [];
+  // ruas saindo do centro, cada uma com uma curva
+  for (let i = 0; i < k; i++) {
+    const a = a0 + (i / k) * 6.283 + rnd(-0.3, 0.3),
+      dx = Math.cos(a),
+      dz = Math.sin(a),
+      px = -dz,
+      pz = dx,
+      b1 = rnd(-0.22, 0.22) * r,
+      b2 = rnd(-0.3, 0.3) * r,
+      P = [
+        [cx + dx * 6, cz + dz * 6],
+        [cx + dx * r * 0.7 + px * b1, cz + dz * r * 0.7 + pz * b1],
+        [cx + dx * r * (o.longe || 1.5) + px * b2, cz + dz * r * (o.longe || 1.5) + pz * b2],
+      ];
+    if (P.some(([x, z]) => coastD(x, z) < 10)) {
+      // não entra no mar: encurta
+      P.pop();
+      if (coastD(P[1][0], P[1][1]) < 10) continue;
+    }
+    const S = estrada(P, wr, tipo);
+    ruas.push(S);
+    // rua de lado (travessa) saindo do meio da rua, pras cidades maiores
+    if (k >= 3 && S.length > 10) {
+      const m = S[Math.floor(S.length * 0.55)],
+        sd = i % 2 ? 1 : -1,
+        L = r * 0.75,
+        Q = [
+          [m[0] + px * sd * 3, m[1] + pz * sd * 3],
+          [m[0] + px * sd * L * 0.55 + dx * L * 0.15, m[1] + pz * sd * L * 0.55 + dz * L * 0.15],
+          [m[0] + px * sd * L + dx * L * 0.1, m[1] + pz * sd * L + dz * L * 0.1],
+        ];
+      if (Q.every(([x, z]) => coastD(x, z) > 12)) ruas.push(estrada(Q, wr - 0.5, tipo));
+    }
+  }
+  // anel (rua em volta do centro, só um pedaço)
+  if (o.anel !== false) {
+    const ra = r * 0.55,
+      P = [];
+    const b0 = rnd(0, 6.28);
+    for (let t = 0; t <= 4; t++) {
+      const a = b0 + t * 0.55;
+      P.push([cx + Math.cos(a) * ra * rnd(0.92, 1.08), cz + Math.sin(a) * ra * rnd(0.92, 1.08)]);
+    }
+    if (P.every(([x, z]) => coastD(x, z) > 12)) ruas.push(estrada(P, wr - 0.5, tipo));
+  }
+  // praça (e igreja) no meio
+  if (o.praca !== false) {
+    praca(cx, cz, 14);
+    FLATS.push({ minX: cx - 9, maxX: cx + 9, minZ: cz - 9, maxZ: cz + 9 });
+  }
+  if (o.igreja) {
+    const ix = cx + (o.igreja[0] || 0),
+      iz = cz + (o.igreja[1] || 0);
+    capela(ix, iz, o.igreja[2] || 's', o.igreja[3]);
+    FLATS.push({ minX: ix - 9, maxX: ix + 9, minZ: iz - 11, maxZ: iz + 11 });
+  }
+  // casas viradas pra rua
+  const lots = [],
+    over = (a, b, m) => a.minX < b.maxX + m && a.maxX > b.minX - m && a.minZ < b.maxZ + m && a.maxZ > b.minZ - m;
+  let feitas = 0;
+  const pode = (R) => {
+    if (roads.some((q) => encostaRua(R, q, 0.9))) return false;
+    if (boxes.some((b) => over(R, b, 1))) return false;
+    if (lots.some((l) => over(R, l, 2.2))) return false;
+    if (plats.some((p) => over(R, p, 1))) return false;
+    if (polys.some((q) => over(R, q, 1))) return false;
+    const mx = (R.minX + R.maxX) / 2,
+      mz = (R.minZ + R.maxZ) / 2;
+    if (POIS.some((p) => p !== eu && p.r > 5 && Math.hypot(mx - p.x, mz - p.z) < p.r + 3)) return false;
+    if (Math.hypot(mx - cx, mz - cz) < 11 && o.praca !== false) return false;
+    for (const [x, z] of [
+      [R.minX, R.minZ],
+      [R.maxX, R.minZ],
+      [R.minX, R.maxZ],
+      [R.maxX, R.maxZ],
+    ])
+      if (coastD(x, z) < 11) return false;
+    return true;
+  };
+  // vagas ao longo das ruas (dos dois lados); as mais perto do centro primeiro (cidade fica junta)
+  const vagas = [];
+  for (const S of ruas)
+    for (let i = 1; i < S.length - 1; i += 2)
+      for (const sd of [-1, 1]) vagas.push([S, i, sd, Math.hypot(S[i][0] - cx, S[i][1] - cz) + rnd(0, 6)]);
+  vagas.sort((a, b) => a[3] - b[3]);
+  for (const [S, i, sd] of vagas) {
+    if (feitas >= n) break;
+    {
+      const [ax, az] = S[i - 1],
+        [bx, bz] = S[i + 1],
+        [nx, nz] = norm2(bx - ax, bz - az),
+        [sx, sz] = S[i];
+      {
+        const ox = nx * sd,
+          oz = nz * sd,
+          xEixo = Math.abs(ox) > Math.abs(oz); // a casa fica do lado leste/oeste da rua
+        // tenta o tamanho normal (ou prédio); se não couber, uma casa menor
+        let big = o.predios && Math.random() < o.predios,
+          W,
+          D,
+          hx,
+          hz,
+          R = null;
+        for (const t of big ? [0, 1, 2] : [1, 2]) {
+          const w = t === 0 ? 14 : t === 1 ? rnd(7, 9.5) : 6.2,
+            d = t === 0 ? 11 : t === 1 ? rnd(6.5, 8.2) : 5.8;
+          W = xEixo ? d : w;
+          D = xEixo ? w : d;
+          const off = wr / 2 + 1.7 + (W / 2) * Math.abs(ox) + (D / 2) * Math.abs(oz); // casa reta do lado de rua torta: o canto não pode encostar
+          hx = sx + ox * off;
+          hz = sz + oz * off;
+          const Rt = { minX: hx - W / 2, maxX: hx + W / 2, minZ: hz - D / 2, maxZ: hz + D / 2 };
+          if (pode(Rt)) {
+            R = Rt;
+            big = t === 0;
+            break;
+          }
+        }
+        if (!R) continue;
+        lots.push(R);
+        FLATS.push({ minX: R.minX - 2, maxX: R.maxX + 2, minZ: R.minZ - 2, maxZ: R.maxZ + 2 });
+        const door = xEixo ? (ox > 0 ? 'w' : 'e') : oz > 0 ? 'n' : 's';
+        if (big) {
+          edificio(hx, hz, 14, 11, { door: oz > 0 ? 'n' : 's', wall: o.cor ? o.cor() : [0xe8d8b0, 0xcfd6dc, 0xf2c6a0, 0xc9dca6][feitas % 4] });
+        } else {
+          const wc = o.cor ? o.cor() : HOUSE_WALLS[Math.floor(Math.random() * HOUSE_WALLS.length)],
+            h = rnd(3, 3.6),
+            dw = 1.6;
+          building(hx, hz, W, D, { door, h, dw, wall: wc, roof: o.telha ? o.telha() : HOUSE_ROOFS[Math.floor(Math.random() * HOUSE_ROOFS.length)], floor: 0x9a8066, kind: o.madeira ? KIND.WOOD : undefined });
+          houseDetails(scene.children[scene.children.length - 1], hx, hz, W, D, h, door, dw, wc);
+        }
+        feitas++;
+        // poste na frente, às vezes
+        if (Math.random() < 0.4) {
+          const pg = new THREE.Group(),
+            plx = sx + ox * (wr / 2 + 0.6),
+            plz = sz + oz * (wr / 2 + 0.6);
+          poste(pg, plx, plz, 0, Math.atan2(-ox, -oz));
+          POSTES.push([plx, plz]);
+          scene.add(pg);
+        }
+        // carro estacionado
+        if (!o.terra && Math.random() < 0.3) {
+          const ca = sx + ox * (wr / 2 + 1.1) + oz * 4,
+            cb = sz + oz * (wr / 2 + 1.1) - ox * 4,
+            CR = { minX: ca - 2.2, maxX: ca + 2.2, minZ: cb - 2.2, maxZ: cb + 2.2 };
+          if (!lots.some((l) => over(CR, l, 0.3)) && !boxes.some((b) => over(CR, b, 0.3)) && coastD(ca, cb) > 12)
+            carroParado(ca, cb, xEixo ? 1 : 0, [0xc0392b, 0x2f6db5, 0xe8e8e8, 0x2b2b2b, 0xf1c40f, 0x7f8c8d, 0x27ae60][Math.floor(Math.random() * 7)]);
+        }
+      }
+    }
+  }
+  return ruas;
+}
+// ponto sorteado em terra firme (margem m do mar)
+function rndTerra(m) {
+  for (let t = 0; t < 40; t++) {
+    const x = rnd(-MAPH + 12, RIVER_X - 6),
+      z = rnd(-MAPH + 12, MAPH - 12);
+    if (coastD(x, z) > m) return [x, z];
+  }
+  const p = { x: rnd(-MAPH + 12, RIVER_X - 6), z: rnd(-MAPH + 12, MAPH - 12) };
+  landClamp(p, m);
+  return [p.x, p.z];
+}
+// distância até um rio (polilinha) — usado na costa (o rio vira "mar" no meio da terra)
+function rioDist(R, x, z) {
+  let best = 1e9,
+    wl = R.w;
+  const P = R.p;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i],
+      [bx, bz] = P[i + 1],
+      ex = bx - ax,
+      ez = bz - az,
+      t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))),
+      d = Math.hypot(x - ax - ex * t, z - az - ez * t);
+    if (d < best) {
+      best = d;
+      // o rio vai afinando perto da nascente (primeiro ponto)
+      wl = R.w * Math.min(1, 0.35 + ((i + t) / Math.max(1, P.length - 1)) * 1.6);
+    }
+  }
+  return best - wl / 2;
+}
+// ---------- Sítio (casa de fazenda, galpão aberto com fardos, cerca, caixa d'água às vezes) ----------
+// Serve de cobertura e de loot no meio do campo. v = variação (0..7)
+function sitio(cx, cz, v = 0, nome = '') {
+  if (nome) poi(nome, cx, cz, 18);
+  const doors = ['s', 'e', 'n', 'w'],
+    door = doors[v % 4],
+    wc = HOUSE_WALLS[(v * 5 + 2) % HOUSE_WALLS.length],
+    h = 3.2,
+    sx = v % 2 ? 1 : -1;
+  FLATS.push({ minX: cx - 22, maxX: cx + 22, minZ: cz - 18, maxZ: cz + 18 });
+  building(cx, cz, 9, 7.5, { door, h, dw: 1.6, wall: wc, roof: HOUSE_ROOFS[v % HOUSE_ROOFS.length], floor: 0x9a8066, kind: v % 3 === 1 ? KIND.WOOD : undefined });
+  houseDetails(scene.children[scene.children.length - 1], cx, cz, 9, 7.5, h, door, 1.6, wc);
+  // galpão aberto: 6 pilares e o telhado, fardos de feno dentro (cobertura)
+  const gx = cx + sx * 14,
+    gz = cz + (v % 3 === 0 ? 7 : -7),
+    g = new THREE.Group(),
+    mad = 0x7a5a3a;
+  for (const a of [-1, 0, 1])
+    for (const b of [-1, 1]) {
+      solidBox(g, gx + a * 4.6, gz + b * 3.2, 0.3, 0.3, 3.4, mad, { kind: KIND.WOOD });
+    }
+  addBox(g, 10.4, 0.25, 7.4, [0x8a3b2a, 0x5d6670, 0x6b4a3a][v % 3], gx, 3.5, gz, { kind: KIND.ROOF });
+  const feno = K(mat(0xd9b75a, 0.95), KIND.WOOD);
+  [[-2.6, -1.2], [-2.6, 1.2], [0.6, 0], [3, -1.4]].forEach(([dx, dz], i) => {
+    if (i === 3 && v % 2) return;
+    const f = mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.4, 12), feno);
+    f.rotation.z = Math.PI / 2;
+    f.position.set(gx + dx, 0.8, gz + dz);
+    g.add(f);
+    boxes.push({ minX: gx + dx - 0.7, maxX: gx + dx + 0.7, minZ: gz + dz - 0.8, maxZ: gz + dz + 0.8, h: 1.6 });
+  });
+  scene.add(g);
+  solids.push(g);
+  lootSpots.push({ x: gx - 1, z: gz + 2.2 }, { x: gx + 3, z: gz + 1.6 });
+  // cerca em volta (com porteira aberta)
+  const X0 = cx - 21,
+    X1 = cx + 21,
+    Z0 = cz - 17,
+    Z1 = cz + 17;
+  fence(X0, Z0, cx - 3, Z0);
+  fence(cx + 3, Z0, X1, Z0);
+  fence(X0, Z1, X1 - 10, Z1);
+  fence(X0, Z0, X0, Z1);
+  fence(X1, Z0, X1, cz - 4);
+  fence(X1, cz + 4, X1, Z1);
+  // caixa d'água alta (ponto de sniper) ou carro velho
+  if (v % 3 === 2) caixaDagua(cx - sx * 13, cz + 9);
+  else carroParado(cx - sx * 12, cz + 10, v % 2, [0x7a6a58, 0x5d7a8a, 0x8a4a3a][v % 3]);
+  caixotes(cx + sx * 6, cz - 12, 2.4, 1.2, 1.1);
+  lootSpots.push({ x: cx - sx * 8, z: cz - 11 }, { x: cx + sx * 2, z: cz + 12 });
+}
+// lugar livre pra um sítio perto de (x,z)? (longe da água, dos lugares, das ruas e das construções)
+function sitioLivre(x, z) {
+  const R = { minX: x - 23, maxX: x + 23, minZ: z - 19, maxZ: z + 19 };
+  for (const [a, b] of [[R.minX, R.minZ], [R.maxX, R.minZ], [R.minX, R.maxZ], [R.maxX, R.maxZ], [x, z]]) if (coastD(a, b) < 8) return false;
+  if (POIS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 26)) return false;
+  if (roads.some((q) => encostaRua(R, q, 1))) return false;
+  const ov = (q) => R.minX < q.maxX && R.maxX > q.minX && R.minZ < q.maxZ && R.maxZ > q.minZ;
+  return !boxes.some(ov) && !plats.some(ov) && !polys.some(ov) && !FLATS.some(ov);
+}
+// põe sítios nos lugares pedidos (se não couber, procura do lado)
+function sitios(L) {
+  L.forEach(([x, z, nome], i) => {
+    for (let t = 0; t < 40; t++) {
+      const a = t * 2.4,
+        d = t === 0 ? 0 : 6 + t * 1.5,
+        px = x + Math.cos(a) * d,
+        pz = z + Math.sin(a) * d;
+      if (sitioLivre(px, pz)) {
+        sitio(px, pz, i, nome || '');
+        return;
+      }
+    }
+  });
+}
+
+// v215: contorno do Amapá (tirado da foto de satélite) e o Rio Araguari, já em metros do jogo
+const AMAPA_GEO = { costa: [[142.8,-467.5],[164.9,-453.9],[181.9,-435.2],[197.2,-409.7],[198.9,-379.1],[215.9,-374.0],[212.5,-290.7],[222.7,-263.5],[226.1,-231.2],[253.3,-166.6],[255.0,-149.6],[265.2,-136.0],[280.5,-85.0],[292.4,-73.1],[297.5,-56.1],[319.6,-27.2],[367.2,-27.2],[399.5,-13.6],[408.0,-5.1],[414.8,39.1],[408.0,61.2],[414.8,74.8],[408.0,105.4],[392.7,120.7],[380.8,154.7],[343.4,159.8],[319.6,175.1],[302.6,217.6],[280.5,243.1],[260.1,255.0],[234.6,261.8],[210.8,287.3],[197.2,289.0],[185.3,297.5],[147.9,358.7],[115.6,394.4],[108.8,414.8],[108.8,445.4],[88.4,464.1],[42.5,465.8],[28.9,459.0],[8.5,457.3],[-8.5,445.4],[-13.6,431.8],[-11.9,416.5],[-30.6,408.0],[-25.5,392.7],[-28.9,372.3],[-35.7,367.2],[-49.3,367.2],[-56.1,357.0],[-57.8,324.7],[-74.8,306.0],[-98.6,290.7],[-103.7,270.3],[-125.8,234.6],[-136.0,210.8],[-132.6,171.7],[-127.5,161.5],[-146.2,139.4],[-175.1,117.3],[-183.6,91.8],[-176.8,71.4],[-181.9,66.3],[-193.8,68.0],[-205.7,47.6],[-231.2,39.1],[-248.2,39.1],[-261.8,28.9],[-289.0,20.4],[-299.2,0.0],[-333.2,-20.4],[-394.4,-23.8],[-399.5,-30.6],[-401.2,-56.1],[-409.7,-71.4],[-402.9,-96.9],[-408.0,-103.7],[-408.0,-115.6],[-418.2,-129.2],[-414.8,-134.3],[-394.4,-139.4],[-392.7,-122.4],[-387.6,-117.3],[-367.2,-117.3],[-353.6,-100.3],[-323.0,-86.7],[-304.3,-90.1],[-294.1,-85.0],[-285.6,-93.5],[-270.3,-98.6],[-261.8,-108.8],[-239.7,-119.0],[-222.7,-108.8],[-185.3,-115.6],[-173.4,-107.1],[-154.7,-110.5],[-136.0,-98.6],[-122.4,-98.6],[-108.8,-90.1],[-93.5,-93.5],[-78.2,-110.5],[-56.1,-122.4],[-30.6,-153.0],[-30.6,-170.0],[-3.4,-217.6],[8.5,-260.1],[27.2,-275.4],[64.6,-341.7],[95.2,-375.7],[102.0,-392.7],[119.0,-404.6],[125.8,-428.4],[134.3,-440.3],[134.3,-459.0]], araguari: [[-51.0,-13.6],[0.0,3.4],[64.6,10.2],[115.6,20.4],[153.0,34.0],[200.6,47.6],[251.6,54.4],[302.6,54.4],[350.2,51.0],[404.6,47.6]] };
+
+/* ======================================================================
+   v215 — MAPA DO AMAPÁ (Macapá + Santana + o estado inteiro)
+   Formato do estado tirado da foto de satélite (1,6x o tamanho do mapa de Macapá).
+   O Rio Araguari corta o meio (pontes em Ferreira Gomes e perto de Cutias).
+   SUL (abaixo do rio): Macapá (Fortaleza, Zerão, Marco Zero, Mercado, Igreja de São José, Trapiche),
+     Santana (Pátio de Contêineres, praça e porto com navio), Mazagão, Vitória do Jari,
+     Laranjal do Jari (palafitas), Cachoeira de Santo Antônio e Itaubal.
+   NORTE: Ferreira Gomes (ponte e usina), Curiaú, Cutias, Serra do Navio (ICOMI, estação e minério),
+     Aeroporto, Parque do Solstício (Calçoene), Praia do Goiabal, Calçoene, Garimpo do Lourenço,
+     Oiapoque (ponte binacional e "Aqui começa o Brasil") e a Base do Tumucumaque (oeste).
+   ====================================================================== */
+const AMAPA = {
+  forte: [65, 235],
+  trapiche: [304, 185],
+  zerao: [-75, 70],
+  marco: [-75, 170],
+  mercado: [235, 175],
+  igrejaSJ: [250, 120],
+  patio: [70, 397],
+  santana: [4, 362],
+  mazagao: [-59, 280],
+  vitoria: [13, 423],
+  laranjal: [-60, 335],
+  cachoeira: [-100, 233],
+  serra: [-148, -39],
+  aero: [40, -110],
+  ferreira: [160, 0],
+  curiau: [255, -5],
+  cutias: [345, 10],
+  itaubal: [300, 110],
+  solsticio: [176, -130],
+  calcoene: [183, -228],
+  goiabal: [253, -159],
+  lourenco: [96, -287],
+  oiapoque: [154, -385],
+  tumuc: [-278, -48],
+};
+const AMA = AMAPA;
+MAPS.amapa = {
+  id: 'amapa',
+  name: 'Amapá',
+  ic: '🗺️',
+  desc: 'O estado inteiro: Macapá, Santana, Oiapoque, Serra do Navio, Calçoene, o Jari e o Rio Araguari',
+  seed: 20261208,
+  lim: { h: 480, xe: 520, rx: 430, eq: AMA.marco[1] },
+  coast: { poly: [AMAPA_GEO.costa], rios: [{ p: AMAPA_GEO.araguari, w: 18 }], s: 3 },
+  pier: { x0: 0, xc: 0, z: -9999, w: 0, h: 0.5, x1: 0 }, // o Trapiche é posto no layout (acha a costa sozinho)
+  tr: { x: AMA.zerao[0], z: AMA.zerao[1] }, // treino no campo do Zerão
+  hills: 1.15,
+  semCentro: true,
+  chao: [1040, 1000, 30], // tamanho do chão (largura, altura, deslocamento pro leste)
+  lootN: 330,
+  moedas: 46,
+  natK: 1.65,
+  zk: 1.45,
+  trails: [
+    [AMA.tumuc, [-245, -30], [-222, -12]],
+    [AMA.lourenco, [60, -230], [24, -162]],
+    [[-20, -125], [-40, -60], [-62, -86]],
+    [AMA.solsticio, [210, -150], AMA.goiabal],
+    [AMA.curiau, [290, 0], AMA.cutias],
+  ],
+  tm: [
+    { n: 'Fortaleza', x: AMA.forte[0], z: AMA.forte[1], r: 33, b0: [AMA.forte[0] + 15, AMA.forte[1] - 15], b1: [AMA.forte[0] - 15, AMA.forte[1] + 15], c: [AMA.forte[0], AMA.forte[1] - 1.4] },
+    { n: 'Zerão', x: AMA.zerao[0], z: AMA.zerao[1], r: 42, b0: [AMA.zerao[0] - 15, AMA.zerao[1] - 26], b1: [AMA.zerao[0] + 15, AMA.zerao[1] + 26], c: [AMA.zerao[0], AMA.zerao[1]] },
+    { n: 'Marco Zero', x: AMA.marco[0], z: AMA.marco[1], r: 38, b0: [AMA.marco[0] - 19.1, AMA.marco[1] - 19.1], b1: [AMA.marco[0] + 19.1, AMA.marco[1] + 19.1], c: [AMA.marco[0], AMA.marco[1] - 7.2] },
+    { n: 'Pátio de Contêineres', x: AMA.patio[0], z: AMA.patio[1], r: 40, b0: [AMA.patio[0] - 35, AMA.patio[1]], b1: [AMA.patio[0] + 35, AMA.patio[1]], c: [AMA.patio[0], AMA.patio[1]] },
+    { n: 'Estação de Serra do Navio', x: AMA.serra[0] - 30, z: AMA.serra[1] - 19, r: 38, b0: [AMA.serra[0] - 30, AMA.serra[1] - 52], b1: [AMA.serra[0] - 30, AMA.serra[1] + 14], c: [AMA.serra[0] - 30, AMA.serra[1] - 19] },
+    { n: 'Mercado Central', x: AMA.mercado[0] - 12, z: AMA.mercado[1] + 8.8, r: 38, b0: [AMA.mercado[0] - 38.1, AMA.mercado[1] + 3], b1: [AMA.mercado[0] + 14.1, AMA.mercado[1] + 17], c: [AMA.mercado[0] - 12, AMA.mercado[1] + 8.8] },
+    { n: 'Galpões da ICOMI', x: AMA.serra[0] + 13, z: AMA.serra[1] + 37, r: 40, b0: [AMA.serra[0] - 21, AMA.serra[1] + 37], b1: [AMA.serra[0] + 47, AMA.serra[1] + 37], c: [AMA.serra[0] + 13, AMA.serra[1] + 37] },
+    { n: "Praça de Sant'Ana", x: AMA.santana[0], z: AMA.santana[1], r: 38, b0: [AMA.santana[0], AMA.santana[1] - 33], b1: [AMA.santana[0], AMA.santana[1] + 33], c: [AMA.santana[0], AMA.santana[1]] },
+    { n: 'Aeroporto', x: AMA.aero[0], z: AMA.aero[1], r: 45, b0: [AMA.aero[0] - 32.2, AMA.aero[1]], b1: [AMA.aero[0] + 32.3, AMA.aero[1]], c: [AMA.aero[0], AMA.aero[1]] },
+  ],
+};
+// x da costa indo pro leste a partir de x0, na altura z (primeiro ponto onde já é água)
+function costaLeste(x0, z, lim = 260) {
+  let x = x0;
+  while (x < x0 + lim && coastD(x, z) > 0) x += 0.5;
+  return x;
+}
+function costaOeste(x0, z, lim = 260) {
+  let x = x0;
+  while (x > x0 - lim && coastD(x, z) > 0) x -= 0.5;
+  return x;
+}
+function costaNorte(x, z0, lim = 200) {
+  let z = z0;
+  while (z > z0 - lim && coastD(x, z) > 0) z -= 0.5;
+  return z;
+}
+function amapaLayout() {
+  const A = AMA;
+  // ====== 1) LUGARES GRANDES (primeiro, pra estradas e casas desviarem deles) ======
+  // Macapá
+  const [fx, fz] = A.forte;
+  poi('Fortaleza', fx, fz, 110);
+  fortaleza(fx, fz);
+  fortFront(fx, fz);
+  const [mx, mz] = A.marco;
+  poi('Marco Zero', mx, mz, 40);
+  marcoZero(mx - 28, mz);
+  linhaEquador(Math.max(mx - 93, costaOeste(mx - 40, mz) + 2), mx - 36);
+  const [zx, zz] = A.zerao;
+  poi('Zerão', zx, zz, 44);
+  zerao(zx, zz);
+  poi('Mercado Central', A.mercado[0], A.mercado[1], 26);
+  mercadoCentral(A.mercado[0], A.mercado[1]);
+  poi('Igreja de São José', A.igrejaSJ[0], A.igrejaSJ[1], 16);
+  igrejaSaoJose(A.igrejaSJ[0], A.igrejaSJ[1]);
+  // Trapiche Eliezer Levy: sai da costa pro rio (acha onde a costa está)
+  const zT = A.trapiche[1],
+    xT = costaLeste(A.trapiche[0] - 40, zT);
+  Object.assign(PIER, { x0: xT - 5, xc: xT + 48, z: zT, w: 5, h: 0.5, x1: xT + 72 });
+  poi('Trapiche', xT + 10, zT, 10);
+  trapiche();
+  DECKS.push({ minX: xT - 6, maxX: xT + 75, minZ: zT - 30, maxZ: zT + 30 });
+  curiau(A.curiau[0], A.curiau[1]);
+  // Santana
+  patioConteineres(A.patio[0], A.patio[1]);
+  pracaSantana(A.santana[0], A.santana[1]);
+  const [pX0, pZ] = portoAmapa(345);
+  // Jari e o sul
+  cachoeiraSantoAntonio(A.cachoeira[0], A.cachoeira[1]);
+  // Rio Araguari: pontes e a usina
+  const [gx, gz] = A.ferreira;
+  const pFG = ponteRio(gx, gz + 25, 8, 'Ponte de Ferreira Gomes');
+  usinaAraguari(gx - 60, gz + 25);
+  const pCU = ponteRio(300, 52, 6, 'Ponte do Cutias', { Y: 1.2 });
+  barcosRio(A.cutias[0] + 8, A.cutias[1] + 32);
+  // Norte
+  serraDoNavio(A.serra[0], A.serra[1]);
+  aeroporto(A.aero[0], A.aero[1], A.aero[0] - 75);
+  solsticio(A.solsticio[0], A.solsticio[1]);
+  goiabal(A.goiabal[0], A.goiabal[1]);
+  garimpoLourenco(A.lourenco[0], A.lourenco[1]);
+  oiapoque(A.oiapoque[0], A.oiapoque[1]);
+  tumucumaque(A.tumuc[0], A.tumuc[1]);
+  // ====== 2) ESTRADAS (BR-156, BR-210 e as de terra), todas com curva ======
+  // BR-156: Santana -> Macapá (passa entre Mazagão/Marco Zero e a Fortaleza)
+  estrada([[4, 329], [-18, 327], [-30, 310], [-31, 270], [-31, 220], [-30, 180], [-27, 148], [-22, 122], [-10, 108]], 6.5);
+  // rua da ponte do revelim (frente da Fortaleza)
+  road(fx - 89, fz - 91, fx - 28, fz - 91);
+  // avenida de Macapá: da BR até a Igreja de São José
+  estrada([[-10, 108], [40, 104], [100, 100], [160, 98], [200, 100], [226, 98]], 6.5);
+  // rua do Mercado (chega na entrada oeste) e a do Trapiche
+  estrada([[214, 100], [212, 135], [214, 162], [A.mercado[0] - 19, A.mercado[1]]], 5.5);
+  estrada([[226, 98], [262, 94], [282, 102]], 5.5); // vai pro Itaubal
+  estrada([[276, 101], [286, 140], [292, 170], [xT - 6, zT]], 5.5);
+  // Zerão (entrada do sul) e o caminho pra Serra do Navio (passa do lado do Zerão)
+  estrada([[-24, 124], [-50, 121], [zx, zz + 45]], 5.5);
+  estrada([[-22, 118], [-24, 70], [-34, 30], [-70, 14], [-98, -2]], 6);
+  // BR-156 norte: Macapá -> Ponte de Ferreira Gomes -> Calçoene -> Oiapoque
+  estrada([[100, 100], [140, 84], [gx, pFG[1]]], 7);
+  estrada([[gx, pFG[0]], [162, -40], [158, -80], [146, -112], [144, -160], [146, -228], [156, -300], [158, A.oiapoque[1] + 36]], 7);
+  estrada([[146, -214], [A.calcoene[0], A.calcoene[1] + 8]], 5.5); // entra em Calçoene
+  estrada([[A.calcoene[0] + 20, A.calcoene[1] + 18], [225, -200], [A.goiabal[0] - 22, A.goiabal[1] - 26]], 5, 'terra'); // praia
+  estrada([[156, -300], [A.lourenco[0] + 34, A.lourenco[1] - 4]], 5, 'terra'); // garimpo
+  estrada([[146, -112], [A.solsticio[0] - 14, A.solsticio[1] + 6]], 5, 'terra'); // solstício
+  // BR-210: Ferreira Gomes -> Aeroporto -> Serra do Navio
+  estrada([[162, -40], [120, -90], [96, -134], [A.aero[0] + 20, A.aero[1] - 34]], 6.5);
+  estrada([[A.aero[0] - 75, A.aero[1] - 34], [-45, -112], [-62, -86], [-82, -72]], 6.5);
+  // Itaubal -> Ponte do Cutias -> Cutias e Curiaú
+  estrada([[300, 92], [300, pCU[1]]], 5, 'terra');
+  estrada([[300, pCU[0]], [300, 26], [A.cutias[0] - 20, A.cutias[1] + 2]], 5, 'terra');
+  estrada([[300, 26], [A.curiau[0] + 28, A.curiau[1] + 2]], 5, 'terra');
+  // Santana: Vitória do Jari, Pátio de Contêineres e o Porto
+  estrada([[8, 407], [5, 393]], 5, 'terra');
+  estrada([[A.patio[0], A.patio[1] + 31], [46, 436], [28, 431]], 5.5);
+  estrada([[12, 333], [60, 341], [110, 347], [pX0 + 2, pZ]], 6);
+  // ligações das cidades do norte
+  estrada([[144, -186], [128, -189]], 6);
+  estrada([[92, -196], [62, -212], [40, -226]], 5, 'terra');
+  estrada([[158, -80], [190, -84], [212, -83]], 6);
+  // Jari: Mazagão, Laranjal e a cachoeira
+  estrada([[-30, 296], [-42, 288]], 5.5);
+  estrada([[-30, 316], [-31, 340], [-30, 356]], 5, 'terra');
+  estrada([[A.mazagao[0] - 22, A.mazagao[1] - 12], [-88, 258], [A.cachoeira[0] + 14, A.cachoeira[1] + 18]], 4.5, 'terra');
+  // ====== 3) CIDADES PEQUENAS (as casas desviam das estradas e dos lugares) ======
+  vila('Mazagão', A.mazagao[0], A.mazagao[1], 24, 12, { ruas: 3, igreja: [0, -14, 's', 0xf4efe2], a0: 0.4 });
+  vila('Vitória do Jari', A.vitoria[0], A.vitoria[1], 17, 7, { ruas: 2, terra: true, praca: false, a0: 1.2 });
+  laranjal(A.laranjal[0], A.laranjal[1]);
+  vila('Itaubal', A.itaubal[0], A.itaubal[1], 20, 9, { ruas: 2, terra: true, igreja: [0, 12, 'n'], a0: 2.2 });
+  vila('Ferreira Gomes', gx + 4, pFG[0] - 22, 18, 10, { ruas: 2, a0: 3.6, praca: false });
+  vila('Cutias', A.cutias[0], A.cutias[1], 20, 9, { ruas: 2, terra: true, praca: false, a0: 0.9 });
+  vila('Serra do Navio', -205, 2, 20, 10, { ruas: 2, a0: 0.3, praca: false, cor: () => [0xf4f1ea, 0xe8d8b0, 0xcfd6dc][Math.floor(Math.random() * 3)], telha: () => 0x5d6670 });
+  vila('Calçoene', A.calcoene[0], A.calcoene[1], 26, 14, { ruas: 3, igreja: [0, -16, 's'], a0: 0.2 });
+  vila('Oiapoque', A.oiapoque[0], A.oiapoque[1], 26, 16, { ruas: 3, igreja: [-14, 0, 'e'], a0: 0.6, predios: 0.15 });
+  // cidades que faltavam (Porto Grande e Pedra Branca na BR-210, Tartarugalzinho, Pracuúba e Amapá no norte)
+  vila('Porto Grande', 118, -62, 22, 10, { ruas: 3, igreja: [-10, -12, 'e'], a0: 0.5 });
+  vila('Pedra Branca do Amapari', -52, -52, 20, 8, { ruas: 3, a0: 2.0, praca: false, poiR: 20 });
+  vila('Tartarugalzinho', 110, -190, 24, 10, { ruas: 3, igreja: [0, 13, 'n'], a0: 1.1 });
+  vila('Pracuúba', 25, -232, 18, 7, { ruas: 2, terra: true, praca: false, a0: 0.2, madeira: true });
+  vila('Amapá', 232, -82, 22, 9, { ruas: 3, igreja: [12, 0, 'w'], a0: 2.7 });
+  // bairros de Macapá e Santana (casas em volta das ruas grandes)
+  vila('', 120, 125, 22, 6, { ruas: 2, praca: false, anel: false, a0: 1.4, eu: null });
+  vila('', 180, 128, 20, 6, { ruas: 2, praca: false, anel: false, a0: 4.2, eu: null });
+  vila('', 30, 76, 20, 6, { ruas: 2, praca: false, anel: false, a0: 0.8, eu: null });
+  vila('', 160, 152, 18, 5, { ruas: 2, praca: false, anel: false, a0: 2.4, eu: null });
+  vila('', 210, 238, 18, 6, { ruas: 2, praca: false, anel: false, a0: 0.3, eu: null });
+  // sítios espalhados no campo (cobertura e loot onde antes era só mato)
+  sitios([[-370, -62, 'Fazenda Amapari'], [-150, 105], [180, 84], [352, 112], [175, -312], [292, 160], [-320, 10], [60, -170], [-10, -150], [230, -35, 'Sítio do Açaí'], [-200, 60], [205, -270]]);
+  floresta();
+}
+// ---------- Porto de Santana: cais saindo da costa pro rio (leste), navio atracado do lado sul ----------
+function portoAmapa(z) {
+  const xc = costaLeste(60, z), // primeira água indo pro leste
+    X0 = xc - 10,
+    X1 = xc + 56,
+    W = 14,
+    Z0 = z - W / 2,
+    Z1 = z + W / 2,
+    QH = 0.45,
+    g = new THREE.Group();
+  poi('Porto de Santana', xc + 20, z + 8, 26);
+  addBox(g, X1 - X0, 3, W, 0xb9b4aa, (X0 + X1) / 2, QH - 1.5, z, { kind: KIND.ASPHALT });
+  addBox(g, X1 - X0, 0.4, 0.6, 0xf2c94c, (X0 + X1) / 2, QH + 0.05, Z1 - 0.5, { kind: KIND.PLASTER });
+  addPoly([[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]], QH, { top: true, step: true, tag: 'pier', col: '#b9b4aa' });
+  DECKS.push({ minX: X0 - 2, maxX: X1 + 3, minZ: Z0 - 3, maxZ: Z1 + 24 });
+  for (let x = X0 + 14; x < X1; x += 9) {
+    const b = mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.6, 8), K(mat(0x2b2b2b, 0.6, 0.4), KIND.METAL));
+    b.position.set(x, QH + 0.3, Z1 - 1.2);
+    g.add(b);
+    circles.push({ x, z: Z1 - 1.2, r: 0.3 });
+  }
+  // pilares embaixo do cais
+  for (let x = xc + 4; x < X1; x += 8)
+    for (const s of [-1, 1]) {
+      const p = mesh(new THREE.CylinderGeometry(0.45, 0.45, 5, 8), K(mat(0x8f8a80, 0.9), KIND.PLASTER));
+      p.position.set(x, -2.6, z + s * (W / 2 - 0.8));
+      g.add(p);
+    }
+  // contêineres e caixotes no cais (cobertura)
+  container(X0 + 14, z - 3.5, 0, 0xc0392b);
+  container(X0 + 30, z - 3.5, 0, 0x2f6db5);
+  container(X0 + 44, z - 3.5, 0, 0x27ae60);
+  caixotes(X0 + 22, z + 2.5, 2.2, 1.2, 1.1);
+  caixotes(X0 + 38, z + 2.5, 2.2, 1.2, 1.1);
+  scene.add(g);
+  solids.push(g);
+  // navio atracado (do lado sul do cais)
+  const SX0 = X0 + 16,
+    SX1 = X1 - 2,
+    SZ0 = Z1 + 3,
+    SZ1 = SZ0 + 15,
+    DY = 3.2,
+    n = new THREE.Group(),
+    SCZ = (SZ0 + SZ1) / 2;
+  addBox(n, SX1 - SX0, DY + 3, SZ1 - SZ0, 0x2b2b2b, (SX0 + SX1) / 2, DY - (DY + 3) / 2, SCZ, { r: 0.5, m: 0.3, kind: KIND.METAL });
+  addBox(n, SX1 - SX0 + 0.1, 1.6, SZ1 - SZ0 + 0.1, 0x9c2a22, (SX0 + SX1) / 2, -0.6, SCZ, { r: 0.5, m: 0.3, kind: KIND.METAL });
+  addBox(n, SX1 - SX0 - 0.2, 0.1, SZ1 - SZ0 - 0.2, 0x5d6b4a, (SX0 + SX1) / 2, DY + 0.05, SCZ, { kind: KIND.METAL });
+  const proa = mesh(new THREE.CylinderGeometry((SZ1 - SZ0) / 2, (SZ1 - SZ0) / 2, DY + 3, 3, 1, false, 0, Math.PI), K(mat(0x2b2b2b, 0.5, 0.3), KIND.METAL));
+  proa.position.set(SX1, DY - (DY + 3) / 2, SCZ);
+  proa.scale.set(0.7, 1, 1);
+  n.add(proa);
+  addPoly([[SX0, SZ0], [SX1, SZ0], [SX1, SZ1], [SX0, SZ1]], DY, { top: true, step: true, tag: 'pier', col: '#3d4a33' });
+  // ponte de comando (na popa) e contêineres no convés
+  addBox(n, 7, 6, SZ1 - SZ0 - 2, 0xeeeeee, SX0 + 5, DY + 3, SCZ, { kind: KIND.METAL });
+  addBox(n, 7.2, 1, SZ1 - SZ0 - 1.6, 0x2a3440, SX0 + 5, DY + 4.6, SCZ, { r: 0.2, m: 0.3, kind: KIND.SKIN });
+  boxes.push({ minX: SX0 + 1.5, maxX: SX0 + 8.5, minZ: SZ0 + 1, maxZ: SZ1 - 1, h: DY + 6, y0: DY });
+  const cc = [0xc0392b, 0x2f6db5, 0x27ae60, 0xd9a441, 0x8e44ad];
+  for (let k = 0; k < 5; k++) {
+    const cx = SX0 + 15 + k * 7.4;
+    if (cx > SX1 - 5) break;
+    const cz = SCZ + (k % 2 ? 2.6 : -2.6);
+    addBox(n, 2.4, 2.6, 6, cc[k], cx, DY + 1.3, cz, { kind: KIND.METAL });
+    boxes.push({ minX: cx - 1.2, maxX: cx + 1.2, minZ: cz - 3, maxZ: cz + 3, h: DY + 2.6, y0: DY });
+    plats.push({ minX: cx - 1.2, maxX: cx + 1.2, minZ: cz - 3, maxZ: cz + 3, h: DY + 2.6 });
+  }
+  // grade em volta do convés, com vão pra escada do cais (lado norte)
+  const GX = SX0 + 12,
+    rail = (minX, maxX, minZ, maxZ) => {
+      addBox(n, maxX - minX, 1.1, maxZ - minZ, 0xeeeeee, (minX + maxX) / 2, DY + 0.55, (minZ + maxZ) / 2, { r: 0.4, m: 0.5, kind: KIND.METAL });
+      boxes.push({ minX, maxX, minZ, maxZ, h: DY + 1.1, y0: DY });
+    };
+  rail(SX0, GX - 1.6, SZ0, SZ0 + 0.15);
+  rail(GX + 1.6, SX1, SZ0, SZ0 + 0.15);
+  rail(SX0, SX1, SZ1 - 0.15, SZ1);
+  rail(SX0, SX0 + 0.15, SZ0, SZ1);
+  scene.add(n);
+  solids.push(n);
+  // escada (degraus) do cais até o convés
+  const NS = 8,
+    e = new THREE.Group();
+  for (let k = 1; k <= NS; k++) {
+    const h = QH + ((DY - QH) * k) / NS,
+      za = Z1 + ((k - 1) * (SZ0 - Z1 + 0.6)) / NS - 0.3,
+      zb = za + (SZ0 - Z1 + 0.6) / NS;
+    addBox(e, 2.4, 0.18, zb - za, 0x7a5a3a, GX, h - 0.09, (za + zb) / 2, { kind: KIND.WOOD });
+    boxes.push({ minX: GX - 1.2, maxX: GX + 1.2, minZ: za, maxZ: zb, h, step: true });
+    plats.push({ minX: GX - 1.2, maxX: GX + 1.2, minZ: za, maxZ: zb, h });
+  }
+  scene.add(e);
+  solids.push(e);
+  // guindaste no começo do cais (a lança vai por cima do navio)
+  guindasteCais(z, X0 + 2);
+  for (let x = X0 + 8; x < X1 - 4; x += 4) lootSpots.push({ x, z: z + 4.5 });
+  lootSpots.push({ x: SX0 + 20, z: SCZ, y: DY }, { x: SX1 - 6, z: SCZ, y: DY });
+  return [X0, z];
+}
+// ---------- Usina Coaracy Nunes (barragem no Araguari, rio acima da ponte) ----------
+function usinaAraguari(x, zc) {
+  let z0 = zc,
+    z1 = zc;
+  while (z0 > zc - 80 && coastD(x, z0) < 6) z0 -= 0.5;
+  while (z1 < zc + 80 && coastD(x, z1) < 6) z1 += 0.5;
+  const g = new THREE.Group(),
+    L = z1 - z0,
+    cz = (z0 + z1) / 2,
+    H = 6,
+    concreto = 0xbdb7aa;
+  poi('Usina Coaracy Nunes', x, cz, 10);
+  // paredão com comportas (dá pra andar em cima)
+  addBox(g, 6, H + 2, L, concreto, x, H / 2 - 1, cz, { kind: KIND.PLASTER });
+  boxes.push({ minX: x - 3, maxX: x + 3, minZ: z0, maxZ: z1, h: H });
+  plats.push({ minX: x - 3, maxX: x + 3, minZ: z0, maxZ: z1, h: H });
+  for (let z = z0 + 3; z < z1 - 2; z += 6) {
+    addBox(g, 6.2, 3.2, 3.6, 0x5d6670, x, 2.4, z, { kind: KIND.METAL }); // comporta
+    addBox(g, 3, 0.4, 3.6, 0xe8f4fb, x + 4.2, 0.1, z, { kind: KIND.PLASTER }); // espuma da água saindo
+  }
+  for (const s of [-1, 1]) {
+    addBox(g, 0.25, 1, L, 0xd9d4c8, x + s * 2.9, H + 0.5, cz, { kind: KIND.PLASTER });
+    boxes.push({ minX: x + s * 2.9 - 0.15, maxX: x + s * 2.9 + 0.15, minZ: z0, maxZ: z1, h: H + 1, y0: H });
+  }
+  // casa de força do lado
+  solidBox(g, x - 9, z1 + 6, 12, 10, 7, 0xd8d2c4, { cam: true, kind: KIND.PLASTER });
+  addBox(g, 12.4, 0.4, 10.4, 0x5d6670, x - 9, 7.2, z1 + 6, { kind: KIND.ROOF });
+  scene.add(g);
+  solids.push(g);
+  rampaSobe(x, z1 + 6, 'n', 6, 4, H);
+  lootSpots.push({ x, z: cz, y: H }, { x, z: cz - 10, y: H }, { x: x - 6, z: z1 + 12 });
+}
+// ---------- Laranjal do Jari: palafitas na beira do Jari (água a oeste) ----------
+function laranjal(cx, cz, nome = 'Laranjal do Jari') {
+  const Y = 1.7,
+    zs = [-24, -12, 0, 12, 24].map((d) => cz + d),
+    xw = zs.map((z) => costaOeste(cx + 30, z)), // primeira água indo pro oeste
+    xm = Math.max(...xw) + 8, // passarela em terra firme, perto da água
+    g = new THREE.Group(),
+    W = 2.4,
+    Z0 = zs[0] - 8,
+    Z1 = zs[zs.length - 1] + 8;
+  poi(nome, xm + 6, cz, 30);
+  addBox(g, W, 0.2, Z1 - Z0, 0x7a5a3a, xm, Y - 0.1, (Z0 + Z1) / 2, { kind: KIND.WOOD });
+  boxes.push({ minX: xm - W / 2, maxX: xm + W / 2, minZ: Z0, maxZ: Z1, h: Y, step: true });
+  plats.push({ minX: xm - W / 2, maxX: xm + W / 2, minZ: Z0, maxZ: Z1, h: Y });
+  DECKS.push({ minX: xm - W / 2 - 1.5, maxX: xm + W / 2 + 6.5, minZ: Z0 - 1, maxZ: Z1 + 1 });
+  for (let z = Z0 + 1; z < Z1; z += 3) {
+    const e = mesh(new THREE.CylinderGeometry(0.1, 0.1, Y + 2, 5), K(mat(0x5a4330, 0.9), KIND.WOOD));
+    e.position.set(xm - W / 2 + 0.1, Y / 2 - 1, z);
+    g.add(e);
+  }
+  scene.add(g);
+  solids.push(g);
+  for (const z of [Z0 + 4, (Z0 + Z1) / 2, Z1 - 4]) rampaSobe(xm + W / 2 + 5, z, 'w', 5, 2, Y);
+  const cores = [0x2f8a6a, 0xd9a441, 0x3d6db0, 0xc0563c, 0x8a5fb5];
+  zs.forEach((z, i) => {
+    const hx = Math.min(xw[i] + 1, xm - 6.5),
+      d = 6;
+    palafita(hx, z, d, 7, Y, 'e', cores[i % cores.length]);
+    DECKS.push({ minX: hx - d / 2 - 1.5, maxX: xm, minZ: z - 5, maxZ: z + 5 });
+    const x1 = xm - W / 2,
+      x0 = hx + d / 2 + 0.2;
+    if (x1 > x0) {
+      const pg = new THREE.Group();
+      addBox(pg, x1 - x0, 0.18, 1.4, 0x7a5a3a, (x0 + x1) / 2, Y - 0.09, z, { kind: KIND.WOOD });
+      boxes.push({ minX: x0, maxX: x1, minZ: z - 0.7, maxZ: z + 0.7, h: Y, step: true });
+      plats.push({ minX: x0, maxX: x1, minZ: z - 0.7, maxZ: z + 0.7, h: Y });
+      scene.add(pg);
+      solids.push(pg);
+    }
+    canoa(hx - 6, z + 3, 1.5 + 0.3 * (i % 2 ? 1 : -1), [0x2f6db5, 0xc0392b, 0x27ae60][i % 3]);
+  });
+  // casas em terra atrás da passarela (porta virada pro rio)
+  zs.forEach((z, i) => {
+    if (i % 2 === 0) building(xm + 9, z, 7, 8, { door: 'w', h: 3.2, wall: HOUSE_WALLS[(i * 3) % HOUSE_WALLS.length], roof: HOUSE_ROOFS[i % HOUSE_ROOFS.length], floor: 0x9a8066, kind: KIND.WOOD });
+  });
+  lootSpots.push({ x: xm, z: cz }, { x: xm, z: zs[0] }, { x: xm, z: zs[4] });
+}
+// ---------- Cachoeira de Santo Antônio: paredão de pedra com a água caindo e o poço ----------
+function cachoeiraSantoAntonio(cx, cz) {
+  const g = new THREE.Group(),
+    pedra = K(mat(0x5d5a55, 0.95), KIND.ROCK),
+    pedra2 = K(mat(0x6e6a62, 0.95), KIND.ROCK),
+    agua = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, emissive: 0x6a8fa8, emissiveIntensity: 0.35, roughness: 0.2, transparent: true, opacity: 0.82, depthWrite: false });
+  poi('Cachoeira de Santo Antônio', cx, cz, 18);
+  // paredão (pedras empilhadas) no norte do lugar
+  for (let i = -3; i <= 3; i++) {
+    const h = 7 + (3 - Math.abs(i)) * 0.9 + (i % 2) * 0.6,
+      e = mesh(new THREE.BoxGeometry(4.2, h, 5), i % 2 ? pedra : pedra2);
+    e.position.set(cx + i * 3.8, h / 2 - 0.2, cz - 12 + Math.abs(i) * 0.6);
+    e.rotation.y = i * 0.07;
+    g.add(e);
+    boxes.push({ minX: cx + i * 3.8 - 2.1, maxX: cx + i * 3.8 + 2.1, minZ: cz - 14.5 + Math.abs(i) * 0.6, maxZ: cz - 9.5 + Math.abs(i) * 0.6, h });
+  }
+  // três quedas d'água (cortinas) e o poço
+  [-4, 0, 4.5].forEach((x, k) => {
+    const w = k === 1 ? 3.4 : 2.2,
+      c = mesh(new THREE.PlaneGeometry(w, 8.6), agua);
+    c.position.set(cx + x, 4.3, cz - 9.3);
+    c.raycast = () => {};
+    g.add(c);
+    const sp = mesh(new THREE.CylinderGeometry(w * 0.7, w * 0.9, 0.6, 10), agua);
+    sp.position.set(cx + x, 0.25, cz - 8);
+    g.add(sp);
+  });
+  const poco = mesh(new THREE.CircleGeometry(8, 20), new THREE.MeshStandardMaterial({ color: 0x3c7f99, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 }));
+  poco.rotation.x = -Math.PI / 2;
+  poco.position.set(cx, 0.05, cz - 3);
+  g.add(poco);
+  PATCHES.push({ x: cx, z: cz - 3, w: 16, d: 16 });
+  // pedras em volta (cobertura)
+  [[-9, 2, 1.6], [8, 3, 1.9], [-6, 9, 1.3], [10, -4, 1.4], [3, 10, 1.7]].forEach(([dx, dz, r]) => {
+    const e = mesh(new THREE.DodecahedronGeometry(r, 0), pedra2);
+    e.position.set(cx + dx, r * 0.55, cz + dz);
+    e.scale.y = 0.75;
+    g.add(e);
+    circles.push({ x: cx + dx, z: cz + dz, r: r * 0.9 });
+  });
+  // mirante de madeira
+  solidBox(g, cx + 12, cz + 8, 5, 4, 0.9, 0x7a5a3a, { top: true, kind: KIND.WOOD });
+  scene.add(g);
+  solids.push(g);
+  lootSpots.push({ x: cx + 12, z: cz + 8, y: 0.9 }, { x: cx - 9, z: cz + 6 }, { x: cx + 4, z: cz + 6 });
+}
+// ---------- Serra do Navio: vila da ICOMI, galpões, estação e montanhas de minério ----------
+function serraDoNavio(cx, cz) {
+  estacaoFerroviaria(cx - 30, cz - 19);
+  galpoesIcomi(cx + 13, cz + 37);
+  minerio(cx + 53, cz - 6, 6);
+  minerio(cx + 64, cz + 1, 4.5);
+  minerio(cx + 38, cz - 3, 3.8);
+}
+// ---------- Parque Arqueológico do Solstício (o "Stonehenge do Amapá") ----------
+function solsticio(cx, cz) {
+  poi('Parque do Solstício', cx, cz, 26);
+  const g = new THREE.Group(),
+    gran = K(mat(0x8a8580, 0.95), KIND.ROCK),
+    gran2 = K(mat(0x77736d, 0.95), KIND.ROCK),
+    N = 22,
+    R = 13;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * 6.283 + 0.13,
+      h = 2.2 + ((i * 37) % 7) * 0.45,
+      w = 0.8 + ((i * 13) % 5) * 0.15,
+      e = mesh(new THREE.BoxGeometry(w, h, 0.7 + ((i * 7) % 3) * 0.2), i % 3 ? gran : gran2),
+      x = cx + Math.cos(a) * R,
+      z = cz + Math.sin(a) * R;
+    e.position.set(x, h / 2 - 0.15, z);
+    e.rotation.y = -a + ((i % 4) - 1.5) * 0.12;
+    e.rotation.z = ((i % 5) - 2) * 0.05;
+    g.add(e);
+    circles.push({ x, z, r: w * 0.6 });
+  }
+  // pedra do meio (alinhada com o sol) e o anel de dentro
+  const c = mesh(new THREE.BoxGeometry(1.3, 4.2, 1.1), gran2);
+  c.position.set(cx, 2, cz);
+  c.rotation.y = 0.4;
+  g.add(c);
+  circles.push({ x: cx, z: cz, r: 0.9 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 6.283,
+      e = mesh(new THREE.BoxGeometry(0.9, 1.4, 0.8), gran),
+      x = cx + Math.cos(a) * 6,
+      z = cz + Math.sin(a) * 6;
+    e.position.set(x, 0.6, z);
+    e.rotation.y = a;
+    g.add(e);
+    circles.push({ x, z, r: 0.6 });
+  }
+  scene.add(g);
+  solids.push(g);
+  patch(cx, cz, 34, 34, 0x9b8f63, 0.011); // campo de capim baixo em volta
+  // centro de visitantes
+  building(cx + 22, cz + 14, 10, 7, { door: 'w', h: 3.2, wall: 0xe9e2cf, roof: 0x6b4a3a });
+  for (let i = 0; i < N; i += 3) lootSpots.push({ x: cx + Math.cos((i / N) * 6.283) * (R - 2), z: cz + Math.sin((i / N) * 6.283) * (R - 2) });
+}
+// ---------- Praia do Goiabal (Calçoene): barracas, guarda-sóis e coqueiros na areia ----------
+function goiabal(cx, cz) {
+  poi('Praia do Goiabal', cx - 6, cz, 18);
+  const g = new THREE.Group(),
+    cores = [0xe53935, 0xffc107, 0x1e88e5, 0x43a047, 0xff7043];
+  for (let k = -2; k <= 2; k++) {
+    const z = cz + k * 13,
+      xa = costaLeste(cx - 60, z) - 9; // na areia, perto da água
+    // barraca de palha
+    const tet = mesh(new THREE.ConeGeometry(3.4, 1.8, 4), K(mat(0xc9a66b, 0.95), KIND.ROOF));
+    tet.position.set(xa - 7, 3.4, z);
+    tet.rotation.y = Math.PI / 4;
+    g.add(tet);
+    for (const [dx, dz] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) {
+      const p = mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.6, 5), K(mat(0x6b4a2e, 0.9), KIND.WOOD));
+      p.position.set(xa - 7 + dx, 1.3, z + dz);
+      g.add(p);
+    }
+    solidBox(g, xa - 7, z, 3, 1.2, 1.05, 0x8a6a48, { kind: KIND.WOOD }); // balcão
+    lootSpots.push({ x: xa - 7, z: z + 1.6 });
+    // guarda-sol com cadeiras
+    const gs = mesh(new THREE.ConeGeometry(1.7, 0.6, 10), K(mat(cores[(k + 2) % 5], 0.8), KIND.CLOTH));
+    gs.position.set(xa, 2.3, z + 5);
+    g.add(gs);
+    const pa = mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 5), mat(0xdddddd, 0.4, 0.5));
+    pa.position.set(xa, 1.15, z + 5);
+    g.add(pa);
+    addBox(g, 0.6, 0.35, 1.5, 0xf4f1ea, xa - 1, 0.2, z + 5, { kind: KIND.PLASTER });
+    addBox(g, 0.6, 0.35, 1.5, 0xf4f1ea, xa + 1, 0.2, z + 5, { kind: KIND.PLASTER });
+    palmeira(xa - 13, z + 6, rnd(0.95, 1.2));
+    circles.push({ x: xa - 13, z: z + 6, r: 0.35 });
+  }
+  scene.add(g);
+  solids.push(g);
+}
+// ---------- Garimpo do Lourenço: barracos de lona, cavas e calhas ----------
+function garimpoLourenco(cx, cz) {
+  poi('Garimpo do Lourenço', cx, cz, 30);
+  const g = new THREE.Group(),
+    lona = [0x1e5fa8, 0x2a7d3a, 0x2b2b2b, 0x1e5fa8],
+    pos = [[-16, -12], [-4, -18], [10, -14], [18, 2], [-18, 6], [-8, 14], [8, 16]];
+  pos.forEach(([dx, dz], i) => {
+    const x = cx + dx,
+      z = cz + dz;
+    building(x, z, 6, 5, { door: dz > 0 ? 'n' : 's', h: 2.6, wall: 0x9a7b4f, roof: lona[i % 4], kind: KIND.WOOD });
+  });
+  // cavas (buracos com água barrenta) e montes de cascalho
+  [[0, 0, 7], [-24, -24, 5]].forEach(([dx, dz, r]) => {
+    const c = mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshStandardMaterial({ color: 0x8a6a3c, roughness: 0.3 }));
+    c.rotation.x = -Math.PI / 2;
+    c.position.set(cx + dx, 0.03, cz + dz);
+    g.add(c);
+    PATCHES.push({ x: cx + dx, z: cz + dz, w: r * 2, d: r * 2 });
+  });
+  [[12, -24, 3.2], [24, 14, 2.6], [-26, 18, 2.8]].forEach(([dx, dz, r]) => {
+    const e = mesh(new THREE.ConeGeometry(r, r * 0.8, 10), K(mat(0xb08a56, 0.95), KIND.ROCK));
+    e.position.set(cx + dx, r * 0.4, cz + dz);
+    g.add(e);
+    circles.push({ x: cx + dx, z: cz + dz, r: r * 0.75 });
+  });
+  // calha de madeira (bica) em cima de cavaletes
+  solidBox(g, cx + 10, cz + 6, 9, 0.9, 1.2, 0x7a5a3a, { kind: KIND.WOOD });
+  scene.add(g);
+  solids.push(g);
+  lootSpots.push({ x: cx, z: cz + 9 }, { x: cx - 12, z: cz }, { x: cx + 14, z: cz - 6 });
+}
+// ---------- Oiapoque: cidade, monumento "Aqui começa o Brasil" e a Ponte Binacional ----------
+function oiapoque(cx, cz) {
+  // monumento
+  const g = new THREE.Group(),
+    mx = cx + 10,
+    mz = cz - 6,
+    br = K(mat(0xf2f1ec, 0.7), KIND.PLASTER);
+  const ob = mesh(new THREE.CylinderGeometry(0.5, 1.3, 9, 4), br);
+  ob.position.set(mx, 4.5, mz);
+  ob.rotation.y = Math.PI / 4;
+  g.add(ob);
+  addBox(g, 3.6, 0.6, 3.6, 0x8a8580, mx, 0.3, mz, { kind: KIND.ROCK });
+  const pl = addBox(g, 2.2, 1.1, 0.12, 0x2e7d32, mx, 1.8, mz + 1.05, { kind: KIND.METAL });
+  pl.castShadow = true;
+  circles.push({ x: mx, z: mz, r: 1.6 });
+  poi('Aqui Começa o Brasil', mx, mz, 6);
+  scene.add(g);
+  solids.push(g);
+  // Ponte Binacional: sai pro oeste, por cima do Rio Oiapoque (estaiada, com duas torres)
+  const z = cz - 18,
+    x0 = costaOeste(cx, z) + 6, // começa em terra
+    x1 = x0 - 120,
+    Y = 4,
+    W = 9,
+    p = new THREE.Group(),
+    concreto = 0xd8d4ca;
+  addBox(p, x0 - x1, 0.5, W, concreto, (x0 + x1) / 2, Y - 0.25, z, { kind: KIND.ASPHALT });
+  addBox(p, x0 - x1, 0.03, W - 2, 0x2b2c30, (x0 + x1) / 2, Y + 0.02, z, { kind: KIND.ASPHALT });
+  boxes.push({ minX: x1, maxX: x0, minZ: z - W / 2, maxZ: z + W / 2, h: Y, step: true });
+  plats.push({ minX: x1, maxX: x0, minZ: z - W / 2, maxZ: z + W / 2, h: Y });
+  bridges.push({ minX: x1, maxX: x0, minZ: z - W / 2, maxZ: z + W / 2, h: Y });
+  DECKS.push({ minX: x1 - 2, maxX: x0 + 8, minZ: z - W, maxZ: z + W });
+  for (const s of [-1, 1]) {
+    addBox(p, x0 - x1, 1, 0.3, 0xeeeeee, (x0 + x1) / 2, Y + 0.5, z + s * (W / 2 - 0.15), { kind: KIND.METAL });
+    boxes.push({ minX: x1, maxX: x0, minZ: z + s * (W / 2 - 0.15) - 0.15, maxZ: z + s * (W / 2 - 0.15) + 0.15, h: Y + 1, y0: Y });
+  }
+  addBox(p, 0.3, 1.6, W, 0xd32f2f, x1 + 0.3, Y + 0.8, z, { kind: KIND.METAL }); // fim (fronteira)
+  boxes.push({ minX: x1, maxX: x1 + 0.6, minZ: z - W / 2, maxZ: z + W / 2, h: Y + 1.6, y0: Y });
+  for (const tx of [x0 - 35, x0 - 85]) {
+    // torre em A e os estais (cabos) até o tabuleiro
+    for (const s of [-1, 1]) {
+      const t = mesh(new THREE.BoxGeometry(1.2, 30, 1.2), K(mat(concreto, 0.7), KIND.PLASTER));
+      t.position.set(tx, 15 + Y - 2, z + s * 2.6);
+      t.rotation.x = -s * 0.09;
+      p.add(t);
+      boxes.push({ minX: tx - 0.6, maxX: tx + 0.6, minZ: z + s * 2.6 - 0.6, maxZ: z + s * 2.6 + 0.6, h: Y + 28, y0: Y });
+    }
+    for (const dd of [-26, -18, -10, 10, 18, 26])
+      for (const s of [-1, 1]) {
+        const a = new THREE.Vector3(tx, Y + 25, z),
+          b = new THREE.Vector3(tx + dd, Y + 0.6, z + s * (W / 2 - 0.4)),
+          L = a.distanceTo(b),
+          c = mesh(new THREE.CylinderGeometry(0.05, 0.05, L, 4), K(mat(0xf2f2f2, 0.4, 0.6), KIND.METAL));
+        c.position.copy(a).add(b).multiplyScalar(0.5);
+        c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        c.castShadow = false;
+        p.add(c);
+      }
+  }
+  for (let x = x1 + 10; x < x0 - 4; x += 30) {
+    const pi = mesh(new THREE.CylinderGeometry(1.4, 1.6, 8, 10), K(mat(0xbcb6aa, 0.9), KIND.PLASTER));
+    pi.position.set(x, Y - 4.4, z);
+    p.add(pi);
+  }
+  scene.add(p);
+  solids.push(p);
+  rampaSobe(x0 + 6, z, 'w', 8, W, Y);
+  poi('Ponte Binacional', x0 - 50, z, 8);
+  lootSpots.push({ x: x0 - 20, z: z - 2, y: Y }, { x: x0 - 60, z: z + 2, y: Y }, { x: x0 - 100, z, y: Y });
+  // farol do Cabo Orange (na ponta, a leste da cidade)
+  const fz2 = cz - 40,
+    fx2 = costaLeste(cx, fz2) - 10;
+  if (coastD(fx2, fz2) > 4) {
+    farol(fx2, fz2);
+    POIS[POIS.length - 1].name = 'Farol do Cabo Orange';
+  }
+}
+// ---------- Base do Tumucumaque (parque nacional, no oeste) ----------
+function tumucumaque(cx, cz) {
+  building(cx - 6, cz - 4, 12, 8, { door: 's', h: 3.2, wall: 0x6b7f4a, roof: 0x3e4a2e, kind: KIND.WOOD });
+  building(cx + 10, cz + 6, 8, 6, { door: 'w', h: 3, wall: 0x7a6a4a, roof: 0x3e4a2e, kind: KIND.WOOD });
+  tower(cx + 12, cz - 10);
+  acampamento(cx - 8, cz + 14);
+  POIS[POIS.length - 1].name = 'Base do Tumucumaque';
+}
+// ---------- barcos parados na beira do rio (Cutias, pororoca) ----------
+function barcosRio(cx, cz) {
+  [0, 1, 2, 3].forEach((i) => {
+    const x = cx + i * 6 - 9,
+      z = cz + (i % 2) * 3;
+    if (coastD(x, z) < 6) canoa(x, z, 0.2 * (i % 2 ? 1 : -1), [0x2f6db5, 0xc0392b, 0x27ae60, 0xd9a441][i]);
+  });
+}
+
+/* ======================================================================
+   v215 — ILHA DE MARACÁ MELHORADA
+   Antes: trilhas retas, lugares soltos e muito campo vazio.
+   Agora: trilhas de terra com curva, 4 vilas com ruas e casas (Vila Maracá no meio,
+   Vila do Igarapé no sul, Vila dos Pescadores com palafitas na costa oeste e a
+   Vila do Norte na ilha de cima), sítios no campo e mais duas arenas de 4v4.
+   ====================================================================== */
+function maracaLayout() {
+  // ---------- lugares de antes (são as arenas do 4v4) ----------
+  basePesquisa(60, -10);
+  ruinas(-40, -62);
+  acampamento(-125, -10);
+  fazendaAbandonada(-118, 118);
+  pistaPouso(40, 160);
+  campoBuritis(110, 80);
+  pontaPescada(-112, -203);
+  farol(60, -205);
+  postoGuarda(-20, -195);
+  ponteCanal(-22);
+  // ---------- trilhas de terra (com curva; os vaus continuam em x -94 e 52) ----------
+  const T = (P, w = 5) => estrada(P, w, 'terra');
+  T([[-165, -42], [-135, -45], [-100, -38], [-70, -34], [-40, -40], [-10, -45], [22, -42], [60, -48], [100, -43]], 5.5); // principal
+  T([[-120, -42], [-116, -12], [-109, 28], [-117, 62], [-120, 86]]); // pra Fazenda (passa no Acampamento)
+  T([[-22, -42], [-25, 0], [-12, 38], [-8, 82], [-12, 122], [4, 150]]); // pro meio e pra Pista
+  T([[78, 150], [73, 128], [86, 112], [110, 108]]); // Campo dos Buritis
+  T([[-94, -176], [-97, -150], [-91, -112], [-97, -80], [-94, -42]]); // vau oeste
+  T([[52, -176], [49, -146], [55, -112], [49, -80], [52, -46]]); // vau leste
+  T([[-94, -176], [-60, -168], [-22, -176], [18, -170], [52, -176]]); // estrada da ilha do norte
+  T([[-40, -48], [-40, -40]]);
+  // ligações das vilas
+  T([[-12, 60], [-28, 63]]); // Vila Maracá
+  T([[-112, 150], [-100, 176], [-82, 194]]); // Fazenda -> Vila do Igarapé
+  T([[-40, 198], [-14, 190], [4, 176]]); // Vila do Igarapé -> Pista
+  T([[80, 152], [102, 166], [122, 172]]); // Pista -> Retiro
+  T([[-150, 56], [-132, 40], [-112, 30]]); // Pescadores -> trilha da Fazenda
+  // ---------- vilas ----------
+  vila('Vila Maracá', -40, 65, 28, 16, { ruas: 4, terra: true, igreja: [-12, -2, 'e', 0xf1e6cf], a0: 0.3, madeira: true });
+  vila('Vila do Igarapé', -62, 200, 22, 11, { ruas: 3, terra: true, a0: 1.6, madeira: true });
+  laranjal(-150, 58, 'Vila dos Pescadores');
+  vila('Vila do Norte', -60, -150, 16, 6, { ruas: 2, terra: true, praca: false, a0: 1.2, madeira: true });
+  // ---------- sítios no campo (cobertura e loot onde era só capim) ----------
+  sitios([[-36, 150], [132, 178, 'Retiro do Lago'], [28, -152], [136, -44], [-160, -80], [100, 215]]);
+  // ---------- casebres de madeira e mirantes espalhados (como antes, se couber) ----------
+  const CB = [
+    [-160, 50, 'e'],
+    [130, 20, 'w'],
+    [-80, 200, 'n'],
+    [-150, 200, 'e'],
+    [10, -235, 's'],
+    [95, -160, 'w'],
+    [-175, -95, 'e'],
+    [60, 100, 'w'],
+    [140, 150, 'w'],
+    [-140, -60, 'e'],
+    [-60, -215, 's'],
+    [80, -230, 'w'],
+    [-130, 170, 'e'],
+    [-75, 120, 's'],
+    [20, 95, 'w'],
+  ];
+  const lugar = (x, z, r) => {
+    const p = { x, z };
+    landClampPoly(p, 26);
+    if (POIS.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + r + 6)) return null;
+    const R = { minX: p.x - r - 2, maxX: p.x + r + 2, minZ: p.z - r - 2, maxZ: p.z + r + 2 };
+    if (roads.some((q) => encostaRua(R, q, 0))) return null;
+    if (boxes.some((b) => R.minX < b.maxX && R.maxX > b.minX && R.minZ < b.maxZ && R.maxZ > b.minZ)) return null;
+    return p;
+  };
+  CB.forEach(([x0, z0, door]) => {
+    const p = lugar(x0, z0, 6);
+    if (!p) return;
+    const x = Math.round(p.x),
+      z = Math.round(p.z);
+    poi('', x, z, 8);
+    building(x, z, 6.5, 5.5, { door, h: 2.9, wall: [0xb08a5a, 0x9a7b4f, 0xc49a6c][Math.abs(x + z) % 3], roof: 0x6b4a3a, kind: KIND.WOOD });
+  });
+  [
+    [-150, 20],
+    [140, -10],
+    [-100, -140],
+    [-10, -120],
+    [90, 200],
+    [10, 30],
+  ].forEach(([x0, z0]) => {
+    const p = lugar(x0, z0, 3);
+    if (!p) return;
+    poi('', p.x, p.z, 5);
+    tower(p.x, p.z);
+  });
+  floresta();
+}
+// mais duas arenas de 4v4 (nas vilas novas)
+MAPS.maraca.tm.push(
+  { n: 'Vila Maracá', x: -40, z: 65, r: 38, b0: [-40, 31], b1: [-40, 99], c: [-40, 65] },
+  { n: 'Vila do Igarapé', x: -62, z: 200, r: 34, b0: [-92, 200], b1: [-32, 200], c: [-62, 200] }
+);
+MAPS.maraca.desc = 'Duas ilhas com canal, vilas de madeira, palafitas, farol, fazenda e ruínas';
+
 function init() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xbfd9ee, 45, 170);
@@ -26100,7 +27348,7 @@ function init() {
   const gt = grassTexture();
   gt.repeat.set(136, 108);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(780, 620, 312, 248).translate(90, 0, 0), // chão maior, deslocado para o leste
+    new THREE.PlaneGeometry(780, 620, 312, 248).translate(90, 0, 0), // chão maior, deslocado para o leste (v215: muda com o mapa em buildTerrain)
     new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }),
   );
   ground.rotation.x = -Math.PI / 2;
@@ -26110,7 +27358,8 @@ function init() {
   addDetail(K(ground.material, KIND.TERRAIN), KIND.TERRAIN);
 
   // mesma semente para todo mundo: o mapa sai igual em todos os aparelhos (precisa para jogar junto)
-  switchMap(MAPS[PROF.map] ? PROF.map : 'macapa');
+  if (!MAP_IDS.includes(PROF.map)) PROF.map = 'amapa'; // v215: quem estava em Macapá/Santana vai pro Amapá
+  switchMap(PROF.map);
   visDia(null, null);
 
   makePlayer();
@@ -26949,6 +28198,7 @@ function buildWorld() {
   TELHA_PEND.length = 0;
   if (MAP.id === 'santana') santanaLayout();
   else if (MAP.id === 'maraca') maracaLayout();
+  else if (MAP.id === 'amapa') amapaLayout(); // v215
   else macapaLayout();
   worldCommon();
   telhadosFim();
@@ -27379,8 +28629,8 @@ function worldCommon() {
   wsh.lineTo(MAPCX - 1300, -1300);
   if (FORT) {
     // buraco na água em cima da Fortaleza (no plano da forma, y = -z)
-    const fx = 136,
-      fz = 54,
+    const fx = FORT.cx,
+      fz = FORT.cz,
       hole = new THREE.Path();
     hole.moveTo(fx - 86, -(fz - 120));
     hole.lineTo(fx - 86, -(fz + 89));
@@ -27420,26 +28670,27 @@ function worldCommon() {
     } while (!free(x, z) || coastD(x, z) < 18);
     return [x, z];
   };
-  for (let i = 0; i < 260; i++) {
+  const NK = MAP.natK || 1; // v215: mapa maior = mais coisa (mesma densidade)
+  for (let i = 0; i < 260 * NK; i++) {
     const p = spot();
     if (Math.random() < 0.3) arvoreFrondosa(p[0], p[1]);
     else tree(p[0], p[1]);
   }
   // capim alto e flores (sem colisão)
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 520 * NK; i++) {
     const p = spot();
     tufo(p[0], p[1]);
     if (Math.random() < 0.5) tufo(p[0] + rnd(-1.5, 1.5), p[1] + rnd(-1.5, 1.5));
   }
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 170 * NK; i++) {
     const p = spot();
     flores(p[0], p[1]);
   }
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 40 * NK; i++) {
     const p = spot();
     rock(p[0], p[1]);
   }
-  for (let i = 0; i < 105; i++) {
+  for (let i = 0; i < 105 * NK; i++) {
     const p = spot();
     bush(p[0], p[1]);
   }
@@ -27785,16 +29036,20 @@ function terrainRaw(x, z) {
     1.1 * Math.cos(z * 0.13 - x * 0.05);
   h = Math.max(0, (h + 1.6) * 1.35) * (MAP.hills ?? 1);
   let f = Math.min(1, Math.max(0, (Math.hypot(x, z) - 16) / 14));
-  for (const p of POIS) f = Math.min(f, Math.max(0, (Math.hypot(x - p.x, z - p.z) - p.r - 2) / 10));
-  for (const r of FLATS) {
-    const dx = Math.max(r.minX - x, 0, x - r.maxX),
-      dz = Math.max(r.minZ - z, 0, z - r.maxZ);
-    f = Math.min(f, Math.max(0, Math.hypot(dx, dz) / 8));
-  }
-  for (const r of roads) {
-    const dx = Math.max(r.minX - x, 0, x - r.maxX),
-      dz = Math.max(r.minZ - z, 0, z - r.maxZ);
-    f = Math.min(f, Math.max(0, (Math.hypot(dx, dz) - 2) / 8));
+  if (MAP.semCentro) f = 1; // v215: mapa sem lobby no meio (o meio do Amapá é mata)
+  if (TERR_F) f = Math.min(f, TERR_F[(Math.round(z) + MAPH) * (MAPW + 1) + Math.round(x) + MAPH]);
+  else {
+    for (const p of POIS) f = Math.min(f, Math.max(0, (Math.hypot(x - p.x, z - p.z) - p.r - 2) / 10));
+    for (const r of FLATS) {
+      const dx = Math.max(r.minX - x, 0, x - r.maxX),
+        dz = Math.max(r.minZ - z, 0, z - r.maxZ);
+      f = Math.min(f, Math.max(0, Math.hypot(dx, dz) / 8));
+    }
+    for (const r of roads) {
+      const dx = Math.max(r.minX - x, 0, x - r.maxX),
+        dz = Math.max(r.minZ - z, 0, z - r.maxZ);
+      f = Math.min(f, Math.max(0, (Math.hypot(dx, dz) - 2) / 8));
+    }
   }
   f = Math.min(f, Math.max(0, (MAPH - 2 - Math.max(-x, Math.abs(z))) / 8)); // bordas oeste, norte e sul (a leste é o rio)
   f = f * f * (3 - 2 * f);
@@ -27823,13 +29078,70 @@ function terrainRaw(x, z) {
 }
 
 // Calcula o mapa de alturas e levanta o chão
+let TERR_F = null;
+// v215: grade do "quanto o chão fica plano" (lugares, casas e ruas), feita pintando só em volta de cada coisa
+function terrFlatGrid(NX, NZ) {
+  const W = NX + 1,
+    F = new Float32Array(W * (NZ + 1)).fill(1),
+    put = (minX, maxX, minZ, maxZ, m, a, b) => {
+      const i0 = Math.max(0, Math.floor(minX - m + MAPH)),
+        i1 = Math.min(NX, Math.ceil(maxX + m + MAPH)),
+        j0 = Math.max(0, Math.floor(minZ - m + MAPH)),
+        j1 = Math.min(NZ, Math.ceil(maxZ + m + MAPH));
+      for (let j = j0; j <= j1; j++) {
+        const z = j - MAPH,
+          dz = Math.max(minZ - z, 0, z - maxZ);
+        for (let i = i0; i <= i1; i++) {
+          const x = i - MAPH,
+            dx = Math.max(minX - x, 0, x - maxX),
+            v = Math.max(0, (Math.hypot(dx, dz) - a) / b),
+            k = j * W + i;
+          if (v < F[k]) F[k] = v;
+        }
+      }
+    };
+  for (const p of POIS) {
+    const m = p.r + 13,
+      i0 = Math.max(0, Math.floor(p.x - m + MAPH)),
+      i1 = Math.min(NX, Math.ceil(p.x + m + MAPH)),
+      j0 = Math.max(0, Math.floor(p.z - m + MAPH)),
+      j1 = Math.min(NZ, Math.ceil(p.z + m + MAPH));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const v = Math.max(0, (Math.hypot(i - MAPH - p.x, j - MAPH - p.z) - p.r - 2) / 10),
+          k = j * W + i;
+        if (v < F[k]) F[k] = v;
+      }
+  }
+  for (const r of FLATS) put(r.minX, r.maxX, r.minZ, r.maxZ, 9, 0, 8);
+  for (const r of roads) put(r.minX, r.maxX, r.minZ, r.maxZ, 11, 2, 8);
+  return F;
+}
 function buildTerrain() {
   const NX = MAPW,
     NZ = 2 * MAPH;
   HM = new Float32Array((NX + 1) * (NZ + 1));
+  TERR_F = terrFlatGrid(NX, NZ);
+  const FUNDO = -1.7 * Math.pow(1.7, 1.5);
   for (let j = 0; j <= NZ; j++)
-    for (let i = 0; i <= NX; i++) HM[j * (NX + 1) + i] = terrainRaw(i - MAPH, j - MAPH);
+    for (let i = 0; i <= NX; i++) {
+      const x = i - MAPH,
+        z = j - MAPH;
+      HM[j * (NX + 1) + i] = x < RIVER_X - 8 && coastD(x, z) < -8 ? FUNDO : terrainRaw(x, z);
+    }
+  TERR_F = null;
   if (!groundMesh) return;
+  {
+    // v215: o chão tem o tamanho do mapa (a grama fica do mesmo tamanho)
+    const CH = MAP.chao || [780, 620, 90],
+      ck = CH.join();
+    if (groundMesh.userData.ck !== ck) {
+      groundMesh.geometry.dispose();
+      groundMesh.geometry = new THREE.PlaneGeometry(CH[0], CH[1], Math.round(CH[0] / 2.5), Math.round(CH[1] / 2.5)).translate(CH[2], 0, 0);
+      groundMesh.userData.ck = ck;
+      if (groundMesh.material.map) groundMesh.material.map.repeat.set(CH[0] / 5.74, CH[1] / 5.74);
+    }
+  }
   const pos = groundMesh.geometry.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setZ(i, heightAt(pos.getX(i), -pos.getY(i)));
   pos.needsUpdate = true;
@@ -28326,7 +29638,7 @@ function bairros(CIT, fortEx = true) {
       hs = Math.max(R.maxX - R.minX, R.maxZ - R.minZ) / 2;
     if (roads.some((r) => overlap(R, r, 1.2))) return false;
     if (POIS.some((p) => Math.hypot(cx - p.x, cz - p.z) < p.r + hs + 2)) return false;
-    if (fortEx && Math.abs(cx - 136) < 125 && Math.abs(cz - 54) < 132) return false; // Fortaleza e o campo em volta
+    if (fortEx && FORT && Math.abs(cx - FORT.cx) < 125 && Math.abs(cz - FORT.cz) < 132) return false; // Fortaleza e o campo em volta
     if (R.maxX > RIVER_X - 12) return false;
     for (const [x, z] of [
       [R.minX, R.minZ],
@@ -29198,6 +30510,7 @@ function fiacao() {
   scene.add(L);
 }
 // Espalha a mata, as moitas, o capim e as pedras (chamado no fim do mapa)
+const natArea = () => ((RIVER_X + MAPH) * 2 * MAPH) / ((224 + 270) * 540); // v215: área do mapa / área de antes
 function natureza() {
   NAT.c0 = circles.length; // daqui para a frente são as árvores/pedras novas
   occInit();
@@ -29256,7 +30569,7 @@ function natureza() {
         occCirc(x, z, rr * 0.8);
       }
     // pedras e troncos caídos (cobertura no meio do campo)
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 260 * natArea(); i++) {
       const x = rnd(-MAPH + 10, RIVER_X - 10),
         z = rnd(-MAPH + 10, MAPH - 10),
         s = rnd(0.8, 1.7),
@@ -29274,7 +30587,7 @@ function natureza() {
   });
   // 2) moitas, bananeiras e samambaias (camada 1): mais dentro e na beira da mata
   withSeed(55502, () => {
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 2600 * natArea(); i++) {
       const x = rnd(-MAPH + 8, RIVER_X - 8),
         z = rnd(-MAPH + 8, MAPH - 8),
         gN = groveN(x, z),
@@ -29292,7 +30605,7 @@ function natureza() {
   });
   // 3) capim e flores (camada 2): por todo lado, mais alto na beira das estradas
   withSeed(55503, () => {
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < 3000 * natArea(); i++) {
       const x = rnd(-MAPH + 6, RIVER_X - 6),
         z = rnd(-MAPH + 6, MAPH - 6),
         seed = rnd(0, 6.28),
@@ -31955,9 +33268,9 @@ function mercadoCentral(cx, cz) {
   solids.push(g);
 }
 // Aeroporto: pista comprida (muito espaço aberto), terminal, hangar, torre e um avião parado
-function aeroporto(X, Z) {
+function aeroporto(X, Z, acX = 0) {
   poi('Aeroporto', X, Z, 40);
-  road(0, Z - 34, X + 20, Z - 34); // acesso pela avenida norte-sul
+  road(acX, Z - 34, X + 20, Z - 34); // acesso pela avenida norte-sul
   // pista
   const RZ = Z + 8;
   patch(X, RZ, 110, 16, 0x3c3e42, 0.02);
@@ -33322,7 +34635,7 @@ function resolve(p, rad) {
 }
 
 function refillCoins() {
-  while (coins.length < 30) {
+  while (coins.length < (MAP.moedas || 30)) {
     const geo = new THREE.CylinderGeometry(0.4, 0.4, 0.12, 18);
     geo.rotateX(Math.PI / 2);
     const c = new THREE.Mesh(
@@ -33335,8 +34648,8 @@ function refillCoins() {
       }),
     );
     c.castShadow = true;
-    const p = new THREE.Vector3(rnd(-MAPH + 12, RIVER_X - 6), 0, rnd(-MAPH + 12, MAPH - 12));
-    landClamp(p, 16);
+    const q = rndTerra(16), // v215: sorteia em terra
+      p = new THREE.Vector3(q[0], 0, q[1]);
     resolve(p, 1);
     c.position.set(p.x, heightAt(p.x, p.z) + 1, p.z);
     c.userData.by = c.position.y;
@@ -37935,7 +39248,7 @@ function makeLoot(id, x, z, y, nid, box) {
   loot.push({ g: g, id: id, gun: gun, t: rnd(0, 6), nid: nid });
 }
 
-const LOOT_N = 220; // v147: armas e itens no chão ao mesmo tempo (mais gente = mais arma)
+let LOOT_N = 220; // v147: armas e itens no chão ao mesmo tempo (v215: muda com o tamanho do mapa)
 function respawnLoot() {
   let x,
     z,
@@ -37949,8 +39262,8 @@ function respawnLoot() {
     z = sp.z + rnd(-0.5, 0.5);
     y = sp.y;
   } else {
-    const p = new THREE.Vector3(rnd(-MAPH + 16, RIVER_X - 8), 0, rnd(-MAPH + 16, MAPH - 16));
-    landClamp(p, 16);
+    const q = rndTerra(16),
+      p = new THREE.Vector3(q[0], 0, q[1]);
     resolve(p, 1.5);
     x = p.x;
     z = p.z;
@@ -41832,7 +43145,8 @@ function botDrop(b, dt) {
 
 function zonePlan(i) {
   const P = ZPH[i],
-    d = rnd(0, 1) * Math.max(0, zone.r - P.r) * 0.85,
+    zk = MAP.zk || 1, // v215: no Amapá as zonas são maiores
+    d = rnd(0, 1) * Math.max(0, zone.r - P.r * zk) * 0.85,
     a = rnd(0, 6.283);
   zone.fx = zone.cx;
   zone.fz = zone.cz;
@@ -41846,7 +43160,7 @@ function zonePlan(i) {
     zone.tx = q.x;
     zone.tz = q.z;
   }
-  zone.tr = P.r;
+  zone.tr = P.r * zk;
 }
 
 function zoneApply() {
@@ -48003,7 +49317,7 @@ const FF_BANS = [
   { k: 'recarga', arte: 1, vivo: () => rcAtivo(), t: 'EVENTO DE RECARGA', s: 'Recarregue e ganhe prêmios', go: () => fvEventos('recarga') }, // v166
   { k: 'bandeirao', arte: 1, t: 'BANDEIRÃO', s: 'Emote lendário na Loja', go: () => (openShop(), (shopTab = 'e'), renderShop()) },
   { k: 'avatares', arte: 1, t: 'AVATARES NOVOS', s: 'Estilo e-sports', go: () => avEscolher('a') },
-  { k: 'maraca', t: 'NOVO MAPA', s: 'Ilha de Maracá', go: () => openModes() },
+  { k: 'amapa', t: 'MAPA NOVO', s: 'O Amapá inteiro num mapa só', go: () => openModes() },
   { k: 'casual', t: 'AGORA DÁ PRA NADAR', s: 'Mar, rio e canal' },
   { k: 'macapa', t: 'MAPA ALEATÓRIO', s: 'Escolha quais mapas podem sair', go: () => openModes() },
   { k: 'amigos', t: 'JOGUE COM AMIGOS', s: 'Crie uma sala e chame a galera', go: () => openNet() },
@@ -49354,7 +50668,7 @@ function renderModes() {
     const m = MAPS[id],
       b = document.createElement('button'),
       on = pool.includes(id);
-    b.className = 'ffMapC' + (on ? ' on' : ' off') + (id === 'maraca' && !PROF.mapSeen3 ? ' new' : '');
+    b.className = 'ffMapC' + (on ? ' on' : ' off') + (id === 'amapa' && !PROF.mapSeen4 ? ' new' : '');
     b.style.backgroundImage = 'linear-gradient(0deg,#000c,#0000 70%),url(' + FF_ART[id] + ')';
     b.innerHTML = '<i class="ck">' + (on ? '✓' : '') + '</i><b></b>';
     b.querySelector('b').textContent = m.name;
@@ -49382,7 +50696,7 @@ let MM = null; // procura em andamento
 let ESPERA = null; // sala de espera (antes do avião)
 const ESP_DUR = 16; // segundos na sala de espera
 function mapPool() {
-  let P = Array.isArray(PROF.mapPool) ? PROF.mapPool.filter((id) => MAPS[id]) : null;
+  let P = Array.isArray(PROF.mapPool) ? PROF.mapPool.map((id) => (id === 'macapa' || id === 'santana' ? 'amapa' : id)).filter((id, i, a) => MAP_IDS.includes(id) && a.indexOf(id) === i) : null;
   if (!P || !P.length) P = MAP_IDS.slice();
   return P;
 }
@@ -49397,7 +50711,7 @@ function mapPoolToggle(id) {
     P = P.filter((x) => x !== id);
   } else P = MAP_IDS.filter((x) => x === id || P.includes(x));
   PROF.mapPool = P;
-  if (id === 'maraca') PROF.mapSeen3 = 1;
+  if (id === 'amapa') PROF.mapSeen4 = 1;
   saveProf();
 }
 function mmPickMap() {
@@ -49697,6 +51011,8 @@ function espBotTick(b, dt) {
   b.walkT = (b.walkT || 0) + dt * sp * 1.6;
   animRig(u, 0.45, 0, b.walkT, 0, dt, true);
 }
+// v215: imagem do mapa do Amapá (tirada do próprio jogo)
+FF_ART.amapa = "data:image/jpeg;base64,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";
 function setupLobby() {
   ffBuildDom();
   document.getElementById('playBtn').addEventListener('click', () => (NET.code && !NET.mmRoom ? netPlayBtn() : NET.mmRoom ? mmCancel() : mmToggle()));
@@ -50043,9 +51359,11 @@ function buildMapImg() {
       fillPts(q.pts);
     }
   // linha do Equador
-  if (MAP.id === 'macapa') {
+  if (MAP.id === 'macapa' || MAP.id === 'amapa') {
+    const e0 = MAP.id === 'amapa' ? Math.max(AMA.marco[0] - 93, costaOeste(AMA.marco[0] - 40, EQ_Z) + 2) : -215,
+      e1 = MAP.id === 'amapa' ? AMA.marco[0] - 36 : 0;
     x.fillStyle = '#f2c94c';
-    x.fillRect(...R(-215, EQ_Z - 0.6, 215, 1.2));
+    x.fillRect(...R(e0, EQ_Z - 0.6, e1 - e0, 1.2));
   }
   // rampas
   for (const r of ramps) {
@@ -53043,14 +54361,14 @@ NET.cs = null; // partida de Contra Squad em rede
 NET.bots = 1;
 const SALA_UI = { cfg: null, criando: false };
 function salaEnc(S) {
-  return [S.m === 'cs' ? 1 : 0, S.n | 0, S.mp === 'rnd' ? -1 : MAP_IDS.indexOf(S.mp), S.b ? 1 : 0];
+  return [S.m === 'cs' ? 1 : 0, S.n | 0, S.mp === 'rnd' ? -1 : MAP_NET.indexOf(S.mp), S.b ? 1 : 0];
 }
 function salaDec(a) {
   if (!Array.isArray(a) || a.length < 4) return null;
   const m = a[0] === 1 ? 'cs' : 'br',
     n = m === 'cs' ? Math.max(1, Math.min(4, a[1] | 0)) : [1, 2, 4].includes(a[1] | 0) ? a[1] | 0 : 1,
     mi = a[2] | 0;
-  return { m, n, mp: mi >= 0 && MAP_IDS[mi] ? MAP_IDS[mi] : 'rnd', b: a[3] ? 1 : 0 };
+  return { m, n, mp: mi >= 0 && MAP_NET[mi] ? mapNetId(mi) : 'rnd', b: a[3] ? 1 : 0 };
 }
 const salaSouDono = () => !!NET.code && !!NET.me && netLobbyHost() === NET.me;
 // ajustes da sala em que estou
@@ -55780,7 +57098,7 @@ function netBuild() {
   NET.rv = (NET.rv || []).filter((r) => now - r[2] < 3000);
   o.rv = NET.rv.map((r) => r.slice(0, 2));
   if (NET.host) {
-    o.M = [NET.mid, NET.seed, 1, nr1(matchT), NET.sq || 0, MAP_IDS.indexOf(MAP.id), NET.cs ? NET.cs.n : 0, NET.bots === 0 ? 0 : 1, salaMEnc(), NET.rk || 0];
+    o.M = [NET.mid, NET.seed, 1, nr1(matchT), NET.sq || 0, MAP_NET.indexOf(MAP.id), NET.cs ? NET.cs.n : 0, NET.bots === 0 ? 0 : 1, salaMEnc(), NET.rk || 0];
     if (NET.cs && TM) o.T = csBuildT();
     o.Z = [zone.preT, zone.on ? 1 : 0, zone.cx, zone.cz, zone.r, zone.fx, zone.fz, zone.fr, zone.tx, zone.tz, zone.tr, zone.ph, zone.state === 'shrink' ? 1 : zone.state === 'final' ? 2 : 0, zone.t, zone.dps || 0].map(nr1);
     o.B = bots
@@ -55895,7 +57213,7 @@ function netTick() {
       NET.host = false;
       {
         // a partida da sala é no mapa do dono: troca antes de entrar
-        const mid = MAP_IDS[M[5] | 0] || 'macapa';
+        const mid = mapNetId(M[5]);
         if (mid !== MAP.id) {
           switchMap(mid);
           toast('🗺️ Mapa da sala: ' + MAP.name);
