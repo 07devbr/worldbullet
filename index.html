@@ -14794,6 +14794,10 @@ body.driving #vmBtn, body.inflight #vmBtn, body.spec #vmBtn, body.hudedit #vmBtn
 #ads.r1 .lens, #ads.r1 .ret { display: none; }
 #adsBtn[data-x]::after { content: attr(data-x); position: absolute; right: -4px; bottom: -4px; padding: 1px 5px; border-radius: 7px; background: #000c; color: #ffd54f; font: 900 11px system-ui, sans-serif; }
 #adsBtn[data-x=''], #adsBtn[data-x='']::after { }
+/* v216d: ponto da mira 1x azul; vermelho só com inimigo na mira */
+#adsScope .r1vm { display: none; }
+body.naMira #adsScope .r1vm { display: inline; }
+body.naMira #adsScope .r1az { display: none; }
 </style>
 </head>
 <body>
@@ -14807,7 +14811,7 @@ body.driving #vmBtn, body.inflight #vmBtn, body.spec #vmBtn, body.hudedit #vmBtn
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v216 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v217 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18327,7 +18331,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 216;
+const WB_VER = 217;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -24402,6 +24406,18 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 217, k: 'miras217', quando: '2026-12-08', ic: '🔭', cor: ['#1565c0', '#0a1a33'],
+    t: 'MIRAS IGUAL FF', s: 'A mira vai pra arma, e no 4v4 já vem colocada', bt: 'JOGAR', go: () => openModes(),
+    itens: [
+      '4v4 e treino: as armas já vêm com mira — fuzil 4x, submetralhadora 2x, Harpia (AWM) 8x, Gavião 4x e revólver 2x. Pistola não tem mira',
+      'Battle Royale e ranqueado: todo mundo começa com a 1x. A mira que você pega no chão vai pra arma da mão (se encaixar) ou pra outra arma',
+      'Sem arma que aceite, a mira fica guardada e entra sozinha quando você pegar uma arma que aceite. Trocou de arma, a mira passa pra nova',
+      'Já vêm com 4x sem precisar pegar: Harpia (AWM), Gavião e a Jaguatirica (fuzil de longe). A Harpia ainda pode usar a 8x',
+      'A 8x é só da Harpia (AWM); fuzil, submetralhadora e sniper usam 2x e 4x; revólver só 2x',
+      'Mira 1x: a bolinha agora é azul e mais fina, e só fica vermelha quando tem inimigo na mira',
+    ],
+  },
+  {
     v: 216, k: 'forte216', quando: '2026-12-08', ic: '🏰', cor: ['#8d6e63', '#1f140f'], mapa: 'amapa',
     t: 'FORTALEZA COM 4 PORTÕES', s: 'Escopeta igual FF e mapa grande arrumado', bt: 'VER OS MAPAS', go: () => openModes(),
     itens: [
@@ -24409,9 +24425,9 @@ const NOVIDADES = [
       'Cada portão novo tem uma rua chegando nele, e os bots também entram e saem por qualquer portão',
       'O resto da Fortaleza continua igual (o portão da frente com o revelim, as casas do pátio, as rampas e os baluartes)',
       'Mapa grande e minimapa mais limpos: só aparecem os nomes dos lugares principais, sem um em cima do outro, e o mapa grande mostra o nome certo do mapa (antes era sempre Macapá)',
+      'O avião agora nasce pertinho da costa (uns 2 segundos até poder saltar) e a rota sempre passa bastante por cima da terra',
       'Novidades: a foto não fica mais por cima do texto, e dá pra rolar quando o texto é grande',
       'Escopeta igual FF: cada chumbinho tira 15 a 20 e aparece um número amarelo pra cada um. Os chumbinhos saem espalhados em volta da mira (Pororoca e Mapinguari até ~160 de perto, Bumba de dois canos até ~180)',
-      'Miras: a 8x agora é só da Harpia (AWM). Fuzil, submetralhadora e o Gavião usam 1x, 2x e 4x, e os revólveres (pistolas com mira) usam a 2x',
     ],
   },
   {
@@ -25997,7 +26013,7 @@ function vmCompra(it) {
    MIRAS: fuzil, submetralhadora, revólver e sniper começam com a mira 1x (ponto vermelho).
    Mira 2x, 4x e 8x aparecem no chão (e na máquina de loja e no air drop):
    • 2x: submetralhadora, revólver, fuzil e sniper   • 4x: fuzil, submetralhadora e sniper   • 8x: só a Harpia (AWM) (v216)
-   A arma usa sozinha a maior mira que você tem e que encaixa nela. 4v4 e treino: todas liberadas.
+   v216d: a mira vai pra uma arma (igual FF). 4v4 e treino: cada arma já vem com a sua mira.
    ====================================================================== */
 const DANO_FF = {
   pt1: [20, 110], // USP
@@ -26053,8 +26069,25 @@ Object.assign(ITEMS, {
   mira4: { name: 'Mira 4x', type: 'mira', lv: 4, col: 0xb066ff },
   mira8: { name: 'Mira 8x', type: 'mira', lv: 8, col: 0xffc83a },
 });
+// ---------- v216d: miras igual FF ----------
+// 4v4 e treino: cada arma já vem com a sua mira (fuzil 4x, submetralhadora 2x, Harpia/AWM 8x, Gavião 4x, revólver 2x).
+// Battle Royale e ranqueado: tudo começa com a 1x; Harpia, Gavião e a Jaguatirica (fuzil de longe) já vêm com 4x.
+// A mira que você pega vai PARA UMA ARMA (a que está na mão, se encaixar; senão a outra). Sem arma pra ela, fica guardada
+// e entra sozinha quando você pegar uma arma que aceita.
+MIRAS.arma = {};
+function miraFixa4v4(W) {
+  return W.tag === 'Revólver' ? 2 : W === WEAPONS.sr2 ? 8 : W.cls === 'sniper' || W.cls === 'ar' ? 4 : W.cls === 'smg' ? 2 : 0;
+}
+function miraDeFabrica(W) {
+  return W.cls === 'sniper' || W === WEAPONS.ar3 ? 4 : 0;
+}
+function miraNivel(W, id) {
+  if (!W || !W.luneta0) return 0;
+  if (TM || TR) return miraFixa4v4(W);
+  return Math.max(miraDeFabrica(W), MIRAS.arma[id] || 0);
+}
 function miraTem() {
-  return TM || TR ? [2, 4, 8] : MIRAS.tem;
+  return MIRAS.tem;
 }
 function miraEncaixa(W) {
   if (!W || !W.luneta0) return [];
@@ -26062,15 +26095,43 @@ function miraEncaixa(W) {
   if (W === WEAPONS.sr2) return [2, 4, 8]; // v216: só a Harpia (AWM) pega a 8x
   return MIRA_OK[W.cls] || [];
 }
-// cada arma usa a maior mira que você tem e que encaixa nela (sem nenhuma: 1x)
+// arma da mão primeiro, depois a outra
+function miraArmas() {
+  const L = [];
+  if (curId && (curId === loadout.w1 || curId === loadout.w2)) L.push(curId);
+  [loadout.w1, loadout.w2].forEach((id) => id && !L.includes(id) && L.push(id));
+  return L;
+}
+// coloca as miras guardadas nas armas que melhoram com elas e atualiza o zoom de todas
 function miraAtualiza() {
-  const T = miraTem();
+  if (!(TM || TR)) {
+    const tem = miraArmas();
+    // arma que saiu da mão: a mira dela volta pra mochila
+    for (const id in MIRAS.arma)
+      if (!tem.includes(id)) {
+        MIRAS.tem.push(MIRAS.arma[id]);
+        delete MIRAS.arma[id];
+      }
+    MIRAS.tem.sort((a, b) => b - a);
+    for (const id of tem) {
+      const W = WEAPONS[id];
+      for (let i = 0; i < MIRAS.tem.length; i++) {
+        const lv = MIRAS.tem[i];
+        if (miraEncaixa(W).includes(lv) && lv > miraNivel(W, id)) {
+          if (MIRAS.arma[id]) MIRAS.tem.push(MIRAS.arma[id]);
+          MIRAS.arma[id] = lv;
+          MIRAS.tem.splice(i, 1);
+          MIRAS.tem.sort((a, b) => b - a);
+          break;
+        }
+      }
+    }
+  }
   for (const id in WEAPONS) {
     const W = WEAPONS[id];
     if (!W || !W.luneta0) continue;
-    let best = 0;
-    for (const l of miraEncaixa(W)) if (T.includes(l) && l > best) best = l;
-    W.luneta = best ? 's' + best : 'r1';
+    const lv = miraNivel(W, id);
+    W.luneta = lv ? 's' + lv : 'r1';
     W.zoom = MIRA_ZOOM[W.luneta];
   }
   const b = document.getElementById('adsBtn'),
@@ -26079,15 +26140,34 @@ function miraAtualiza() {
 }
 function miraZera() {
   MIRAS.tem = [];
+  MIRAS.arma = {};
   miraAtualiza();
 }
+// vale a pena pegar? (alguma arma melhora, ou ainda não tem essa guardada)
+function miraServe(lv) {
+  if (miraArmas().some((id) => miraEncaixa(WEAPONS[id]).includes(lv) && lv > miraNivel(WEAPONS[id], id))) return true;
+  return !MIRAS.tem.includes(lv) && !Object.values(MIRAS.arma).includes(lv);
+}
 function miraPega(lv) {
-  if (MIRAS.tem.includes(lv)) return false;
+  if (!miraServe(lv)) return false;
+  const antes = JSON.stringify(MIRAS.arma);
   MIRAS.tem.push(lv);
   miraAtualiza();
-  const onde = lv === 8 ? 'Harpia (AWM)' : lv === 4 ? 'fuzil, submetralhadora e sniper' : 'submetralhadora, revólver, fuzil e sniper';
-  toast('🔭 Mira ' + lv + 'x — encaixa em ' + onde);
+  const id = Object.keys(MIRAS.arma).find((k) => MIRAS.arma[k] === lv);
+  if (JSON.stringify(MIRAS.arma) !== antes && id) toast('🔭 Mira ' + lv + 'x colocada na ' + WEAPONS[id].name);
+  else toast('🔭 Mira ' + lv + 'x guardada — entra sozinha numa arma que aceite (' + (lv === 8 ? 'Harpia/AWM' : lv === 4 ? 'fuzil, submetralhadora ou sniper' : 'submetralhadora, revólver, fuzil ou sniper') + ')');
   return true;
+}
+// trocar/pegar arma: a mira certa entra nela
+{
+  const f = equipWeapon;
+  equipWeapon = function () {
+    const r = f.apply(this, arguments);
+    try {
+      miraAtualiza();
+    } catch (e) {}
+    return r;
+  };
 }
 // mira no chão: tubinho com as lentes e a faixa da cor do nível
 function miraModelo(g, it, add) {
@@ -26126,7 +26206,10 @@ function miraR1Svg() {
   s += '<path d="M372 360 Q318 362 316 414 L312 628 Q312 662 350 664 L650 664 Q688 662 688 628 L684 414 Q682 362 628 360 Z" fill="url(#r1v)"/>';
   s += '<path d="M372 362 L628 362" stroke="#c9a0ff" stroke-width="3" opacity=".55"/>';
   // ponto vermelho no centro
-  s += '<circle cx="500" cy="500" r="16" fill="url(#r1g)"/><circle cx="500" cy="500" r="4.5" fill="#ff3030"/>';
+  // v216d: ponto azul e fino; fica vermelho só quando tem inimigo na mira
+  s += '<radialGradient id="r1z"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".35" stop-color="#2f9bff" stop-opacity=".8"/><stop offset="1" stop-color="#2f9bff" stop-opacity="0"/></radialGradient>';
+  s += '<g class="r1az"><circle cx="500" cy="500" r="11" fill="url(#r1z)"/><circle cx="500" cy="500" r="2.6" fill="#59b8ff"/></g>';
+  s += '<g class="r1vm"><circle cx="500" cy="500" r="11" fill="url(#r1g)"/><circle cx="500" cy="500" r="2.6" fill="#ff3030"/></g>';
   return (LUNETA.r1 = s + '</svg>');
 }
 
@@ -40105,7 +40188,7 @@ function itemUseful(id) {
   if (id === 'nade') return nades < nadeCap();
   if (id === 'gel') return GEL.n < GEL.max; // v205
   if (it.type === 'bag') return it.lv > (gear.bag || 0);
-  if (it.type === 'mira') return !MIRAS.tem.includes(it.lv); // v214
+  if (it.type === 'mira') return miraServe(it.lv); // v216d
   if (it.type === 'vest') return it.lv > gear.vest || (it.lv === gear.vest && gear.vestD < 60);
   if (it.type === 'helm') return it.lv > gear.helm || (it.lv === gear.helm && gear.helmD < 60);
   return false;
@@ -42986,10 +43069,30 @@ function updateChute(ch, k, bz, bx) {
 }
 
 function inZone() {
-  return !!plane && plane.position.x > -MAPH - 5 && plane.position.x < RIVER_X - 4 && Math.abs(plane.position.z) < MAPH + 5;
+  if (!plane) return false;
+  const L = plane.userData.land;
+  if (L) {
+    // v216c: trecho da rota que passa por cima da terra
+    const s = plane.userData.start,
+      t = (plane.position.x - s.x) * planeDir.x + (plane.position.z - s.z) * planeDir.z;
+    return t >= L[0] && t <= L[1];
+  }
+  return plane.position.x > -MAPH - 5 && plane.position.x < RIVER_X - 4 && Math.abs(plane.position.z) < MAPH + 5;
+}
+// v216c: onde a rota (saindo de s na direção d) entra e sai da terra (anda de 5 em 5 m)
+function rotaTerra(s, d, L) {
+  let t0 = -1,
+    t1 = -1;
+  for (let t = 0; t <= L; t += 5)
+    if (coastD(s.x + d.x * t, s.z + d.z * t) > -12) {
+      if (t0 < 0) t0 = t;
+      t1 = t;
+    }
+  return t0 < 0 ? null : [t0, t1];
 }
 
 function zoneRange() {
+  if (plane.userData.land) return plane.userData.land;
   const s = plane.userData.start;
   let t0 = 0,
     t1 = 1e9;
@@ -43020,11 +43123,33 @@ function beginFlight() {
   endFlight();
   plane = buildPlane();
   scene.add(plane);
-  const ang = rnd(0, Math.PI * 2);
-  planeDir.set(Math.cos(ang), 0, Math.sin(ang));
+  // v216c: sorteia uma rota que passe bastante por cima da terra e começa o voo pouco antes da costa
+  // (antes o avião nascia longe, no meio do mar)
+  let melhor = null;
+  for (let k = 0; k < 24; k++) {
+    const ang = rnd(0, Math.PI * 2),
+      d = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)),
+      perp = new THREE.Vector3(-d.z, 0, d.x),
+      s = d.clone().multiplyScalar(-PLANE_L).addScaledVector(perp, rnd(-45, 45));
+    s.x += MAPCX; // a rota passa pelo meio do mapa
+    const r = rotaTerra(s, d, PLANE_L * 2);
+    if (!r) continue;
+    const c = { d, s, r, len: r[1] - r[0] };
+    if (!melhor || c.len > melhor.len) melhor = c;
+    if (c.len > Math.min(380, LANDW * 0.65)) break;
+  }
   const perp = new THREE.Vector3(-planeDir.z, 0, planeDir.x);
-  plane.position.copy(planeDir).multiplyScalar(-PLANE_L).addScaledVector(perp, rnd(-45, 45));
-  plane.position.x += MAPCX; // a rota passa pelo meio do mapa
+  if (melhor) {
+    planeDir.copy(melhor.d);
+    const antes = 75; // uns 2 segundos de mar antes da terra
+    plane.position.copy(melhor.s).addScaledVector(planeDir, Math.max(0, melhor.r[0] - antes));
+    plane.userData.land = [Math.min(antes, melhor.r[0]), Math.min(antes, melhor.r[0]) + melhor.len];
+  } else {
+    const ang = rnd(0, Math.PI * 2);
+    planeDir.set(Math.cos(ang), 0, Math.sin(ang));
+    plane.position.copy(planeDir).multiplyScalar(-PLANE_L).addScaledVector(new THREE.Vector3(-planeDir.z, 0, planeDir.x), rnd(-45, 45));
+    plane.position.x += MAPCX;
+  }
   plane.position.y = 150;
   plane.rotation.y = Math.atan2(planeDir.x, planeDir.z);
   plane.userData.start = plane.position.clone();
@@ -57092,7 +57217,7 @@ function netDied() {
   if (gear.vest && gear.vestD > 30) it.push('vest' + gear.vest);
   if (gear.helm && gear.helmD > 30) it.push('helm' + gear.helm);
   if (gear.bag) it.push('bag' + gear.bag);
-  MIRAS.tem.forEach((l) => it.push('mira' + l)); // v214
+  MIRAS.tem.concat(Object.values(MIRAS.arma || {})).forEach((l) => it.push('mira' + l)); // v214 (v216d: as das armas também caem)
   it.forEach((w) => netDropLoot(w, P.x, P.z, box));
 }
 // o dono anota a morte de cada bot (quem matou e o que caiu no chão)
