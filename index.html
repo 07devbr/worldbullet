@@ -14798,6 +14798,29 @@ body.driving #vmBtn, body.inflight #vmBtn, body.spec #vmBtn, body.hudedit #vmBtn
 #adsScope .r1vm { display: none; }
 body.naMira #adsScope .r1vm { display: inline; }
 body.naMira #adsScope .r1az { display: none; }
+  /* v219: kit de patente na tela de prêmio */
+  .pmPtA {
+    display: block;
+    width: 50px;
+    height: 50px;
+    border-radius: 7px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px #0008;
+  }
+  .pmPtA svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .pmPtB {
+    display: block;
+    width: 108px;
+    height: 36px;
+    border-radius: 5px;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 2px 8px #0008;
+  }
 </style>
 </head>
 <body>
@@ -14811,7 +14834,7 @@ body.naMira #adsScope .r1az { display: none; }
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v218 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v219 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18331,7 +18354,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 218;
+const WB_VER = 219;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20527,8 +20550,8 @@ function pl4Linha(x, i, mvp) {
   r.className = 'pl4L' + (x.eu ? ' eu' : '');
   const h = pl4Hash(x.name),
     // bots: sorteia só entre os itens normais (nada de verificado, prêmio escondido ou de recarga)
-    okA = AVATARS.filter((t) => !t.oculto && !t.vf && !/verificado/.test(t.id)),
-    okB = BANNERS.filter((t) => !t.oculto && !t.vf && !/verificado/.test(t.id)),
+    okA = AVATARS.filter((t) => !t.oculto && !t.vf && t.rl !== 'pat' && !/verificado/.test(t.id)),
+    okB = BANNERS.filter((t) => !t.oculto && !t.vf && t.rl !== 'pat' && !/verificado/.test(t.id)),
     av = x.av || (okA.length ? okA[h % okA.length].id : 'avc'),
     bn = x.bn || (okB.length ? okB[(h >>> 3) % okB.length].id : 'bn_padrao'),
     s = x.st;
@@ -24405,6 +24428,19 @@ function admLojaRender() {
    - Item que o Criador lança na Loja de diamantes vira banner "NOVO NA LOJA" sozinho (10 dias).
    ====================================================================== */
 const NOVIDADES = [
+  {
+    v: 219, k: 'visual219', quando: '2026-12-09', ic: '🏅', cor: ['#ff6a2a', '#330404'],
+    t: 'AVATARES E BANNERS NOVOS', s: 'Kit de patente pra quem sobe no ranqueado, e o 4v4 sem tiro de base em base', bt: 'VER AVATARES', go: () => avEscolher('a'),
+    itens: [
+      'Kit de patente: cada patente (Bronze, Prata, Ouro, Platina, Diamante, Mestre e Lenda) tem um avatar e um banner com o emblema dela. Diamante pra cima tem brilho animado e a Lenda tem fogo',
+      'O kit libera sozinho quando você chega na patente, no Ranqueado do BR ou no 4v4 (vale a maior que você já pegou). Quem já chegou antes já tem os seus liberados',
+      'Ao subir de patente, a tela de NOVA PATENTE mostra o avatar e o banner que você ganhou',
+      '8 avatares novos na Loja: Corvo, Encapuzado, Máscara de Gás, Boto Rosa, Mecha, Leão Dourado, Curupira e Caveira Cyber',
+      '8 banners novos na Loja: Fibra de Carbono, Circuito, Grafismo, Linha do Equador, Céu do Salto, Zona Fechando, Fortaleza ao Luar e Relâmpago Roxo',
+      '4v4: cada base ganhou uma parede alta de concreto na frente. Não dá mais pra ver nem acertar o inimigo de uma base pra outra no segundo em que a rodada começa',
+      'A mureta de dentro da base foi pra mais longe, abrindo espaço pra sair pelos lados da parede',
+    ],
+  },
   {
     v: 218, k: 'anim218', quando: '2026-12-08', ic: '🔫', cor: ['#00897b', '#062723'],
     t: 'ANIMAÇÕES NOVAS', s: 'Pistola com pose de pistola, tranco ao levar tiro e emote Dab', bt: 'JOGAR', go: () => openModes(),
@@ -28529,7 +28565,7 @@ function macapaLayout() {
 // Peça que bateria em algo que já existe (casa, árvore, muralha, escada) não é colocada, nem a do outro lado.
 // [u (0 = centro, -1 = base), v (metros de lado), comprimento ao longo do eixo, largura, altura, tipo]
 const ARENA_KIT = [
-  [-1, 0, 0.7, 9, 1.3, 'muro', 5], // mureta na frente da base (5 m à frente)
+  [-1, 0, 0.7, 9, 1.3, 'muro', 9], // mureta (v218e: mais pra frente; na frente da base agora vai a parede alta)
   [-1, 6.6, 4, 1.2, 2.4, 'bloco', 2.5],
   [-1, -6.6, 4, 1.2, 2.4, 'bloco', 2.5],
   [-0.56, -6, 1.2, 3.2, 2.4, 'bloco'],
@@ -28657,6 +28693,40 @@ function arenaKit(A) {
       solids.push(g);
       addPoly(R.c, y0 + h, { top: h < 1.5, tag: 'kit' });
     }
+  }
+  // v218e: parede alta de concreto na frente de cada base (tapa a visão de uma base pra outra no começo da luta).
+  // Cada lado procura o seu lugar (mais perto/longe, pro lado, mais estreita) até caber.
+  for (const sgn of [1, -1]) {
+    let ok = null;
+    busca: for (const lv of [10, 8.5, 7, 5.5])
+      for (const d of [5, 6, 4.2, 7, 8, 3.6, 9.5])
+        for (const dv of [0, 1.5, -1.5, 3, -3]) {
+          const u = -L + d,
+            R = rect(u, dv, 1.1, lv, sgn);
+          if (!hits(R, 1.1, lv, u, dv, sgn)) {
+            ok = { R, lv };
+            break busca;
+          }
+        }
+    if (!ok) continue;
+    const { R, lv } = ok,
+      h = 2.8,
+      y0 = Math.max(...R.c.concat([[R.px, R.pz]]).map(([x, z]) => groundAt(x, z, heightAt(x, z) + 0.6))),
+      g = new THREE.Group(),
+      e = mesh(new THREE.BoxGeometry(lv, h + 0.3, 1.1), K(mat(0x9c9a94, 0.9), KIND.ROCK));
+    e.position.set(R.px, y0 + (h - 0.3) / 2, R.pz);
+    e.rotation.y = ang;
+    g.add(e);
+    // faixa amarela e preta em cima (cara de barreira)
+    const f = mesh(new THREE.BoxGeometry(lv + 0.02, 0.22, 1.12), K(mat(0xf2c94c, 0.7), KIND.PLASTER));
+    f.position.set(R.px, y0 + h - 0.35, R.pz);
+    f.rotation.y = ang;
+    g.add(f);
+    camSolids.push(e);
+    scene.add(g);
+    solids.push(g);
+    addPoly(R.c, y0 + h, { tag: 'kit' });
+    (A.kit || (A.kit = [])).push('PAREDE' + lv);
   }
 }
 // ---------- Cobertura com cara de verdade: sacos de areia empilhados e caixote com moldura ----------
@@ -45383,6 +45453,19 @@ function premioDa(R, porque) {
     PROF.rlTk = (PROF.rlTk || 0) + R.rl;
     L.push({ ic: '<span class="pmMoe">🎟️</span>', n: 'Ticket do Royale' + (R.rl > 1 ? ' ×' + R.rl : '') });
   }
+  if (R.pt != null) {
+    // v219: kit da patente (avatar + banner)
+    const a = AVATARS.find((x) => x.id === 'av_pt_' + R.pt),
+      b = BANNERS.find((x) => x.id === 'bn_pt_' + R.pt);
+    if (a) {
+      if (!PROF.owned.includes(a.id)) PROF.owned.push(a.id);
+      L.push({ ic: '<span class="pmPtA">' + avSvg(a) + '</span>', n: 'Avatar ' + a.name, rar: a.rar });
+    }
+    if (b) {
+      if (!PROF.owned.includes(b.id)) PROF.owned.push(b.id);
+      L.push({ ic: '<span class="pmPtB" style="background-image:' + bnUrl(b.id) + '"></span>', n: 'Banner ' + b.name, rar: b.rar });
+    }
+  }
   if (R.g) {
     const sk = GSKINS.find((x) => x.id === R.g);
     if (sk && !PROF.owned.includes(sk.id)) {
@@ -46489,6 +46572,423 @@ AVATARS.forEach((a) => {
   if (MASC[a.id] && !a.svg) a.svg = (k) => MASC[a.id](k);
 });
 
+/* ============ v219: AVATARES E BANNERS NOVOS + KIT DE PATENTE ============
+   - 8 avatares novos (mascote, arte nossa) e 8 banners novos na Loja.
+   - Kit de patente: 1 avatar + 1 banner para cada patente (Bronze até Lenda).
+     Libera sozinho quando você chega na patente (Ranqueado BR ou 4v4, vale a melhor que já pegou). */
+const PT_NOMES = ['Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante', 'Mestre', 'Lenda'];
+// melhor patente que a conta já alcançou (BR ou 4v4)
+function patMax() {
+  let t = 0;
+  try {
+    t = rankInfo(Math.max(STATS.rp || 0, STATS.speak || 0, (STATS.rk && +STATS.rk.peak) || 0)).ti;
+    if (STATS.patGot && STATS.patGot.t > t) t = STATS.patGot.t;
+    const s = starInfo(Math.max(STATS.st4 || 0, STATS.speak4 || 0)),
+      i = s && s.tier ? PAT_I[s.tier.n] : 0;
+    if (i > t) t = i;
+  } catch (e) {}
+  return t;
+}
+// emblema da patente com ids únicos (pra poder ter vários na mesma tela)
+function ptEmbK(t, k) {
+  return patSvg(t, '')
+    .replace(/^<svg[^>]*>/, '')
+    .replace(/<\/svg>\s*$/, '')
+    .replace(/id="(\w+)"/g, 'id="$1_pt' + k + '"')
+    .replace(/url\(#(\w+)\)/g, 'url(#$1_pt' + k + ')');
+}
+function avPatSvg(t, k) {
+  const [cl, cm, ce, cf] = PAT_COR[t];
+  let s =
+    '<defs><radialGradient id="apB' + k + '" cx="50%" cy="40%" r="78%"><stop offset="0" stop-color="' + cm + '"/><stop offset=".5" stop-color="' + ce + '"/><stop offset="1" stop-color="' + cf + '"/></radialGradient></defs>' +
+    '<rect width="100" height="100" fill="url(#apB' + k + ')"/>';
+  // raios de luz atrás do emblema (giram nas patentes altas)
+  let r = '';
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8,
+      b = a + 0.12;
+    r += '<polygon points="50,44 ' + (50 + 90 * Math.cos(a)).toFixed(1) + ',' + (44 + 90 * Math.sin(a)).toFixed(1) + ' ' + (50 + 90 * Math.cos(b)).toFixed(1) + ',' + (44 + 90 * Math.sin(b)).toFixed(1) + '"/>';
+  }
+  s += '<g fill="' + cl + '" opacity="' + (0.08 + t * 0.02).toFixed(2) + '">' + (t >= 4 ? '<animateTransform attributeName="transform" type="rotate" from="0 50 44" to="360 50 44" dur="24s" repeatCount="indefinite"/>' : '') + r + '</g>';
+  // faíscas (Diamante pra cima)
+  if (t >= 4)
+    for (let i = 0; i < 8; i++) {
+      const x = 12 + ((i * 37) % 76),
+        y = 10 + ((i * 53) % 62);
+      s += '<path d="M' + x + ' ' + (y - 3) + ' L' + (x + 1) + ' ' + y + ' L' + x + ' ' + (y + 3) + ' L' + (x - 1) + ' ' + y + 'Z M' + (x - 3) + ' ' + y + ' L' + x + ' ' + (y - 1) + ' L' + (x + 3) + ' ' + y + ' L' + x + ' ' + (y + 1) + 'Z" fill="' + cl + '"><animate attributeName="opacity" values="0;1;0" dur="' + (1.6 + (i % 3) * 0.5) + 's" begin="' + (i * 0.3).toFixed(1) + 's" repeatCount="indefinite"/></path>';
+    }
+  // brasas subindo (Lenda)
+  if (t === 6)
+    for (let i = 0; i < 7; i++) {
+      const x = 14 + i * 12;
+      s += '<circle cx="' + x + '" cy="96" r="1.4" fill="#ffb74d"><animate attributeName="cy" values="98;20" dur="' + (2.2 + (i % 3) * 0.6) + 's" begin="' + (i * 0.35).toFixed(2) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="' + (2.2 + (i % 3) * 0.6) + 's" begin="' + (i * 0.35).toFixed(2) + 's" repeatCount="indefinite"/></circle>';
+    }
+  s += '<g transform="translate(13 3) scale(.578)">' + ptEmbK(t, k) + '</g>';
+  // plaquinha com o nome
+  s +=
+    '<path d="M12 80 L88 80 L84 94 L16 94 Z" fill="' + cf + '" stroke="' + cm + '" stroke-width="1.6"/>' +
+    '<text x="50" y="90.5" font-size="9" font-weight="900" font-style="italic" text-anchor="middle" fill="' + cl + '" font-family="sans-serif" letter-spacing=".6">' + PT_NOMES[t].toUpperCase() + '</text>';
+  return s + mcMoldura(cm);
+}
+// banner de patente (300 x 100): emblema na direita, nome gigante apagado atrás, efeito por patente
+function bnPatArte(t) {
+  return (g, R) => {
+    const [cl, cm, ce, cf] = PAT_COR[t],
+      k = ++_avN;
+    let d = g(cf, ce, cf) + '<radialGradient id="bpL' + k + '" cx="82%" cy="50%" r="60%"><stop offset="0" stop-color="' + cm + '" stop-opacity=".75"/><stop offset="1" stop-color="' + cm + '" stop-opacity="0"/></radialGradient>',
+      s = '<rect width="300" height="100" fill="url(#bpL' + k + ')"/>';
+    // feixes de luz saindo do emblema
+    for (let i = 0; i < 9; i++) {
+      const y = -20 + i * 17;
+      s += '<polygon points="248,50 -10,' + y + ' -10,' + (y + 6) + '" fill="' + cl + '" opacity="' + (0.04 + (i % 2) * 0.04).toFixed(2) + '"/>';
+    }
+    // grade de hexágonos bem fraquinha
+    for (let x = 0; x < 300; x += 18)
+      for (let y = 0, j = 0; y < 110; y += 15, j++) {
+        const cx = x + (j % 2) * 9;
+        s += '<path d="M' + cx + ' ' + (y - 6) + ' l5.2 3 v6 l-5.2 3 l-5.2 -3 v-6z" fill="none" stroke="' + cl + '" stroke-width=".5" opacity=".07"/>';
+      }
+    s += '<text x="172" y="72" font-size="50" font-weight="900" font-style="italic" text-anchor="middle" fill="' + cl + '" opacity=".11" font-family="sans-serif">' + PT_NOMES[t].toUpperCase() + '</text>';
+    if (t === 4)
+      // cristais
+      for (let i = 0; i < 9; i++) {
+        const x = 120 + R() * 170,
+          y = 70 + R() * 30,
+          h = 14 + R() * 22;
+        s += '<polygon points="' + x.toFixed(0) + ',' + (y - h).toFixed(0) + ' ' + (x + 5).toFixed(0) + ',' + y.toFixed(0) + ' ' + (x - 5).toFixed(0) + ',' + y.toFixed(0) + '" fill="' + cl + '" opacity=".22"/>';
+      }
+    if (t === 5)
+      // raios roxos
+      [150, 196].forEach((x, i) => {
+        s += '<polyline points="' + x + ',0 ' + (x - 10) + ',34 ' + (x + 4) + ',38 ' + (x - 8) + ',100" fill="none" stroke="' + cl + '" stroke-width="2.2" opacity=".55"><animate attributeName="opacity" values=".6;.1;.6;.6;0;.6" dur="' + (2.4 + i) + 's" repeatCount="indefinite"/></polyline>';
+      });
+    if (t === 6) {
+      // fogo subindo de baixo
+      d += '<linearGradient id="bpF' + k + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff2a00"/><stop offset=".6" stop-color="#ff9a1a"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></linearGradient>';
+      let p = 'M0 100';
+      for (let x = 0; x <= 300; x += 15) p += ' L' + x + ' ' + (62 + R() * 24).toFixed(0) + ' L' + (x + 7) + ' ' + (82 + R() * 10).toFixed(0);
+      s += '<path d="' + p + ' L300 100Z" fill="url(#bpF' + k + ')" opacity=".75"><animate attributeName="opacity" values=".75;.5;.8;.75" dur="1.4s" repeatCount="indefinite"/></path>';
+    }
+    if (t >= 3)
+      for (let i = 0; i < 14; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 100).toFixed(0) + '" r="' + (0.5 + R() * 1.1).toFixed(1) + '" fill="' + cl + '" opacity="' + (0.3 + R() * 0.5).toFixed(2) + '"/>';
+    s += '<rect y="96" width="300" height="4" fill="' + cm + '"/><rect y="95" width="300" height="1" fill="' + cl + '" opacity=".6"/>';
+    s += '<g transform="translate(203 5) scale(.7)">' + ptEmbK(t, k) + '</g>';
+    return [d, s];
+  };
+}
+PT_NOMES.forEach((n, t) => {
+  const rar = t <= 1 ? 'c' : t <= 3 ? 'r' : t <= 4 ? 'e' : 'l';
+  AVATARS.push({ id: 'av_pt_' + t, name: 'Patente ' + n, ic: '🏅', rar, rl: 'pat', pt: t, svg: (k) => avPatSvg(t, k) });
+  BANNERS.push({ id: 'bn_pt_' + t, name: 'Patente ' + n, rar, rl: 'pat', pt: t });
+  BN_ART2['bn_pt_' + t] = bnPatArte(t);
+});
+PAT_PREMIO.forEach((P, t) => P && (P.pt = t)); // o prêmio de patente também mostra o kit
+
+/* ---------- avatares novos (mascote) ---------- */
+const glo = (k, pts, cor) => '<polygon points="' + pts + '" fill="' + cor + '" filter="url(#mcG' + k + ')"/>';
+Object.assign(MASC, {
+  av_encapuzado: (k) =>
+    mcFundo(k, '#1f7a96', '#06141d', '#22e6ff', 5) +
+    mcSym(
+      mcP('50,8 64,12 78,26 86,48 88,74 94,100 50,100', '#2b2f3a') +
+      mcF('78,26 86,48 88,74 94,100 82,100 80,70 76,44', '#1b1e26') +
+      mcF('50,8 64,12 70,18 50,16', '#3d4352') +
+      mcP('50,24 62,28 72,42 74,60 68,76 58,84 50,86', '#06070b') +
+      mcP('50,58 64,56 70,62 64,76 50,82', '#1c2130') +
+      '<path d="M53 63 L66 61" stroke="#22e6ff" stroke-width="1.3" opacity=".9"/>' +
+      '<path d="M53 68 L64 67" stroke="#22e6ff" stroke-width="1" opacity=".6"/>' +
+      glo(k, '56,44 68,41 67,47 57,48', '#22e6ff') +
+      mcF('59,44.5 63,43.6 62.6,46 59.4,46.4', '#e0fdff') +
+      mcP('50,92 60,90 64,100 50,100', '#22e6ff', ' opacity=".9"'),
+    ) +
+    mcMoldura(MC_RAR.e),
+  av_gas: (k) =>
+    mcFundo(k, '#b4661a', '#2a1404', '#ffb74d', 9) +
+    mcSym(
+      mcP('50,86 64,84 88,94 92,100 50,100', '#3a4630') +
+      mcP('50,8 66,10 80,20 86,36 86,44 50,44', '#566842') +
+      mcF('50,8 60,9 64,22 50,24', '#6f8456') +
+      mcP('50,40 86,40 92,48 50,49', '#3c4a2e') +
+      mcP('50,46 72,46 80,58 78,72 66,84 50,88', '#2d3238') +
+      mcF('72,46 80,58 78,72 72,62', '#1f2328') +
+      mcP('78,56 92,54 92,60 78,62', '#1b1e22') +
+      '<circle cx="64" cy="59" r="8.5" fill="#1b1e22" stroke="#0b0b12" stroke-width="2.2"/>' +
+      '<circle cx="64" cy="59" r="6" fill="#ff8f1f" filter="url(#mcG' + k + ')"/>' +
+      '<circle cx="61.8" cy="56.8" r="1.8" fill="#fff3c4"/>' +
+      mcP('50,70 58,72 61,86 56,95 50,96', '#5d6670') +
+      '<path d="M51 78 L59 79 M51 83 L60 84 M51 88 L59 89" stroke="#2d3238" stroke-width="1.4"/>' +
+      mcF('50,70 54,71 53,92 50,94', '#7d8690'),
+    ) +
+    mcMoldura(MC_RAR.e),
+  av_cyberskull: (k) =>
+    mcFundo(k, '#8a1030', '#14040a', '#ff1744', 13) +
+    mcSym(
+      mcP('50,84 66,82 88,92 92,100 50,100', '#1a1a24') +
+      '<path d="M66 82 L88 92" stroke="#ff1744" stroke-width="1.2"/>' +
+      mcP('50,10 66,12 78,22 82,38 78,54 70,62 50,62', '#ece9e0') +
+      mcP('70,16 78,22 82,38 79,52 72,56 68,36', '#8a96a8') +
+      '<path d="M71 24 L76 30 L76 40 M73 46 L78 44" stroke="#22e6ff" stroke-width="1" fill="none" opacity=".9"/>' +
+      mcF('50,10 60,11 58,22 50,24', '#ffffff', 0.6) +
+      mcP('53,35 66,33 69,44 60,50 54,46', '#0b0b12') +
+      '<circle cx="61.5" cy="41.5" r="3.2" fill="#ff1744" filter="url(#mcG' + k + ')"/>' +
+      '<path d="M51 40.5 L84 37" stroke="#ff1744" stroke-width=".9" opacity=".75"/>' +
+      mcP('50,50 54,57 50,59', '#0b0b12') +
+      mcP('50,61 68,61 70,71 62,81 50,83', '#d8d4c8') +
+      '<path d="M50 63 L50 76 M55 63 L55 75 M60 63 L60 74 M65 63 L64.5 71" stroke="#0b0b12" stroke-width="1.3"/>' +
+      '<path d="M52 69 L67 68" stroke="#0b0b12" stroke-width="1.2"/>',
+    ) +
+    mcMoldura(MC_RAR.l),
+  av_curupira: (k) =>
+    mcFundo(k, '#1b8a3a', '#04200c', '#ffab00', 17) +
+    mcSym(
+      mcP('50,84 62,82 88,92 92,100 50,100', '#33691e') +
+      mcP('50,80 60,79 64,88 50,92', '#7cb342') +
+      mcP('50,3 56,15 62,5 67,19 77,9 77,25 89,19 83,35 92,40 80,44 74,34 64,28 50,26', '#ff5722') +
+      mcF('50,10 56,20 62,12 66,24 74,18 72,30 64,30 50,28', '#ffb300') +
+      mcF('50,16 55,23 60,19 62,27 50,28', '#fff176') +
+      mcP('74,46 88,38 79,58', '#c98a5a') +
+      mcP('50,26 64,29 74,40 76,56 70,70 60,80 50,82', '#c98a5a') +
+      mcF('74,40 76,56 70,70 68,52', '#a86c42') +
+      mcF('53,43 68,39 68,43 55,46', '#7a2a0a') +
+      mcP('54,47 68,45 66,52 56,53', MC_O) +
+      glo(k, '57,48 66,46.6 64.6,51 58,51.6', '#76ff03') +
+      mcF('50,54 54,62 50,64', '#a86c42') +
+      mcP('50,68 61,66 58,73 50,74', '#5a1a0a') +
+      mcF('51,68.5 56,68 55,70.5 51,71', '#fff'),
+    ) +
+    mcMoldura(MC_RAR.l),
+  av_boto: (k) =>
+    mcFundo(k, '#0aa1b8', '#03222e', '#80deea', 21) +
+    mcSym(
+      mcP('50,86 64,84 88,94 92,100 50,100', '#f5f5f5') +
+      mcP('50,86 56,86 54,100 50,100', '#e53935') +
+      mcP('50,22 64,24 76,34 80,50 74,62 50,64', '#f48fb1') +
+      mcF('50,26 60,28 66,36 50,40', '#f8bbd0') +
+      mcF('76,34 80,50 74,62 72,46', '#ec6f9a') +
+      mcP('50,57 62,57 61,70 56,79 50,81', '#e0558a') +
+      mcF('50,59 56,59 55,74 50,78', '#f8a5c2') +
+      '<path d="M50 79 Q57 75 60 66" stroke="#8c1d48" stroke-width="1.2" fill="none"/>' +
+      '<circle cx="70" cy="46" r="3.4" fill="#0b0b12"/><circle cx="71" cy="45" r="1.1" fill="#fff"/>' +
+      mcP('50,22 76,22 90,28 50,30', '#fafafa') +
+      mcP('50,6 63,8 67,23 50,23', '#fafafa') +
+      mcF('50,16 66,16 67,21 50,21', '#212121') +
+      mcF('50,7 56,8 57,16 50,16', '#ffffff', 0.7),
+    ) +
+    mcMoldura(MC_RAR.e),
+  av_leao: (k) =>
+    mcFundo(k, '#ffb300', '#3a1a00', '#fff176', 23) +
+    mcSym(
+      mcP('50,4 60,12 72,5 74,18 88,15 84,30 97,35 88,46 98,58 86,63 93,77 78,77 80,91 66,86 60,98 50,93', '#e08a00') +
+      mcF('50,10 59,16 70,11 71,22 83,21 80,33 90,38 82,47 90,58 80,62 85,73 73,73 74,85 63,82 57,91 50,88', '#ffb300') +
+      mcP('66,22 75,15 78,29', '#f9c74f') +
+      mcP('50,22 62,24 74,34 76,50 70,64 62,76 50,80', '#f9c74f') +
+      mcF('74,34 76,50 70,64 68,48', '#e0a93a') +
+      mcF('52,41 68,37 69,41 54,44', '#8a4b00') +
+      mcP('54,45 69,42 67,49 56,50', MC_O) +
+      glo(k, '57,46 66.5,44 65,48.5 58,49', '#ff3d00') +
+      mcP('50,58 60,58 64,68 58,76 50,78', '#fff3d6') +
+      mcP('50,55 57,54 54,61 50,62', '#5d2e0f') +
+      '<path d="M50 62 L50 68 Q55 72 59 69" stroke="#5d2e0f" stroke-width="1.4" fill="none"/>' +
+      '<circle cx="57" cy="64" r=".8" fill="#5d2e0f"/><circle cx="60" cy="66" r=".8" fill="#5d2e0f"/>',
+    ) +
+    mcMoldura(MC_RAR.l),
+  av_corvo: (k) =>
+    mcFundo(k, '#5e35b1', '#120a26', '#b388ff', 27) +
+    mcSym(
+      mcP('50,64 66,62 86,78 82,84 92,100 50,100', '#1c262b') +
+      mcP('70,70 80,68 76,80', '#263238') +
+      mcP('62,14 70,4 72,18', '#263238') +
+      mcP('50,12 62,14 74,24 80,40 76,56 66,66 50,70', '#263238') +
+      mcF('74,24 80,40 76,56 72,40', '#1a2226') +
+      mcF('50,12 58,13 56,24 50,26', '#37474f') +
+      mcP('58,31 72,29 72,36 60,37', MC_O) +
+      glo(k, '61,32 70,30.8 70,35 62,35.6', '#d500f9') +
+      mcP('50,38 59,42 61,55 54,72 50,80', '#3d4a52') +
+      mcF('50,40 56,43 54,62 50,68', '#78909c') +
+      '<path d="M50 56 L60 52" stroke="#0b0b12" stroke-width="1.2"/>',
+    ) +
+    mcMoldura(MC_RAR.r),
+  av_mecha: (k) =>
+    mcFundo(k, '#1565c0', '#050d26', '#64b5f6', 31) +
+    mcSym(
+      mcP('50,74 64,72 86,88 90,100 50,100', '#37474f') +
+      mcP('80,28 91,28 91,42 80,42', '#1565c0') +
+      mcP('52,22 78,3 74,15 56,26', '#ffd600') +
+      mcP('50,14 64,16 76,26 80,44 76,62 66,72 50,76', '#eceff1') +
+      mcF('76,26 80,44 76,62 72,44', '#b0bec5') +
+      mcP('76,44 87,46 85,62 76,62', '#1565c0') +
+      mcP('50,9 54,11 54,27 50,29', '#e53935') +
+      mcP('50,35 72,33 77,43 70,50 50,50', '#0b0b12') +
+      glo(k, '55,39 71,37.5 70,44 56,45.5', '#00e5ff') +
+      mcP('50,54 62,54 64,65 56,71 50,72', '#b0bec5') +
+      '<path d="M53 58 L60 58 M53 62 L60.5 62 M53 66 L59 66" stroke="#37474f" stroke-width="1.3"/>',
+    ) +
+    mcMoldura(MC_RAR.e),
+});
+AVATARS.push(
+  { id: 'av_corvo', name: 'Corvo', ic: '🐦‍⬛', rar: 'r', p: 900, c: '#5e35b1', svg: (k) => MASC.av_corvo(k) },
+  { id: 'av_encapuzado', name: 'Encapuzado', ic: '🥷', rar: 'e', p: 1500, c: '#1f7a96', svg: (k) => MASC.av_encapuzado(k) },
+  { id: 'av_gas', name: 'Máscara de Gás', ic: '😷', rar: 'e', p: 1600, c: '#b4661a', svg: (k) => MASC.av_gas(k) },
+  { id: 'av_boto', name: 'Boto Rosa', ic: '🐬', rar: 'e', p: 1600, c: '#0aa1b8', svg: (k) => MASC.av_boto(k) },
+  { id: 'av_mecha', name: 'Mecha', ic: '🤖', rar: 'e', p: 1700, c: '#1565c0', svg: (k) => MASC.av_mecha(k) },
+  { id: 'av_leao', name: 'Leão Dourado', ic: '🦁', rar: 'l', p: 2800, c: '#ffb300', svg: (k) => MASC.av_leao(k) },
+  { id: 'av_curupira', name: 'Curupira', ic: '🔥', rar: 'l', p: 3000, c: '#1b8a3a', svg: (k) => MASC.av_curupira(k) },
+  { id: 'av_cyberskull', name: 'Caveira Cyber', ic: '💀', rar: 'l', p: 3200, c: '#8a1030', svg: (k) => MASC.av_cyberskull(k) },
+);
+
+/* ---------- banners novos ---------- */
+Object.assign(BN_ART2, {
+  bn_carbono(g, R) {
+    let s = '';
+    for (let x = 0; x < 300; x += 8)
+      for (let y = 0; y < 100; y += 8) {
+        const v = ((x + y) / 8) % 2;
+        s += '<rect x="' + x + '" y="' + y + '" width="8" height="8" fill="' + (v ? '#262626' : '#1a1a1a') + '"/><rect x="' + (x + (v ? 1 : 3)) + '" y="' + (y + (v ? 3 : 1)) + '" width="' + (v ? 6 : 2) + '" height="' + (v ? 2 : 6) + '" fill="#333" opacity=".8"/>';
+      }
+    s += '<polygon points="150,0 196,0 136,100 90,100" fill="#d50000"/><polygon points="204,0 212,0 152,100 144,100" fill="#fff" opacity=".85"/><polygon points="140,0 144,0 84,100 80,100" fill="#ff5252" opacity=".7"/>';
+    return [g('#111', '#1e1e1e'), s];
+  },
+  bn_circuito(g, R) {
+    let s = '';
+    for (let i = 0; i < 26; i++) {
+      let x = (R() * 300) | 0,
+        y = (R() * 100) | 0,
+        p = x + ',' + y;
+      for (let j = 0; j < 3; j++) {
+        if (j % 2) y = Math.max(4, Math.min(96, y + (R() < 0.5 ? -1 : 1) * (10 + R() * 26)));
+        else x += (R() < 0.5 ? -1 : 1) * (14 + R() * 40);
+        p += ' ' + x.toFixed(0) + ',' + y.toFixed(0);
+      }
+      const fl = i % 3 === 0;
+      s += '<polyline points="' + p + '" fill="none" stroke="#1de9b6" stroke-width="1.3" opacity=".35"/>';
+      if (fl) s += '<polyline points="' + p + '" fill="none" stroke="#a7ffeb" stroke-width="1.8" stroke-dasharray="6 60"><animate attributeName="stroke-dashoffset" values="66;0" dur="' + (1.2 + R()).toFixed(1) + 's" repeatCount="indefinite"/></polyline>';
+      s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="2" fill="#00251a" stroke="#1de9b6" stroke-width="1.2" opacity=".8"/>';
+    }
+    s += '<rect x="214" y="26" width="56" height="48" rx="4" fill="#0b1f17" stroke="#1de9b6" stroke-width="1.6"/>';
+    for (let i = 0; i < 6; i++) s += '<rect x="' + (219 + i * 8.5) + '" y="20" width="3" height="6" fill="#1de9b6"/><rect x="' + (219 + i * 8.5) + '" y="74" width="3" height="6" fill="#1de9b6"/>';
+    s += '<text x="242" y="56" font-size="15" font-weight="900" text-anchor="middle" fill="#1de9b6" font-family="monospace">WB</text>';
+    return [g('#00140d', '#003d2b'), s];
+  },
+  bn_grafismo(g, R) {
+    let s = '';
+    const cs = ['#f4a261', '#e9c46a', '#fff1d6'];
+    for (let r = 0; r < 5; r++) {
+      const y = 6 + r * 20,
+        c = cs[r % 3];
+      if (r % 2 === 0) {
+        let p = 'M0 ' + (y + 8);
+        for (let x = 0; x <= 300; x += 12) p += ' L' + (x + 6) + ' ' + y + ' L' + (x + 12) + ' ' + (y + 8);
+        s += '<path d="' + p + '" fill="none" stroke="' + c + '" stroke-width="2.2" opacity=".75"/>';
+      } else
+        for (let x = 6; x < 300; x += 18)
+          s += '<path d="M' + x + ' ' + (y + 4) + ' l6 -6 l6 6 l-6 6z" fill="none" stroke="' + c + '" stroke-width="1.8" opacity=".7"/><circle cx="' + (x + 6) + '" cy="' + (y + 4) + '" r="1.4" fill="' + c + '" opacity=".8"/>';
+    }
+    return [g('#4a230d', '#7a3b15', '#5e2c10'), s];
+  },
+  bn_equador(g, R) {
+    let s = '<circle cx="150" cy="64" r="30" fill="#fff3c4" opacity=".9"/><circle cx="150" cy="64" r="44" fill="#fff3c4" opacity=".18"/>';
+    s += '<path d="M0 82 Q80 74 150 80 T300 78 V100 H0z" fill="#3e2318"/>';
+    const palm = (x, h, f) =>
+      '<path d="M' + x + ' 100 Q' + (x + 4 * f) + ' ' + (100 - h / 2) + ' ' + (x + 9 * f) + ' ' + (100 - h) + '" stroke="#2a140c" stroke-width="3.5" fill="none"/>' +
+      [-50, -15, 25, 60, 100].map((a) => '<path d="M' + (x + 9 * f) + ' ' + (100 - h) + ' q' + (14 * Math.cos((a * Math.PI) / 180) * f).toFixed(1) + ' ' + (-10 * Math.sin((a * Math.PI) / 180) - 2).toFixed(1) + ' ' + (24 * Math.cos((a * Math.PI) / 180) * f).toFixed(1) + ' ' + (6 - 12 * Math.sin((a * Math.PI) / 180)).toFixed(1) + '" stroke="#2a140c" stroke-width="3" fill="none"/>').join('');
+    s += palm(26, 58, 1) + palm(282, 50, -1);
+    // o monumento (obelisco com o anel do relógio de sol)
+    s += '<polygon points="143,84 147,14 153,14 157,84" fill="#2a140c"/><polygon points="147,14 150,6 153,14" fill="#2a140c"/>';
+    s += '<circle cx="150" cy="32" r="11" fill="none" stroke="#2a140c" stroke-width="3"/>';
+    // a linha do equador
+    s += '<rect y="85" width="300" height="3.2" fill="#ffd600"/><rect y="85" width="300" height="3.2" fill="#fff" opacity=".35"><animate attributeName="opacity" values=".1;.5;.1" dur="2.5s" repeatCount="indefinite"/></rect>';
+    s += '<text x="292" y="97" font-size="8" font-weight="900" text-anchor="end" fill="#ffd600" font-family="sans-serif">LATITUDE 0°</text>';
+    s += '<text x="8" y="80" font-size="9" font-weight="900" fill="#fff" opacity=".7" font-family="sans-serif">N</text><text x="8" y="97" font-size="9" font-weight="900" fill="#fff" opacity=".7" font-family="sans-serif">S</text>';
+    return [g('#c2185b', '#ffb74d', '#ff7043', 1), s];
+  },
+  bn_fortaleza(g, R) {
+    let s = '';
+    for (let i = 0; i < 45; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 55).toFixed(0) + '" r="' + (0.3 + R() * 0.9).toFixed(1) + '" fill="#fff" opacity="' + (0.4 + R() * 0.6).toFixed(2) + '"/>';
+    s += '<circle cx="62" cy="24" r="22" fill="#fff8e1" opacity=".12"/><circle cx="62" cy="24" r="12" fill="#fff8e1"/><circle cx="58" cy="21" r="2.4" fill="#e6dcc0" opacity=".6"/>';
+    // a fortaleza (muralha com baluartes em ponta)
+    const forte = '<polygon points="64,74 82,58 104,58 112,52 188,52 196,58 218,58 236,74" fill="#22304d"/>';
+    let ameia = '';
+    for (let x = 114; x < 186; x += 6) ameia += '<rect x="' + x + '" y="48.5" width="3.4" height="4" fill="#22304d"/>';
+    const guarita = '<rect x="104" y="46" width="7" height="12" fill="#22304d"/><polygon points="102,46 107.5,40 113,46" fill="#22304d"/><rect x="189" y="46" width="7" height="12" fill="#22304d"/><polygon points="187,46 192.5,40 198,46" fill="#22304d"/>';
+    const bandeira = '<path d="M150 52 L150 30" stroke="#22304d" stroke-width="1.4"/><path d="M150 30 L162 33 L150 37z" fill="#2e7d32"><animate attributeName="d" values="M150 30 L162 33 L150 37z;M150 30 L161 34.5 L150 37z;M150 30 L162 33 L150 37z" dur="1.6s" repeatCount="indefinite"/></path>';
+    s += forte + ameia + guarita + bandeira;
+    s += '<rect x="146" y="62" width="8" height="12" rx="4" fill="#ffca28" opacity=".85"/>';
+    [124, 136, 164, 176].forEach((x) => (s += '<rect x="' + x + '" y="62" width="3" height="4" fill="#ffca28" opacity=".7"/>'));
+    // rio e reflexo
+    s += '<rect y="74" width="300" height="26" fill="#0a1830"/>';
+    s += '<g transform="translate(0 148) scale(1 -1)" opacity=".22">' + forte + '</g>';
+    s += '<rect x="52" y="76" width="20" height="1.6" fill="#fff8e1" opacity=".5"/><rect x="56" y="81" width="13" height="1.4" fill="#fff8e1" opacity=".35"/><rect x="59" y="86" width="8" height="1.2" fill="#fff8e1" opacity=".25"/>';
+    for (let i = 0; i < 10; i++) s += '<rect x="' + (R() * 290).toFixed(0) + '" y="' + (78 + R() * 20).toFixed(0) + '" width="' + (6 + R() * 16).toFixed(0) + '" height=".8" fill="#9fb3d9" opacity=".3"/>';
+    return [g('#081129', '#1f3d70', null, 1), s];
+  },
+  bn_zona(g, R) {
+    let s = '';
+    for (let x = -100; x < 320; x += 14) s += '<path d="M' + x + ' 100 L' + (x + 100) + ' 0" stroke="#ff1744" stroke-width="5" opacity=".18"/>';
+    s += '<circle cx="96" cy="52" r="82" fill="#0b1a2b" stroke="#e1f5fe" stroke-width="2.5"><animate attributeName="r" values="86;78;86" dur="5s" repeatCount="indefinite"/></circle>';
+    for (let x = 20; x < 180; x += 16) s += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="100" stroke="#4fc3f7" stroke-width=".5" opacity=".18"/>';
+    for (let y = 8; y < 100; y += 16) s += '<line x1="14" y1="' + y + '" x2="178" y2="' + y + '" stroke="#4fc3f7" stroke-width=".5" opacity=".18"/>';
+    s += '<circle cx="116" cy="58" r="34" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 4"/>';
+    [
+      [106, 50],
+      [128, 70],
+      [86, 34],
+    ].forEach(([x, y], i) => (s += '<polygon points="' + x + ',' + (y - 4) + ' ' + (x + 3.4) + ',' + (y + 3) + ' ' + (x - 3.4) + ',' + (y + 3) + '" fill="' + (i ? '#ff5252' : '#ffd600') + '"/>'));
+    s += '<text x="290" y="62" font-size="30" font-weight="900" font-style="italic" text-anchor="end" fill="#ff1744" opacity=".55" font-family="sans-serif">ZONA</text>';
+    return [g('#2a0606', '#5c0d0d'), s];
+  },
+  bn_ceu(g, R) {
+    let s = '';
+    const nuvem = (x, y, e) => '<g opacity=".9" transform="translate(' + x + ' ' + y + ') scale(' + e + ')"><ellipse cx="0" cy="0" rx="18" ry="8" fill="#fff"/><ellipse cx="12" cy="-5" rx="12" ry="9" fill="#fff"/><ellipse cx="-10" cy="-3" rx="10" ry="7" fill="#fff"/></g>';
+    s += nuvem(40, 20, 1) + nuvem(200, 14, 0.8) + nuvem(120, 82, 1.4) + nuvem(270, 70, 1.1);
+    s += '<path d="M0 100 Q20 84 50 86 Q72 88 82 100z" fill="#2e7d32"/><path d="M0 100 Q18 90 40 92 Q56 94 62 100z" fill="#43a047"/>';
+    // avião
+    s += '<g transform="translate(236 26) rotate(-8)"><rect x="-22" y="-3" width="44" height="7" rx="3.5" fill="#eceff1"/><polygon points="-6,0 6,0 -2,-14 -10,-14" fill="#cfd8dc"/><polygon points="-6,3 6,3 -2,16 -10,16" fill="#b0bec5"/><polygon points="16,-2 22,-10 24,-10 22,0" fill="#cfd8dc"/><rect x="-18" y="-1" width="20" height="2" fill="#4fc3f7"/></g>';
+    // paraquedas
+    [
+      [90, 30, '#ff5252', '#ffd600'],
+      [140, 46, '#7c4dff', '#ffffff'],
+      [176, 24, '#00c853', '#ffeb3b'],
+    ].forEach(([x, y, a, b], i) => {
+      s += '<g transform="translate(' + x + ' ' + y + ')"><animateTransform attributeName="transform" type="translate" values="' + x + ' ' + y + ';' + x + ' ' + (y + 4) + ';' + x + ' ' + y + '" dur="' + (2.4 + i * 0.5) + 's" repeatCount="indefinite"/>' +
+        '<path d="M-12 0 Q0 -14 12 0z" fill="' + a + '"/><path d="M-4 -0.5 Q0 -13 4 -0.5z" fill="' + b + '"/>' +
+        '<path d="M-12 0 L0 14 M12 0 L0 14 M0 -1 L0 14" stroke="#37474f" stroke-width=".6"/><circle cx="0" cy="15" r="1.8" fill="#263238"/><rect x="-1.3" y="16" width="2.6" height="4" fill="#263238"/></g>';
+    });
+    return [g('#29b6f6', '#e1f5fe', null, 1), s];
+  },
+  bn_relampago(g, R) {
+    const k = ++_avN;
+    let s = '';
+    for (let i = 0; i < 6; i++) s += '<ellipse cx="' + (i * 60 - 10 + R() * 20).toFixed(0) + '" cy="' + (4 + R() * 10).toFixed(0) + '" rx="' + (46 + R() * 20).toFixed(0) + '" ry="' + (14 + R() * 8).toFixed(0) + '" fill="#0d0220" opacity=".85"/>';
+    const raio = (x, dur, dl) => {
+      let p = x + ',6',
+        cx = x;
+      for (let y = 18; y <= 100; y += 14) {
+        cx += (R() - 0.5) * 24;
+        p += ' ' + cx.toFixed(0) + ',' + y;
+      }
+      const an = '<animate attributeName="opacity" values="0;1;.3;1;0;0" keyTimes="0;.05;.1;.15;.25;1" dur="' + dur + 's" begin="' + dl + 's" repeatCount="indefinite"/>';
+      return '<g opacity="0">' + an + '<polyline points="' + p + '" fill="none" stroke="#b388ff" stroke-width="7" filter="url(#rlB' + k + ')"/><polyline points="' + p + '" fill="none" stroke="#fff" stroke-width="2.2"/></g>';
+    };
+    s += '<rect width="300" height="100" fill="#d1c4e9" opacity="0"><animate attributeName="opacity" values="0;.25;0;0" keyTimes="0;.05;.2;1" dur="3s" repeatCount="indefinite"/></rect>';
+    s += raio(70, 3, 0) + raio(180, 3.7, 1.1) + raio(250, 4.3, 2.2);
+    for (let i = 0; i < 30; i++) {
+      const x = R() * 320;
+      s += '<line x1="' + x.toFixed(0) + '" y1="' + (R() * 100).toFixed(0) + '" x2="' + (x - 5).toFixed(0) + '" y2="' + (R() * 100 + 10).toFixed(0) + '" stroke="#b39ddb" stroke-width=".7" opacity=".35"/>';
+    }
+    return [g('#12002b', '#3a0a6b', '#22074a', 1) + '<filter id="rlB' + k + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>', s];
+  },
+});
+BANNERS.push(
+  { id: 'bn_carbono', name: 'Fibra de Carbono', rar: 'c', p: 500 },
+  { id: 'bn_circuito', name: 'Circuito', rar: 'r', p: 800 },
+  { id: 'bn_grafismo', name: 'Grafismo', rar: 'r', p: 900 },
+  { id: 'bn_equador', name: 'Linha do Equador', rar: 'r', p: 900 },
+  { id: 'bn_ceu', name: 'Céu do Salto', rar: 'e', p: 1500 },
+  { id: 'bn_zona', name: 'Zona Fechando', rar: 'e', p: 1600 },
+  { id: 'bn_fortaleza', name: 'Fortaleza ao Luar', rar: 'e', p: 1600 },
+  { id: 'bn_relampago', name: 'Relâmpago Roxo', rar: 'l', p: 3000 },
+);
+
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
 COSM_N.a = 'Avatar';
@@ -46721,7 +47221,7 @@ function avEscolher(aba) {
       b = G.appendChild(fvEl('button', 'avOp' + (it.id === atual ? ' on' : '') + (tem ? '' : ' lock') + (it.rar ? ' rar-' + it.rar : '')));
     b.innerHTML = '<div class="avOpArt">' + (aba === 'a' ? avHTML(it.id) : '<span class="bnPv" style="background-image:' + bnUrl(it.id) + '"></span>') + '</div>';
     b.appendChild(fvEl('b')).textContent = it.name;
-    b.appendChild(fvEl('small')).textContent = it.id === atual ? '✓ Usando' : tem ? 'Usar' : it.rl === 'vf' ? '💙 Verificados' : it.rl === 'recarga' ? '💎 Recarga' : it.rl ? '🎰 Royale' : '⭐ ' + it.p;
+    b.appendChild(fvEl('small')).textContent = it.id === atual ? '✓ Usando' : tem ? 'Usar' : it.rl === 'vf' ? '💙 Verificados' : it.rl === 'recarga' ? '💎 Recarga' : it.rl === 'pat' ? '🏅 ' + PT_NOMES[it.pt] : it.rl ? '🎰 Royale' : '⭐ ' + it.p;
     b.onclick = () => {
       if (tem) {
         if (aba === 'a') PROF.av = it.id;
@@ -46733,6 +47233,7 @@ function avEscolher(aba) {
       }
       if (it.rl === 'vf') return toast('💙 Exclusivo de conta verificada (chega no correio)');
       if (it.rl === 'recarga') return rcAbre(); // v165
+      if (it.rl === 'pat') return toast('🏅 Chegue em ' + PT_NOMES[it.pt] + ' no Ranqueado (BR ou 4v4) pra liberar'); // v219
       if (it.rl) return toast('🎰 Esse só sai no Royale!');
       if (b._conf) {
         if ((STATS.coins || 0) < it.p) return toast('Faltam ⭐ ' + (it.p - (STATS.coins || 0)) + ' moedas');
@@ -46800,6 +47301,7 @@ function avVault(B, t) {
 COSM_CAT.e = EMO_CAT; // v128: emotes à venda
 function ownsCosm(it) {
   if (it.vf) return !!(typeof VER === 'object' && VER.me); // v163: só enquanto for verificado
+  if (it.pt != null) return PROF.owned.includes(it.id) || patMax() >= it.pt; // v219: kit de patente
   return it.id === 'none' || PROF.owned.includes(it.id) || (!it.rl && !it.p);
 }
 function cosmFind(cat, id) {
