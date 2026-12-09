@@ -24414,6 +24414,7 @@ const NOVIDADES = [
       'Levou tiro: o corpo dá um tranco (no peito ou na cabeça), sem tirar a arma da mira',
       'Às vezes, quando você morre, o personagem cai pra trás',
       'A Harpia (AWM) já vem com a luneta 8x de sniper em todos os modos (a mira 8x não cai mais no chão, porque já vem nela)',
+      'Salto do avião com animação: na queda livre o personagem vai de barriga pra baixo com braços e pernas abertos, e no paraquedas segura as cordas com as pernas balançando',
       'Emote novo: Dab, de graça pra todo mundo (já entra na sua roda de emotes se tiver lugar vazio)',
       'Animações do Mesh2Motion (grátis e liberadas pra jogo)',
     ],
@@ -24979,6 +24980,8 @@ function mx2Tick(u) {
     emo = u._m2emo && pn - (u._m2emoT || 0) < 90 ? u._m2emo : null;
   if (MX2.force) {
     mx2Add(M, MX2.force.k, MX2.force.t, 1, MX2.force.mir || 0, 0); // (teste: pose fixa)
+  } else if (u._voo && mx2Clip('p_idle')) {
+    mx2Voo(M, u, now); // v218d: queda livre (de barriga pra baixo, braços e pernas abertos) e paraquedas (segurando as cordas)
   } else if (emo && EMOTES[emo.id] && EMOTES[emo.id].proc === 'bandeirao' && typeof mx2BdBase === 'function') {
     bdE = mx2BdBase(u, M, emo.t);
   } else if (emo && EMOTES[emo.id] && mx2Clip(EMOTES[emo.id].clip)) {
@@ -25064,7 +25067,7 @@ function mx2Tick(u) {
     }
   }
   // mira pra cima/baixo: gira a coluna (os braços e a arma vão junto)
-  let pit = MX2.force && MX2.force.pit !== undefined ? MX2.force.pit : !morto && !emo && u.pitch !== undefined ? Math.max(-0.9, Math.min(0.9, u.pitch + 0.12)) : 0;
+  let pit = MX2.force && MX2.force.pit !== undefined ? MX2.force.pit : !morto && !emo && !u._voo && u.pitch !== undefined ? Math.max(-0.9, Math.min(0.9, u.pitch + 0.12)) : 0;
   let pitU = !!u.unarmed && !u.swim ? 0.35 : 1; // sem arma: só olha (não inclina o corpo todo)
   // v214: câmera girada pra frente do personagem: a mira não é dele, então o corpo não dobra pra baixo/cima
   if (eu && typeof camYaw === 'number' && typeof shortestAngle === 'function') pitU *= Math.max(0, Math.min(1, Math.cos(shortestAngle(player.rotation.y, camYaw)) * 2));
@@ -25120,6 +25123,10 @@ function mx2Tick(u) {
   if (bdE) {
     mx2BdFim(u, M, emo.t); // mãos no mastro, pano e papel picado
     F.m2on = true;
+    return true;
+  }
+  if (u._voo) {
+    F.m2on = true; // no ar não tem arma na mão (nem mão esquerda no guarda-mão)
     return true;
   }
   // arma na mão direita (acerto pra apontar pra frente) e mão esquerda no guarda-mão
@@ -25212,6 +25219,48 @@ function mx2Anexos(u) {
     o.position.set(pg[0] + _anV.x, pg[1] + _anV.y, pg[2] + _anV.z);
     o.quaternion.copy(_anQ).multiply(an.q);
   }
+}
+
+// ---------- v218d: poses do salto (feitas aqui, sem clipe) ----------
+// Base: a pose em T do esqueleto (braços abertos pros lados). Cada osso recebe um giro no espaço do personagem
+// em pé (x = esquerda, y = cima, z = frente); o corpo inteiro já vai deitado pelo giro do jogo (flightRX).
+const _vE = new THREE.Euler(), _vQ = new THREE.Quaternion();
+function mx2VooQ(x, y, z) {
+  _vE.set(x, y, z, 'ZYX');
+  return _vQ.setFromEuler(_vE);
+}
+function mx2Voo(M, u, now) {
+  const C = mx2Clip('p_idle'), A = mx2A(M, C), nb = MX2_BN.length, ch = u._voo === 'chute',
+    s1 = Math.sin(now * 7.3), s2 = Math.sin(now * 5.1 + 1), bal = Math.sin(now * 1.7);
+  // [osso, giro x, y, z] (o lado direito é o espelho do esquerdo: y e z trocam de sinal)
+  const P = ch
+    ? [
+        // paraquedas: braços pra cima segurando as cordas, pernas penduradas balançando
+        [1, 0.05, 0, 0], [2, 0.05, 0, 0], [3, 0.05, 0, 0], [5, -0.15 + bal * 0.04, 0, 0],
+        [7, 0, -0.25, 1.2], [8, 0, -0.35, 1.5], [9, 0, -0.35, 1.5],
+        [14, -0.3 + bal * 0.08, 0, 0.08], [15, -0.1 + bal * 0.08, 0, 0.06], [16, 0.25, 0, 0.06], [17, 0.25, 0, 0.06],
+      ]
+    : [
+        // queda livre: barriga pra baixo, costas arqueadas, braços abertos com os antebraços pra frente da cabeça,
+        // pernas abertas e joelhos dobrados (pés pra cima); tremidinha do vento
+        [1, -0.12, 0, 0], [2, -0.15, 0, 0], [3, -0.12, 0, 0], [4, -0.35, 0, 0], [5, -0.45, 0, 0],
+        [7, 0, -0.15, 0.3 + s1 * 0.03], [8, 0, -0.15, 1.3 + s2 * 0.05], [9, 0, -0.15, 1.3 + s2 * 0.05],
+        [14, 0.25, 0, 0.32], [15, 1.25 + s1 * 0.04, 0, 0.3], [16, 1.7, 0, 0.3], [17, 1.7, 0, 0.3],
+      ];
+  const acc = M.acc;
+  for (let i = 0; i < nb; i++) {
+    _m2q.identity();
+    for (const [b, x, y, z] of P) {
+      if (b === i) _m2q.copy(mx2VooQ(x, y, z));
+      else if (MX2_MIR[b] === i && MX2_MIR[b] !== b) _m2q.copy(mx2VooQ(x, -y, -z));
+    }
+    _m2q.multiply(A[i]);
+    const o = i * 4;
+    acc[o] = _m2q.x; acc[o + 1] = _m2q.y; acc[o + 2] = _m2q.z; acc[o + 3] = _m2q.w;
+    M.wsum[i] = 1;
+  }
+  M.hip.set(0, 0, 0);
+  M.hw = 1;
 }
 
 /* ======================================================================
@@ -38093,6 +38142,7 @@ function animRig(u, move, run, wt, aim, dt, unarmed) {
 
 function setPose(g, kind) {
   const r = g.userData;
+  if (r) r._voo = kind === 'free' || kind === 'chute' ? kind : null; // v218d
   if (!r || !r.armL) return;
   const fore = (a, b) => {
     if (r.foreL) r.foreL.rotation.set(a, 0, 0);
