@@ -2494,8 +2494,8 @@ function responde(res, st, o) {
   res.writeHead(st, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS));
   res.end(JSON.stringify(o));
 }
-// ---------------- v199: CHAT igual FF (Mundo + Amigos) ----------------
-// fica na memória do servidor (igual o chat do mundo do FF: reiniciou, começa de novo)
+// ---------------- v199: CHAT (Mundo + Amigos) ----------------
+// fica na memória do servidor (reiniciou, começa de novo)
 const CHAT = { mundo: [], pv: new Map() };
 const CHAT_RUIM = ['porra', 'caralho', 'krl', 'crl', 'merda', 'puta', 'puto', 'putinha', 'fdp', 'vsf', 'vtnc', 'tnc', 'pqp', 'buceta', 'bct', 'arrombado', 'arrombada', 'viado', 'viadinho', 'cuzao', 'cuzão', 'desgraçado', 'desgracado', 'otario', 'otário', 'retardado', 'retardada', 'piranha', 'vagabunda', 'vagabundo', 'corno', 'pau no cu', 'filho da puta', 'foda', 'foder', 'fodase', 'foda-se'];
 const CHAT_RE = new RegExp('(^|[^a-zà-ú])(' + CHAT_RUIM.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?=$|[^a-zà-ú])', 'gi');
