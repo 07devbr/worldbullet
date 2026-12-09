@@ -24413,6 +24413,7 @@ const NOVIDADES = [
       'Correndo com pistola, a arma vai na mão balançando junto com o braço',
       'Levou tiro: o corpo dá um tranco (no peito ou na cabeça), sem tirar a arma da mira',
       'Às vezes, quando você morre, o personagem cai pra trás',
+      'A Harpia (AWM) já vem com a luneta 8x de sniper em todos os modos (a mira 8x não cai mais no chão, porque já vem nela)',
       'Emote novo: Dab, de graça pra todo mundo (já entra na sua roda de emotes se tiver lugar vazio)',
       'Animações do Mesh2Motion (grátis e liberadas pra jogo)',
     ],
@@ -26126,7 +26127,7 @@ Object.assign(ITEMS, {
 });
 // ---------- v216d: miras ----------
 // 4v4 e treino: cada arma já vem com a sua mira (fuzil 4x, submetralhadora 2x, Harpia/AWM 8x, Gavião 4x, revólver 2x).
-// Battle Royale e ranqueado: tudo começa com a 1x; Harpia, Gavião e a Jaguatirica (fuzil de longe) já vêm com 4x.
+// Battle Royale e ranqueado: tudo começa com a 1x; a Harpia (AWM) já vem com 8x; Gavião e Jaguatirica (fuzil de longe) já vêm com 4x.
 // A mira que você pega vai PARA UMA ARMA (a que está na mão, se encaixar; senão a outra). Sem arma pra ela, fica guardada
 // e entra sozinha quando você pegar uma arma que aceita.
 MIRAS.arma = {};
@@ -26134,6 +26135,7 @@ function miraFixa4v4(W) {
   return W.tag === 'Revólver' ? 2 : W === WEAPONS.sr2 ? 8 : W.cls === 'sniper' || W.cls === 'ar' ? 4 : W.cls === 'smg' ? 2 : 0;
 }
 function miraDeFabrica(W) {
+  if (W === WEAPONS.sr2) return 8; // v218c: a Harpia (AWM) já vem com a 8x (a luneta grande de sniper)
   return W.cls === 'sniper' || W === WEAPONS.ar3 ? 4 : 0;
 }
 function miraNivel(W, id) {
@@ -40261,7 +40263,7 @@ function randItem() {
   if (r < 0.52) return 'gel'; // v205: parede de gel no chão (v213: aparece quase o dobro)
   if (r < 0.62) {
     const q = Math.random(); // v214: miras no chão
-    return q < 0.5 ? 'mira2' : q < 0.9 ? 'mira4' : 'mira8'; // v216: a 8x é só da Harpia, sai menos
+    return q < 0.55 ? 'mira2' : 'mira4'; // v218c: a 8x já vem na Harpia
   }
   const lv = Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
   if (r < 0.69) return 'bag' + lv; // mochila
@@ -40683,7 +40685,7 @@ function airContents() {
   if (Math.random() < 0.5) it.push(['sg3', 'rv2', 'pt3', 'smg4'][Math.floor(Math.random() * 4)]);
   it.push(Math.random() < 0.5 ? 'vest3' : 'helm3');
   if (Math.random() < 0.45) it.push('bag3');
-  if (Math.random() < 0.65) it.push(Math.random() < 0.6 ? 'mira8' : 'mira4'); // v214
+  if (Math.random() < 0.65) it.push('mira4'); // v214 (v218c: a 8x já vem na Harpia)
   it.push('med', 'med', 'med', 'nade', 'nade');
   return it;
 }
