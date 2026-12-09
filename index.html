@@ -14834,7 +14834,7 @@ body.naMira #adsScope .r1az { display: none; }
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v220 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v221 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18354,7 +18354,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 220;
+const WB_VER = 221;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -24431,6 +24431,16 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 221, k: 'fix221', quando: '2026-12-09', ic: '🛠️', cor: ['#455a64', '#0d1317'],
+    t: 'CORREÇÕES', s: 'Animações de volta ao normal e capa pelo gel corrigida', bt: 'JOGAR', go: () => openModes(),
+    itens: [
+      'Animações voltaram a ser como antes: pistola, tranco ao levar tiro e cair pra trás ao morrer saíram (a queda do avião, o paraquedas e o emote Dab continuam)',
+      'Parede de gel: atirar por cima dela no vento não dá mais capa em quem está escondido atrás',
+      'A área da cabeça agora fica em cima da cabeça que aparece e tem o tamanho dela (antes sobrava um pedaço acima da cabeça)',
+      'A mira que gruda na cabeça também mira na cabeça de verdade (agachado, a cabeça desce junto)',
+    ],
+  },
+  {
     v: 220, k: 'visual220', quando: '2026-12-09', ic: '🦅', cor: ['#d84315', '#1a0500'],
     t: 'MAIS AVATARES E BANNERS', s: '12 avatares e 8 banners novos, e agora tudo é com moedas', bt: 'VER AVATARES', go: () => avEscolher('a'),
     itens: [
@@ -25017,6 +25027,9 @@ function mx2Pode(u) {
 const MX2_SLOT = [['idle', 0, 'T'], ['walk', 0, 'P'], ['run', 0, 'P'], ['back', 0, 'B'], ['strafe', 0, 'P'], ['strafe', 1, 'P'], ['cidle', 0, 'T'], ['cidle', 0, 'T'], ['cwalkR', 0, 'P'], ['cwalkL', 0, 'P'], ['jump', 0, 'J'], ['jump', 0, 'J'], ['cwalkR', 0, 'P']];
 // sem arma (UAL do Quaternius)
 const MX2_SLOT_U = [['u_idle', 0, 'T'], ['u_walk', 0, 'P'], ['u_run', 0, 'P'], ['u_walk', 0, 'B'], ['u_walk', 0, 'P'], ['u_walk', 0, 'P'], ['u_cidle', 0, 'T'], ['u_cidle', 0, 'T'], ['u_cwalk', 0, 'P'], ['u_cwalk', 0, 'P'], ['u_jump', 0, 'U'], ['u_jump', 0, 'U'], ['u_cwalk', 0, 'P'], ['u_swimF', 0, 'T'], ['u_swimI', 0, 'T']];
+// v221: as animações do Mesh2Motion de pistola, tranco ao levar tiro e cair pra trás ficaram estranhas no jogo:
+// voltou tudo como era na v217 (a queda do avião e o Dab continuam)
+const M2M_ON = false;
 function mx2Tick(u) {
   if (!mx2Pode(u)) { if (u && u.mxf && u.mxf.m2on) mx2Sai(u); return false; }
   const F = u.mxf, M = mx2Prep(F), now = performance.now() / 1000, D = F.D, B = F.B, nb = MX2_BN.length;
@@ -25040,7 +25053,7 @@ function mx2Tick(u) {
   } else if (morto) {
     if (!M.dT) {
       M.dT = now;
-      M.dk = Math.random() < 0.35 && mx2Clip('death_c') ? 'death_c' : 'dying'; // v218: às vezes cai pra trás (Mesh2Motion)
+      M.dk = M2M_ON && Math.random() < 0.35 && mx2Clip('death_c') ? 'death_c' : 'dying'; // v218: às vezes cai pra trás (Mesh2Motion)
     }
     const C = mx2Clip(M.dk || 'dying');
     mx2Add(M, M.dk || 'dying', C ? Math.min(1, (now - M.dT) / C.d) : 1, 1, 0, 0);
@@ -25075,7 +25088,7 @@ function mx2Tick(u) {
     }
     // v218: pistola/revólver: braços com as animações de pistola (Mesh2Motion, CC0): parado, andando e mirando;
     // correndo, a mão balança com a arma (braços da corrida sem arma)
-    const pist = !sa && !!(u.gun && u.gun.userData && u.gun.userData.pistol) && !!mx2Clip('p_idle');
+    const pist = M2M_ON && !sa && !!(u.gun && u.gun.userData && u.gun.userData.pistol) && !!mx2Clip('p_idle');
     if (pist) {
       const wr = W ? W[2] || 0 : 0,
         mv = W ? (W[1] || 0) + (W[3] || 0) + (W[4] || 0) + (W[5] || 0) + (W[8] || 0) + (W[9] || 0) + (W[12] || 0) : 0,
@@ -25125,7 +25138,7 @@ function mx2Tick(u) {
   const saca = eu && !morto && !emo && typeof swapT === 'number' && swapT > 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - swapT / 0.35))) : 0;
   // v218: levou tiro: o tronco e a cabeça dão um tranco (Hit_Chest / Hit_Head do Mesh2Motion, só a diferença do começo)
   let hitE = 0, hitC = null, hitF = 0;
-  if (!morto && !emo && u._hitT) {
+  if (M2M_ON && !morto && !emo && u._hitT) {
     const C = mx2Clip(u._hitK || 'hit_chest'), dt = (pn - u._hitT) / 1000;
     if (C && dt < C.d) {
       hitC = C;
@@ -25180,7 +25193,7 @@ function mx2Tick(u) {
   }
   // arma na mão direita (acerto pra apontar pra frente) e mão esquerda no guarda-mão
   mx2Arma(u, M, pit);
-  if (!morto && F.ik && u.ikW > 0.002 && (M.rlE || 0) < 0.5 && !(u.gun && u.gun.userData && u.gun.userData.pistol && mx2Clip('p_idle'))) try { const w0 = u.ikW; u.ikW = w0 * (1 - (M.rlE || 0) * 2); mxfIKL(u); u.ikW = w0; } catch (e) {}
+  if (!morto && F.ik && u.ikW > 0.002 && (M.rlE || 0) < 0.5 && !(M2M_ON && u.gun && u.gun.userData && u.gun.userData.pistol && mx2Clip('p_idle'))) try { const w0 = u.ikW; u.ikW = w0 * (1 - (M.rlE || 0) * 2); mxfIKL(u); u.ikW = w0; } catch (e) {}
   F.m2on = true;
   return true;
 }
@@ -25210,7 +25223,7 @@ function mx2Arma(u, M, pit) {
     // palma (onde o cabo fica) no espaço do osso da mão
     const q0 = new THREE.Quaternion(F.off0.q[0], F.off0.q[1], F.off0.q[2], F.off0.q[3]),
       palm = g0.clone().applyQuaternion(q0).add(new THREE.Vector3(F.off0.p[0], F.off0.p[1], F.off0.p[2]));
-    const C = mx2Clip(gun.userData.pistol && mx2Clip('p_aim') ? 'p_aim' : 'idle'), A = C && mx2A(M, C), i = MX2_BN.indexOf('RightHand'), j = F.hand; // v218: pistola usa a pose de pistola
+    const C = mx2Clip(M2M_ON && gun.userData.pistol && mx2Clip('p_aim') ? 'p_aim' : 'idle'), A = C && mx2A(M, C), i = MX2_BN.indexOf('RightHand'), j = F.hand; // v218: pistola usa a pose de pistola
     if (C && A && j >= 0) {
       const o = i * 4,
         qh = new THREE.Quaternion(C.Q[o], C.Q[o + 1], C.Q[o + 2], C.Q[o + 3]).multiply(A[i]).multiply(M.RQ[j]);
@@ -39011,6 +39024,7 @@ function shoot() {
       return qx * qx + qy * qy + qz * qz < m * m;
     })
     .map((b) => b.group); // 4v4/esquadrão: a bala passa pelos aliados
+  botG.forEach(hbSync); // v221: caixa da cabeça em cima da cabeça de verdade
   const cp = camera.getWorldPosition(new THREE.Vector3()),
     cd = camera.getWorldDirection(new THREE.Vector3());
   _shotRC.set(cp, cd);
@@ -39215,6 +39229,38 @@ function aimDrag(dx, dy) {
   camPitch = Math.max(-0.8, Math.min(capTop, camPitch - ((dy * 0.004 * sm * fy) / zoomK) * (S.invY ? -1 : 1)));
 }
 const _capV = new THREE.Vector3();
+// v221: centro da cabeça de verdade, pelo osso do esqueleto (antes a caixa ficava fixa em 1,7 m com raio 0,27:
+// passava uns 20 cm acima da cabeça e dava capa atirando por cima da parede de gel, no vento)
+const _hbA = new THREE.Vector3(),
+  _hbB2 = new THREE.Vector3();
+function cabecaReal(g, out) {
+  const F = g && g.userData && g.userData.mxf;
+  if (!F || !F.B || !F.B.length) return null;
+  if (F._hbI === undefined) {
+    F._hbI = F.B.findIndex((x) => /Head$/.test(x.name));
+    F._htI = F.B.findIndex((x) => /HeadTop_End$/.test(x.name));
+  }
+  if (F._hbI < 0) return null;
+  g.updateMatrixWorld(true);
+  F.B[F._hbI].getWorldPosition(out);
+  if (F._htI >= 0) out.lerp(F.B[F._htI].getWorldPosition(_hbB2), 0.45);
+  else out.y += 0.1 * (g.scale.y || 1);
+  return out;
+}
+// coloca a caixa da cabeça do bot em cima da cabeça que aparece (do tamanho da cabeça)
+function hbSync(g) {
+  const b = g && g.userData && g.userData.bot,
+    H = b && b.hbH;
+  if (!H || b.knock) {
+    if (H) H.scale.setScalar(1);
+    return;
+  }
+  if (!cabecaReal(g, _hbA)) return;
+  g.worldToLocal(_hbA);
+  H.position.copy(_hbA);
+  H.scale.setScalar(0.7); // raio 0,27 -> 0,19
+  H.updateMatrixWorld(true);
+}
 // v213: ponto do inimigo pra mira grudar: cabeça de verdade (agachado/deitado a cabeça desce) ou o peito
 const _aimH = new THREE.Vector3();
 function aimAlvo(b, cabeca) {
@@ -39223,7 +39269,8 @@ function aimAlvo(b, cabeca) {
   if (b.knock) return _aimH.set(gp.x, gp.y + 0.5, gp.z);
   let hy = 1.6;
   try {
-    if (u && u.head) {
+    if (cabecaReal(b.group, _hbA)) hy = _hbA.y - gp.y; // v221: osso da cabeça
+    else if (u && u.head) {
       u.head.getWorldPosition(_aimH);
       hy = _aimH.y - gp.y + 0.1;
     }
