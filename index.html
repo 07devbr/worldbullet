@@ -14834,7 +14834,7 @@ body.naMira #adsScope .r1az { display: none; }
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v219 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v220 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18354,7 +18354,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 219;
+const WB_VER = 220;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -20793,9 +20793,11 @@ let RC_EV = {
   ],
 };
 const RC = { info: null, err: null };
-const rcAtivo = () => !!RC_EV && RC_EV.ativo !== false && Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim;
+// v220: sem diamantes por enquanto — a Loja de diamantes saiu do lobby (o código dela continua no jogo)
+const SEM_DM = true;
+const rcAtivo = () => !SEM_DM && !!RC_EV && RC_EV.ativo !== false && Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim;
 // ainda dá pra ver a aba (pegar prêmio) até 7 dias depois do fim
-const rcVisivel = () => !!RC_EV && Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim + 7 * 864e5;
+const rcVisivel = () => !SEM_DM && !!RC_EV && Date.now() >= RC_EV.ini && Date.now() <= RC_EV.fim + 7 * 864e5;
 function rcArte(k) {
   const [cat, id] = k.split(':');
   if (cat === 'a') return '<span class="rcAv">' + avHTML(id) + '</span>';
@@ -24309,7 +24311,7 @@ function gelSkinVault(B, grid, note, card) {
   GELSKINS.filter(ownsCosm).forEach((it) => g.appendChild(card('w', it, cur === it.id, () => (gelSkinEquipa(it.id), renderVault()))));
   const falta = GELSKINS.filter((it) => !ownsCosm(it));
   if (!falta.length) return;
-  note('🔒 Faltam ' + falta.length + ' — compre na Loja (aba 🧊 Gel) ou na Loja de diamantes');
+  note('🔒 Faltam ' + falta.length + ' — compre na Loja (aba 🧊 Gel)');
   const g2 = grid();
   falta.forEach((it) => {
     const b = card('w', it, false, () => (it.p ? (closeVault(), openShop(), (shopTab = 'w'), renderShop()) : toast('🔒 ' + it.name + ': na Loja de diamantes 💎')));
@@ -24428,6 +24430,17 @@ function admLojaRender() {
    - Item que o Criador lança na Loja de diamantes vira banner "NOVO NA LOJA" sozinho (10 dias).
    ====================================================================== */
 const NOVIDADES = [
+  {
+    v: 220, k: 'visual220', quando: '2026-12-09', ic: '🦅', cor: ['#d84315', '#1a0500'],
+    t: 'MAIS AVATARES E BANNERS', s: '12 avatares e 8 banners novos, e agora tudo é com moedas', bt: 'VER AVATARES', go: () => avEscolher('a'),
+    itens: [
+      '12 avatares novos sem rosto: Ás de Espadas, Granada, Paraquedas, Pororoca, Na Luneta, Airdrop, Bala de Fogo, Molotov, Uivo na Lua, Armas Cruzadas, Coroa de Fogo e Fênix',
+      'Vários têm animação: a luneta balança, o airdrop solta fumaça vermelha, a bala e o molotov pegam fogo, a fênix brilha',
+      '8 banners novos com animação: Samaúma (com vagalumes), Escudo de Energia, Airdrop, Pororoca, Chuva de Meteoros, Mira Noturna, Campeão (com confete) e Cidade Cyber',
+      'Tudo agora é com moedas: a Loja de diamantes saiu do lobby',
+      'As 4 paredes de gel lendárias com arte (Tempestade de Gelo, Lava do Dragão, Fortaleza Real e Boto Rosa) agora saem por moedas na Loja, aba Gel',
+    ],
+  },
   {
     v: 219, k: 'visual219', quando: '2026-12-09', ic: '🏅', cor: ['#ff6a2a', '#330404'],
     t: 'AVATARES E BANNERS NOVOS', s: 'Kit de patente pra quem sobe no ranqueado, e o 4v4 sem tiro de base em base', bt: 'VER AVATARES', go: () => avEscolher('a'),
@@ -24665,7 +24678,7 @@ function ffBansVivos() {
   }
   if (rc && rc.vivo && rc.vivo()) L.push(rc);
   for (const n of novRecentes()) L.push({ k: 'nov_' + n.k, t: n.t, s: n.s, bg: novArte(n), novo: novNaoVisto(n), go: () => novAbre(n.k) });
-  for (const x of LJN.novos) L.push(novLojaBan(x));
+  if (!SEM_DM) for (const x of LJN.novos) L.push(novLojaBan(x));
   for (const b of FF_BANS) if (FF_FIXOS.includes(b.k) && (!b.vivo || b.vivo())) L.push(b);
   return L.slice(0, 10);
 }
@@ -25848,6 +25861,11 @@ GELSKINS.forEach((s) => {
   if (s.rl === 'adm' && s.rar === 'e') {
     delete s.rl;
     s.p = 3000;
+  }
+  // v220: sem diamantes, as lendárias com arte também saem por moedas
+  if (s.rl === 'adm' && s.rar === 'l') {
+    delete s.rl;
+    s.p = 5000;
   }
 });
 Object.keys(GEL_PROC).forEach((id) => (GEL_INFO[id] = { topo: 0.8, cor: GEL_PROC[id].cor }));
@@ -46988,6 +47006,516 @@ BANNERS.push(
   { id: 'bn_fortaleza', name: 'Fortaleza ao Luar', rar: 'e', p: 1600 },
   { id: 'bn_relampago', name: 'Relâmpago Roxo', rar: 'l', p: 3000 },
 );
+/* ============ v220: MAIS AVATARES (sem rosto: objetos, emblemas e cenas) E BANNERS CAPRICHADOS ============ */
+// fuzil de perfil (silhueta), deitado no eixo x, centro no 0
+function rifleSil(cor) {
+  return (
+    '<g fill="' + cor + '" stroke="#0b0b12" stroke-width="1.4" stroke-linejoin="round">' +
+    '<path d="M-34 -2 L-20 -4.5 L-18 -1.5 L-6 -2.5 L-6 -5 L16 -5 L16 -3 L34 -3 L34 -0.5 L16 -0.5 L14 2 L5 2 L3.5 9.5 L-1.5 9 L-0.5 2 L-14 3 L-20 6.5 L-34 4.5 Z"/>' +
+    '<rect x="-3" y="-9.5" width="14" height="3.4" rx="1.6"/></g>'
+  );
+}
+const AV220 = {
+  av_luneta: (k) => {
+    let s = mcFundo(k, '#37474f', '#0b1014', '#90a4ae', 41);
+    s +=
+      '<defs><clipPath id="lc' + k + '"><circle cx="50" cy="50" r="34"/></clipPath><linearGradient id="ls' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e35b1"/><stop offset=".6" stop-color="#ff8a65"/><stop offset="1" stop-color="#ffcc80"/></linearGradient></defs>';
+    s +=
+      '<g clip-path="url(#lc' + k + ')"><g><animateTransform attributeName="transform" type="translate" values="0 0;2.5 -1.5;-1.5 1.2;0 0" dur="3.4s" repeatCount="indefinite"/>' +
+      '<rect x="-10" y="-10" width="120" height="120" fill="url(#ls' + k + ')"/><circle cx="72" cy="50" r="7" fill="#fff3c4" opacity=".9"/>' +
+      '<path d="M-10 64 L18 54 L34 60 L52 50 L70 58 L88 52 L110 56 L110 110 L-10 110Z" fill="#3b2a4a"/><path d="M-10 74 L22 68 L44 72 L66 66 L110 70 L110 110 L-10 110Z" fill="#1d1426"/>' +
+      '<g fill="#0b0b12"><circle cx="54" cy="53.5" r="2.6"/><path d="M51.2 56.6 L56.8 56.6 L57.6 66 L50.4 66Z"/></g></g></g>';
+    s += '<g stroke="#0b0b12" stroke-width="1"><line x1="16" y1="50" x2="84" y2="50"/><line x1="50" y1="16" x2="50" y2="84"/></g>';
+    s += '<g stroke="#0b0b12" stroke-width="2.8"><line x1="16" y1="50" x2="31" y2="50"/><line x1="69" y1="50" x2="84" y2="50"/><line x1="50" y1="69" x2="50" y2="84"/></g>';
+    for (const i of [-3, -2, -1, 1, 2, 3]) s += '<circle cx="' + (50 + i * 5) + '" cy="50" r=".9" fill="#0b0b12"/><circle cx="50" cy="' + (50 + i * 5) + '" r=".9" fill="#0b0b12"/>';
+    s += '<circle cx="50" cy="50" r="1.7" fill="#ff1744" filter="url(#mcG' + k + ')"/>';
+    s += '<circle cx="50" cy="50" r="36.5" fill="none" stroke="#0b0b12" stroke-width="6"/><circle cx="50" cy="50" r="40" fill="none" stroke="#78909c" stroke-width="2"/>';
+    s += '<path d="M25 31 A30 30 0 0 1 45 18" stroke="#fff" stroke-width="2.5" fill="none" opacity=".35" stroke-linecap="round"/>';
+    return s + mcMoldura(MC_RAR.e);
+  },
+  av_granada: (k) => {
+    let s = mcFundo(k, '#7cb342', '#1b2a0a', '#dce775', 43);
+    s +=
+      '<defs><radialGradient id="gr' + k + '" cx="35%" cy="35%" r="75%"><stop offset="0" stop-color="#9ccc65"/><stop offset=".6" stop-color="#558b2f"/><stop offset="1" stop-color="#1b3a0a"/></radialGradient><clipPath id="gc' + k + '"><ellipse cx="46" cy="62" rx="21" ry="25"/></clipPath></defs>';
+    for (let i = 0; i < 4; i++) s += '<line x1="' + (8 + i * 3) + '" y1="' + (48 + i * 8) + '" x2="' + (20 + i * 3) + '" y2="' + (48 + i * 8) + '" stroke="#fff" stroke-width="1.5" opacity=".45" stroke-linecap="round"/>';
+    s += '<ellipse cx="46" cy="62" rx="21" ry="25" fill="url(#gr' + k + ')" stroke="#0b0b12" stroke-width="2.4"/>';
+    s += '<g clip-path="url(#gc' + k + ')" stroke="#142608" stroke-width="1.5" opacity=".65">';
+    for (const y of [46, 54, 62, 70, 78]) s += '<line x1="20" y1="' + y + '" x2="72" y2="' + y + '"/>';
+    for (const x of [32, 40, 48, 56, 64]) s += '<line x1="' + x + '" y1="36" x2="' + x + '" y2="90"/>';
+    s += '</g><ellipse cx="38" cy="52" rx="5" ry="8" fill="#fff" opacity=".22"/>';
+    s += '<rect x="36" y="32" width="20" height="8" rx="2" fill="#90a4ae" stroke="#0b0b12" stroke-width="2"/><rect x="39" y="27" width="14" height="6" rx="1.5" fill="#b0bec5" stroke="#0b0b12" stroke-width="2"/>';
+    s += '<path d="M54 31 Q67 31 67 45 L65 72" stroke="#0b0b12" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M54 31 Q67 31 67 45 L65 72" stroke="#cfd8dc" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+    s +=
+      '<g transform="translate(76 19) rotate(25)"><animateTransform attributeName="transform" type="rotate" additive="sum" values="0;14;0" dur="1.6s" repeatCount="indefinite"/><circle r="7" fill="none" stroke="#0b0b12" stroke-width="4.2"/><circle r="7" fill="none" stroke="#ffd54f" stroke-width="2.2"/><line x1="-7" y1="1" x2="-17" y2="6" stroke="#0b0b12" stroke-width="3.6"/><line x1="-7" y1="1" x2="-17" y2="6" stroke="#ffd54f" stroke-width="1.8"/></g>';
+    [
+      [60, 24],
+      [66, 34],
+      [84, 32],
+    ].forEach(([x, y], i) => (s += '<path d="M' + x + ' ' + (y - 4) + ' L' + (x + 1.2) + ' ' + y + ' L' + x + ' ' + (y + 4) + ' L' + (x - 1.2) + ' ' + y + 'Z M' + (x - 4) + ' ' + y + ' L' + x + ' ' + (y - 1.2) + ' L' + (x + 4) + ' ' + y + ' L' + x + ' ' + (y + 1.2) + 'Z" fill="#fff59d" filter="url(#mcG' + k + ')"><animate attributeName="opacity" values="0;1;0" dur="1.2s" begin="' + i * 0.4 + 's" repeatCount="indefinite"/></path>'));
+    return s + mcMoldura(MC_RAR.r);
+  },
+  av_paraquedas: (k) => {
+    const D = 'M16 40 Q18 14 50 10 Q82 14 84 40 Q76 35 67 40 Q59 35 50 40 Q41 35 33 40 Q24 35 16 40Z';
+    let s =
+      '<defs><linearGradient id="pq' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3949ab"/><stop offset=".6" stop-color="#ff7043"/><stop offset="1" stop-color="#ffcc80"/></linearGradient><clipPath id="pd' + k + '"><path d="' + D + '"/></clipPath>' + mcGlow(k) + '</defs>';
+    s += '<rect width="100" height="100" fill="url(#pq' + k + ')"/><circle cx="74" cy="80" r="12" fill="#fff3c4" opacity=".95"/>';
+    s += '<ellipse cx="22" cy="58" rx="14" ry="3" fill="#fff" opacity=".35"/><ellipse cx="82" cy="30" rx="12" ry="2.5" fill="#fff" opacity=".3"/>';
+    s += '<rect y="84" width="100" height="16" fill="#1e5a8a"/><path d="M8 86 Q20 78 34 86Z" fill="#2e7d32"/><path d="M22 84 Q24 76 28 72" stroke="#1b3a0a" stroke-width="1.2" fill="none"/><path d="M28 72 q-5 -1 -8 2 M28 72 q5 -2 8 1 M28 72 q-2 -4 -6 -5" stroke="#1b3a0a" stroke-width="1.2" fill="none"/>';
+    s += '<rect x="60" y="89" width="22" height="1.4" fill="#fff3c4" opacity=".6"/><rect x="64" y="93" width="14" height="1.2" fill="#fff3c4" opacity=".4"/>';
+    s += '<g><animateTransform attributeName="transform" type="rotate" values="-6 50 18;6 50 18;-6 50 18" dur="4s" repeatCount="indefinite"/>';
+    s += '<g clip-path="url(#pd' + k + ')">';
+    ['#ff5252', '#fafafa', '#ff5252', '#fafafa', '#ff5252', '#fafafa'].forEach((c, i) => (s += '<rect x="' + (16 + i * 11.34).toFixed(2) + '" y="0" width="11.4" height="50" fill="' + c + '"/>'));
+    s += '<ellipse cx="44" cy="18" rx="20" ry="5" fill="#fff" opacity=".3"/></g><path d="' + D + '" fill="none" stroke="#0b0b12" stroke-width="2.2" stroke-linejoin="round"/>';
+    s += '<g stroke="#263238" stroke-width=".8">' + [16, 33, 50, 67, 84].map((x) => '<line x1="' + x + '" y1="40" x2="50" y2="65"/>').join('') + '</g>';
+    s += '<g fill="#1b1b2b"><circle cx="50" cy="68" r="3"/><path d="M46.5 71 L53.5 71 L54.5 81 L51.2 81 L50 76 L48.8 81 L45.5 81Z"/></g></g>';
+    return s + mcMoldura(MC_RAR.r);
+  },
+  av_airdrop: (k) => {
+    let s = mcFundo(k, '#1e88e5', '#071a33', '#90caf9', 47);
+    s += '<ellipse cx="51" cy="88" rx="24" ry="4" fill="#ff1744" opacity=".35"/>';
+    for (let i = 0; i < 7; i++) {
+      const b = (i * 0.45).toFixed(2);
+      s += '<circle cx="' + (74 + (i % 3) * 3) + '" cy="82" r="4" fill="#ff1744" opacity="0"><animate attributeName="cy" values="82;22" dur="3.1s" begin="' + b + 's" repeatCount="indefinite"/><animate attributeName="r" values="3;11" dur="3.1s" begin="' + b + 's" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="3.1s" begin="' + b + 's" repeatCount="indefinite"/><animate attributeName="cx" values="' + (74 + (i % 3) * 3) + ';' + (86 + (i % 3) * 4) + '" dur="3.1s" begin="' + b + 's" repeatCount="indefinite"/></circle>';
+    }
+    s += '<g><animateTransform attributeName="transform" type="translate" values="0 -1;0 2;0 -1" dur="2.6s" repeatCount="indefinite"/>';
+    s += '<path d="M24 26 Q26 4 50 3 Q74 4 76 26 Q68 22 59 26 Q50 22 41 26 Q32 22 24 26Z" fill="#eceff1" stroke="#0b0b12" stroke-width="2"/><path d="M41 26 Q43 6 50 3 Q57 6 59 26 Q50 22 41 26Z" fill="#ff5252"/>';
+    s += '<g stroke="#cfd8dc" stroke-width=".8"><line x1="24" y1="26" x2="30" y2="48"/><line x1="41" y1="26" x2="50" y2="41"/><line x1="59" y1="26" x2="50" y2="41"/><line x1="76" y1="26" x2="72" y2="46"/></g>';
+    s += '<polygon points="30,48 50,41 72,46 52,54" fill="#bcaaa4" stroke="#0b0b12" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<polygon points="30,48 52,54 52,84 30,76" fill="#8d6e63" stroke="#0b0b12" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<polygon points="52,54 72,46 72,75 52,84" fill="#6d4c41" stroke="#0b0b12" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<path d="M30 58 L52 64 M30 67 L52 74 M52 64 L72 56 M52 74 L72 66" stroke="#4e342e" stroke-width="1.1"/>';
+    s += '<polygon points="31,61 51,67 51,71 31,65" fill="#ffca28"/><path d="M34 62 L36 66.5 M39 63.5 L41 68 M44 65 L46 69.5 M49 66.4 L50.5 70" stroke="#0b0b12" stroke-width="1.6"/>';
+    s += '<path d="M62 57 l2 4.5 l4.8 .4 l-3.6 3 l1.2 4.7 l-4.4 -2.6 l-4.4 2.6 l1.2 -4.7 l-3.6 -3 l4.8 -.4z" fill="#fff" opacity=".85"/>';
+    s += '<g fill="#b0bec5" stroke="#0b0b12" stroke-width="1"><rect x="29" y="46" width="5" height="5"/><rect x="49.5" y="81" width="5" height="5"/><rect x="69.5" y="44" width="5" height="5"/></g></g>';
+    return s + mcMoldura(MC_RAR.e);
+  },
+  av_armas: (k) => {
+    let s = mcFundo(k, '#455a64', '#0d1317', '#ffca28', 53);
+    s += '<defs><linearGradient id="as' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#90a4ae"/><stop offset="1" stop-color="#1c2a30"/></linearGradient></defs>';
+    s += '<path d="M50 16 L77 24 L77 50 C77 69 66 81 50 89 C34 81 23 69 23 50 L23 24 Z" fill="url(#as' + k + ')" stroke="#0b0b12" stroke-width="2.4"/>';
+    s += '<path d="M50 21 L72 28 L72 50 C72 66 63 76 50 83 C37 76 28 66 28 50 L28 28 Z" fill="none" stroke="#ffca28" stroke-width="1.2" opacity=".8"/>';
+    const fol = [
+      [42, 93, 70],
+      [35, 89, 52],
+      [28.5, 83, 40],
+      [23.5, 76, 28],
+      [20.5, 68, 15],
+      [19, 60, 4],
+      [19, 52, -8],
+    ];
+    for (const sg of [1, -1])
+      fol.forEach(([x, y, a]) => {
+        const X = sg > 0 ? x : 100 - x,
+          A = sg > 0 ? a : 180 - a;
+        s += '<ellipse cx="' + X + '" cy="' + y + '" rx="5.2" ry="2.3" transform="rotate(' + A + ' ' + X + ' ' + y + ')" fill="#ffca28" stroke="#7a4a00" stroke-width="1"/>';
+      });
+    s += '<g transform="translate(50 52) rotate(-38) scale(1.05)">' + rifleSil('#37474f') + '</g>';
+    s += '<g transform="translate(50 52) scale(-1 1) rotate(-38) scale(1.05)">' + rifleSil('#455a64') + '</g>';
+    s += '<path d="M50 5 l2.4 5 l5.4 .6 l-4 3.7 l1.1 5.3 l-4.9 -2.7 l-4.9 2.7 l1.1 -5.3 l-4 -3.7 l5.4 -.6z" fill="#ffd54f" stroke="#7a4a00" stroke-width="1" filter="url(#mcG' + k + ')"/>';
+    return s + mcMoldura(MC_RAR.e);
+  },
+  av_bala: (k) => {
+    let s = mcFundo(k, '#ff6d00', '#2a0c00', '#ffd180', 59);
+    s +=
+      '<defs><linearGradient id="bf' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff1744" stop-opacity="0"/><stop offset=".55" stop-color="#ff6d00"/><stop offset="1" stop-color="#ffea00"/></linearGradient>' +
+      '<linearGradient id="bb' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e0a800"/><stop offset="1" stop-color="#6b4200"/></linearGradient>' +
+      '<linearGradient id="bc' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffccbc"/><stop offset=".45" stop-color="#e64a19"/><stop offset="1" stop-color="#6d1b00"/></linearGradient></defs>';
+    s += '<g transform="translate(52 52) rotate(-35)">';
+    s += '<path d="M-52 0 Q-32 -17 -12 -10 L-12 10 Q-32 17 -52 0Z" fill="url(#bf' + k + ')"><animate attributeName="d" values="M-52 0 Q-32 -17 -12 -10 L-12 10 Q-32 17 -52 0Z;M-46 0 Q-30 -13 -12 -10 L-12 10 Q-30 13 -46 0Z;M-52 0 Q-32 -17 -12 -10 L-12 10 Q-32 17 -52 0Z" dur=".5s" repeatCount="indefinite"/></path>';
+    s += '<path d="M-34 0 Q-22 -8 -12 -6 L-12 6 Q-22 8 -34 0Z" fill="#fff59d" opacity=".85"/>';
+    s += '<g stroke="#fff" stroke-width="1.3" opacity=".5" stroke-linecap="round"><line x1="-46" y1="-15" x2="-22" y2="-15"/><line x1="-40" y1="15" x2="-20" y2="15"/><line x1="-56" y1="6" x2="-44" y2="6"/></g>';
+    s += '<rect x="-14.5" y="-9" width="3.4" height="18" rx="1" fill="url(#bb' + k + ')" stroke="#0b0b12" stroke-width="1.8"/>';
+    s += '<rect x="-12" y="-8" width="23" height="16" rx="1.5" fill="url(#bb' + k + ')" stroke="#0b0b12" stroke-width="2"/>';
+    s += '<path d="M11 -8 Q31 -6 36 0 Q31 6 11 8 Z" fill="url(#bc' + k + ')" stroke="#0b0b12" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<rect x="-10" y="-5.5" width="40" height="2.4" rx="1.2" fill="#fff" opacity=".35"/></g>';
+    [
+      [80, 22],
+      [70, 14],
+      [86, 34],
+      [20, 76],
+    ].forEach(([x, y], i) => (s += '<circle cx="' + x + '" cy="' + y + '" r="1.5" fill="#ffea00" filter="url(#mcG' + k + ')"><animate attributeName="opacity" values="0;1;0" dur="1s" begin="' + i * 0.25 + 's" repeatCount="indefinite"/></circle>'));
+    return s + mcMoldura(MC_RAR.e);
+  },
+  av_fenix: (k) => {
+    let s = mcFundo(k, '#d84315', '#1a0500', '#ffab00', 61);
+    s += '<defs><linearGradient id="fx' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffea00"/><stop offset=".45" stop-color="#ff6d00"/><stop offset="1" stop-color="#b71c1c"/></linearGradient></defs>';
+    s += '<circle cx="50" cy="46" r="30" fill="#ffab00" opacity=".22"><animate attributeName="r" values="27;35;27" dur="2.4s" repeatCount="indefinite"/></circle>';
+    s += mcSym(
+      mcP('54,44 70,24 95,12 88,27 98,30 86,41 96,46 82,52 90,58 74,58 60,61', 'url(#fx' + k + ')') +
+        mcF('56,46 71,30 86,21 80,33 88,37 77,45 82,50 66,55', '#ffd54f', 0.65) +
+        mcP('50,62 56,62 63,80 58,78 61,95 54,86 50,98', '#ff6d00') +
+        mcF('50,66 54,66 57,82 53,80 50,90', '#ffea00') +
+        mcP('50,30 56,34 58,46 56,62 50,66', '#ff8f00') +
+        mcF('50,34 54,36 55,48 50,52', '#ffd54f', 0.7) +
+        mcP('53,20 61,7 59,17 65,12 58,23', '#ff3d00') +
+        mcP('50,17 55,20 56,28 52,32 50,32', '#ffb300') +
+        mcP('50,26 52.5,28 50,34', '#fff3c4') +
+        '<circle cx="53.6" cy="23.4" r="1.2" fill="#fff" filter="url(#mcG' + k + ')"/>',
+    );
+    for (let i = 0; i < 6; i++) {
+      const x = 22 + i * 11,
+        d = (2 + (i % 3) * 0.5).toFixed(1);
+      s += '<circle cx="' + x + '" cy="96" r="1.3" fill="#ffd54f"><animate attributeName="cy" values="98;30" dur="' + d + 's" begin="' + (i * 0.33).toFixed(2) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="' + d + 's" begin="' + (i * 0.33).toFixed(2) + 's" repeatCount="indefinite"/></circle>';
+    }
+    return s + mcMoldura(MC_RAR.l);
+  },
+  av_uivo: (k) => {
+    let s = '<defs><linearGradient id="uv' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1b3d"/><stop offset="1" stop-color="#4527a0"/></linearGradient>' + mcGlow(k) + '</defs>';
+    s += '<rect width="100" height="100" fill="url(#uv' + k + ')"/>';
+    for (let i = 0; i < 22; i++) s += '<circle cx="' + ((i * 41) % 97) + '" cy="' + ((i * 29) % 60) + '" r="' + (0.4 + (i % 3) * 0.3) + '" fill="#fff" opacity=".7"/>';
+    s += '<circle cx="56" cy="40" r="35" fill="#fff8e1" opacity=".12"/><circle cx="56" cy="40" r="27" fill="#fff8e1"/>';
+    s += '<circle cx="64" cy="32" r="4" fill="#ece3c8"/><circle cx="48" cy="48" r="5.5" fill="#ece3c8"/><circle cx="66" cy="52" r="3" fill="#ece3c8"/><circle cx="52" cy="28" r="2" fill="#ece3c8"/>';
+    s += '<g fill="#120a26" transform="translate(8 0)"><path d="M36,88 L38,74 L41,64 L43,55 L42,47 L40,40 L37,33 L33,26 L30,21 L33,21 L37,24 L40,22 L41,16 L44,22 L46,19.5 L47,26 L49,31 L50,37 L53,45 L58,52 L62,60 L64,70 L70,74 L75,80 L68,80.5 L64,78 L64,88 Z"/></g>';
+    s += '<polygon points="12,100 22,86 40,83 58,85 74,84 90,100" fill="#120a26"/>';
+    s += '<ellipse cx="50" cy="94" rx="50" ry="6" fill="#b39ddb" opacity=".25"><animateTransform attributeName="transform" type="translate" values="-6 0;6 0;-6 0" dur="7s" repeatCount="indefinite"/></ellipse>';
+    return s + mcMoldura(MC_RAR.e);
+  },
+  av_coroa_fogo: (k) => {
+    let s = mcFundo(k, '#ff6f00', '#1f0a00', '#ffd54f', 67);
+    s +=
+      '<defs><linearGradient id="cg' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c0"/><stop offset=".5" stop-color="#f2b62c"/><stop offset=".52" stop-color="#b07400"/><stop offset="1" stop-color="#7a4a00"/></linearGradient>' +
+      '<linearGradient id="cf' + k + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff2a00"/><stop offset=".6" stop-color="#ff9a1a"/><stop offset="1" stop-color="#ffe680"/></linearGradient></defs>';
+    s += '<path d="M18 72 C10 52 24 40 20 18 C32 30 34 38 38 40 C36 24 46 14 48 2 C56 14 60 26 58 38 C64 32 66 24 74 14 C76 34 92 46 82 72Z" fill="url(#cf' + k + ')"><animate attributeName="opacity" values="1;.78;.95;1" dur=".7s" repeatCount="indefinite"/></path>';
+    s += '<path d="M20 74 L15 36 L32 52 L50 25 L68 52 L85 36 L80 74 Z" fill="url(#cg' + k + ')" stroke="#5d3a00" stroke-width="2.4" stroke-linejoin="round"/>';
+    s += '<polygon points="24,70 20,44 32,58" fill="#fff" opacity=".28"/>';
+    s += '<rect x="19" y="68" width="62" height="13" rx="2" fill="url(#cg' + k + ')" stroke="#5d3a00" stroke-width="2.2"/>';
+    s += '<circle cx="34" cy="74.5" r="3.6" fill="#e53935" stroke="#5d3a00" stroke-width="1.2"/><circle cx="50" cy="74.5" r="4.4" fill="#1e88e5" stroke="#5d3a00" stroke-width="1.2"/><circle cx="66" cy="74.5" r="3.6" fill="#43a047" stroke="#5d3a00" stroke-width="1.2"/>';
+    s += '<circle cx="33" cy="73.3" r="1" fill="#fff" opacity=".8"/><circle cx="48.8" cy="73" r="1.2" fill="#fff" opacity=".8"/><circle cx="65" cy="73.3" r="1" fill="#fff" opacity=".8"/>';
+    [
+      [15, 36, 3.6],
+      [50, 25, 4.2],
+      [85, 36, 3.6],
+      [32, 52, 2.4],
+      [68, 52, 2.4],
+    ].forEach(([x, y, r]) => (s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff3c4" stroke="#5d3a00" stroke-width="1.2"/>'));
+    s += '<path d="M50 40 l3 6 l-3 6 l-3 -6z" fill="#e53935" stroke="#5d3a00" stroke-width="1"/>';
+    [
+      [26, 22],
+      [78, 20],
+      [88, 60],
+    ].forEach(([x, y], i) => (s += '<path d="M' + x + ' ' + (y - 4) + ' L' + (x + 1.2) + ' ' + y + ' L' + x + ' ' + (y + 4) + ' L' + (x - 1.2) + ' ' + y + 'Z M' + (x - 4) + ' ' + y + ' L' + x + ' ' + (y - 1.2) + ' L' + (x + 4) + ' ' + y + ' L' + x + ' ' + (y + 1.2) + 'Z" fill="#fff8e1"><animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="' + i * 0.5 + 's" repeatCount="indefinite"/></path>'));
+    return s + mcMoldura(MC_RAR.l);
+  },
+  av_as: (k) => {
+    let s = mcFundo(k, '#2e7d32', '#06200a', '#a5d6a7', 71);
+    s += '<g transform="rotate(-15 50 54)"><rect x="24" y="22" width="44" height="64" rx="5" fill="#b71c1c" stroke="#0b0b12" stroke-width="2"/><rect x="28" y="26" width="36" height="56" rx="3" fill="none" stroke="#ffcdd2" stroke-width="1" stroke-dasharray="2 2"/><path d="M46 44 l6 10 l-6 10 l-6 -10z" fill="#ffcdd2" opacity=".7"/></g>';
+    s += '<g transform="rotate(11 50 54)"><rect x="30" y="18" width="46" height="66" rx="5" fill="#fafafa" stroke="#0b0b12" stroke-width="2.2"/><rect x="33" y="21" width="40" height="60" rx="3" fill="none" stroke="#ffca28" stroke-width="1.3"/>';
+    s += '<path d="M53 35 C46 43 39 47 39 54 C39 59.5 45 62.5 50 59 L47.5 67 L58.5 67 L56 59 C61 62.5 67 59.5 67 54 C67 47 60 43 53 35Z" fill="#0b0b12"/><path d="M50 42 C47 45 44 48 43.5 51" stroke="#fff" stroke-width="1.3" fill="none" opacity=".5"/>';
+    s += '<text x="37" y="32" font-size="10" font-weight="900" fill="#0b0b12" font-family="sans-serif">A</text><text x="69" y="76" font-size="10" font-weight="900" fill="#0b0b12" font-family="sans-serif" transform="rotate(180 69 72.5)">A</text></g>';
+    [
+      [22, 18],
+      [82, 26],
+      [84, 84],
+    ].forEach(([x, y], i) => (s += '<path d="M' + x + ' ' + (y - 4) + ' L' + (x + 1.2) + ' ' + y + ' L' + x + ' ' + (y + 4) + ' L' + (x - 1.2) + ' ' + y + 'Z M' + (x - 4) + ' ' + y + ' L' + x + ' ' + (y - 1.2) + ' L' + (x + 4) + ' ' + y + ' L' + x + ' ' + (y + 1.2) + 'Z" fill="#ffd54f"><animate attributeName="opacity" values="0;1;0" dur="1.6s" begin="' + i * 0.5 + 's" repeatCount="indefinite"/></path>'));
+    return s + mcMoldura(MC_RAR.r);
+  },
+  av_pororoca: (k) => {
+    let s =
+      '<defs><linearGradient id="pc' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb74d"/><stop offset="1" stop-color="#fff3e0"/></linearGradient><linearGradient id="pv' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3f7"/><stop offset=".55" stop-color="#0288d1"/><stop offset="1" stop-color="#01579b"/></linearGradient></defs>';
+    s += '<rect width="100" height="100" fill="url(#pc' + k + ')"/><circle cx="22" cy="22" r="9" fill="#fff8e1"/>';
+    s += '<path d="M0 54 Q8 48 16 52 Q24 46 32 51 Q40 47 48 52 L48 60 L0 60Z" fill="#33691e"/>';
+    s += '<path d="M0 100 L0 64 Q20 58 34 46 Q48 30 66 27 Q84 26 89 40 Q91 51 80 53 Q79 43 69 43 Q57 45 53 61 Q49 79 61 100 Z" fill="url(#pv' + k + ')" stroke="#01579b" stroke-width="2"/>';
+    s += '<path d="M10 70 Q30 64 46 54 Q42 70 46 100 L20 100Z" fill="#01579b" opacity=".3"/>';
+    s += '<path d="M34 46 Q48 30 66 27 Q84 26 89 40 Q91 51 80 53" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M80 53 Q79 43 69 43" stroke="#e1f5fe" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+    [
+      [70, 24],
+      [80, 24],
+      [88, 30],
+      [58, 28],
+      [92, 40],
+      [48, 34],
+    ].forEach(([x, y], i) => (s += '<circle cx="' + x + '" cy="' + y + '" r="1.7" fill="#fff"><animate attributeName="cy" values="' + y + ';' + (y - 9) + ';' + y + '" dur="' + (1 + (i % 3) * 0.3) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="' + (1 + (i % 3) * 0.3) + 's" repeatCount="indefinite"/></circle>'));
+    s += '<path d="M0 92 Q25 86 50 92 T100 90 V100 H0Z" fill="#0277bd"/><path d="M0 89 Q25 83 50 89 T100 87" stroke="#fff" stroke-width="2.5" fill="none" opacity=".85"><animateTransform attributeName="transform" type="translate" values="0 0;-8 0;0 0" dur="2s" repeatCount="indefinite"/></path>';
+    return s + mcMoldura(MC_RAR.r);
+  },
+  av_molotov: (k) => {
+    let s = mcFundo(k, '#bf360c', '#1a0600', '#ffab40', 73);
+    const B = 'M42 46 L42 38 L44 36 L44 28 L56 28 L56 36 L58 38 L58 46 C66 50 68 58 68 66 L68 88 C68 92 64 94 60 94 L40 94 C36 94 32 92 32 88 L32 66 C32 58 34 50 42 46Z';
+    s +=
+      '<defs><clipPath id="mb' + k + '"><path d="' + B + '"/></clipPath><linearGradient id="mf' + k + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff2a00"/><stop offset=".6" stop-color="#ff9a1a"/><stop offset="1" stop-color="#ffe680"/></linearGradient></defs>';
+    s += '<path d="M50 2 C64 10 66 20 59 28 C57 22 53 21 50 26 C47 21 43 22 41 28 C34 20 36 10 50 2Z" fill="url(#mf' + k + ')" filter="url(#mcG' + k + ')"><animate attributeName="d" values="M50 2 C64 10 66 20 59 28 C57 22 53 21 50 26 C47 21 43 22 41 28 C34 20 36 10 50 2Z;M48 4 C60 10 64 20 59 28 C57 22 53 21 50 26 C47 21 43 22 41 28 C36 18 40 10 48 4Z;M50 2 C64 10 66 20 59 28 C57 22 53 21 50 26 C47 21 43 22 41 28 C34 20 36 10 50 2Z" dur=".6s" repeatCount="indefinite"/></path>';
+    s += '<path d="' + B + '" fill="#2e7d32" opacity=".92"/>';
+    s += '<g clip-path="url(#mb' + k + ')"><path d="M20 64 Q35 60 50 64 T80 64 V100 H20Z" fill="#ff8f00" opacity=".8"><animateTransform attributeName="transform" type="translate" values="0 0;-6 1;0 0" dur="1.8s" repeatCount="indefinite"/></path></g>';
+    s += '<path d="' + B + '" fill="none" stroke="#0b0b12" stroke-width="2.4" stroke-linejoin="round"/>';
+    s += '<rect x="35" y="70" width="30" height="13" rx="1.5" fill="#efebe9" stroke="#0b0b12" stroke-width="1.6"/><path d="M41 73 L59 80 M59 73 L41 80" stroke="#c62828" stroke-width="2.2"/>';
+    s += '<path d="M37 54 Q36 62 36 70" stroke="#fff" stroke-width="2.5" fill="none" opacity=".35" stroke-linecap="round"/>';
+    s += '<path d="M44 30 L42 18 L48 22 L51 15 L55 22 L56 30Z" fill="#d7ccc8" stroke="#0b0b12" stroke-width="1.8" stroke-linejoin="round"/>';
+    return s + mcMoldura(MC_RAR.e);
+  },
+};
+Object.assign(MASC, AV220);
+AVATARS.push(
+  { id: 'av_as', name: 'Ás de Espadas', ic: '🂡', rar: 'r', p: 850, c: '#2e7d32', svg: (k) => MASC.av_as(k) },
+  { id: 'av_granada', name: 'Granada', ic: '💣', rar: 'r', p: 850, c: '#7cb342', svg: (k) => MASC.av_granada(k) },
+  { id: 'av_paraquedas', name: 'Paraquedas', ic: '🪂', rar: 'r', p: 900, c: '#3949ab', svg: (k) => MASC.av_paraquedas(k) },
+  { id: 'av_pororoca', name: 'Pororoca', ic: '🌊', rar: 'r', p: 900, c: '#0288d1', svg: (k) => MASC.av_pororoca(k) },
+  { id: 'av_luneta', name: 'Na Luneta', ic: '🔭', rar: 'e', p: 1500, c: '#37474f', svg: (k) => MASC.av_luneta(k) },
+  { id: 'av_airdrop', name: 'Airdrop', ic: '📦', rar: 'e', p: 1500, c: '#1e88e5', svg: (k) => MASC.av_airdrop(k) },
+  { id: 'av_bala', name: 'Bala de Fogo', ic: '🔥', rar: 'e', p: 1600, c: '#ff6d00', svg: (k) => MASC.av_bala(k) },
+  { id: 'av_molotov', name: 'Molotov', ic: '🍾', rar: 'e', p: 1600, c: '#bf360c', svg: (k) => MASC.av_molotov(k) },
+  { id: 'av_uivo', name: 'Uivo na Lua', ic: '🌕', rar: 'e', p: 1700, c: '#4527a0', svg: (k) => MASC.av_uivo(k) },
+  { id: 'av_armas', name: 'Armas Cruzadas', ic: '⚔️', rar: 'e', p: 1800, c: '#455a64', svg: (k) => MASC.av_armas(k) },
+  { id: 'av_coroa_fogo', name: 'Coroa de Fogo', ic: '👑', rar: 'l', p: 3000, c: '#ff6f00', svg: (k) => MASC.av_coroa_fogo(k) },
+  { id: 'av_fenix', name: 'Fênix', ic: '🐦‍🔥', rar: 'l', p: 3200, c: '#d84315', svg: (k) => MASC.av_fenix(k) },
+);
+
+/* ---------- banners caprichados ---------- */
+const bnBrilho = (x, y, c, dur, bg) => '<path d="M' + x + ' ' + (y - 5) + ' L' + (x + 1.4) + ' ' + y + ' L' + x + ' ' + (y + 5) + ' L' + (x - 1.4) + ' ' + y + 'Z M' + (x - 5) + ' ' + y + ' L' + x + ' ' + (y - 1.4) + ' L' + (x + 5) + ' ' + y + ' L' + x + ' ' + (y + 1.4) + 'Z" fill="' + c + '" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="' + dur + 's" begin="' + bg + 's" repeatCount="indefinite"/></path>';
+Object.assign(BN_ART2, {
+  bn_pororoca(g, R) {
+    const k = ++_avN;
+    let d = g('#ff8a65', '#ffe0b2', '#ffb74d', 1) + '<linearGradient id="pw' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3f7"/><stop offset=".5" stop-color="#0288d1"/><stop offset="1" stop-color="#01579b"/></linearGradient>',
+      s = '<circle cx="112" cy="36" r="30" fill="#fff3c4" opacity=".25"/><circle cx="112" cy="36" r="17" fill="#fff3c4"/>';
+    for (let i = 0; i < 4; i++) {
+      const x = 40 + i * 22 + R() * 10,
+        y = 18 + R() * 14;
+      s += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' q4 -4 8 0 q4 -4 8 0" stroke="#4e342e" stroke-width="1.3" fill="none"/>';
+    }
+    let p = 'M0 62 L0 54';
+    for (let x = 0; x <= 300; x += 10) p += ' Q' + (x + 5) + ' ' + (46 + R() * 6).toFixed(0) + ' ' + (x + 10) + ' ' + (52 + R() * 3).toFixed(0);
+    s += '<path d="' + p + ' L300 62Z" fill="#2e5d32"/><rect y="60" width="300" height="40" fill="#3a8fb7"/>';
+    s += '<rect x="92" y="63" width="40" height="1.6" fill="#fff3c4" opacity=".7"/><rect x="98" y="68" width="28" height="1.4" fill="#fff3c4" opacity=".5"/><rect x="104" y="73" width="16" height="1.2" fill="#fff3c4" opacity=".35"/>';
+    s += '<path d="M106 100 L110 80 Q150 74 186 58 Q222 40 250 26 Q276 16 292 28 Q303 38 294 50 Q286 58 274 54 Q280 44 270 40 Q252 38 238 56 Q224 76 230 100 Z" fill="url(#pw' + k + ')" stroke="#01579b" stroke-width="1.5"/>';
+    s += '<path d="M150 78 Q190 64 222 48 Q238 41 246 46 Q232 60 226 80 L226 100 L170 100Z" fill="#01579b" opacity=".35"/>';
+    s += '<path d="M186 58 Q222 40 250 26 Q276 16 292 28 Q303 38 294 50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M160 70 Q200 54 232 38" stroke="#e1f5fe" stroke-width="1.6" fill="none" opacity=".7"/>';
+    s += '<path d="M294 50 Q286 58 274 54 Q280 44 270 40" stroke="#e1f5fe" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    for (let i = 0; i < 16; i++) {
+      const t = R(),
+        x = 190 + t * 105,
+        y = 54 - t * 30 + R() * 6,
+        du = (0.9 + R() * 0.8).toFixed(2);
+      s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + (1 + R() * 1.4).toFixed(1) + '" fill="#fff"><animate attributeName="cy" values="' + y.toFixed(0) + ';' + (y - 12).toFixed(0) + '" dur="' + du + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="' + du + 's" repeatCount="indefinite"/></circle>';
+    }
+    s += '<g transform="translate(206 52) rotate(-24)"><ellipse cx="0" cy="6" rx="11" ry="2.2" fill="#ffca28" stroke="#3e2723" stroke-width=".8"/><circle cx="1" cy="-8" r="2.2" fill="#1b1b2b"/><path d="M-1 -5.5 L3 -5.5 L4 0 L6 5 L3.5 5 L1.5 1 L-1.5 5 L-4 5 L-2 0Z" fill="#1b1b2b"/><path d="M0 -4 L-6 -2 M2 -4 L8 -6" stroke="#1b1b2b" stroke-width="1.3"/></g>';
+    s += '<path d="M0 93 Q40 86 80 92 T160 90 T240 92 T320 88 V100 H0Z" fill="#e1f5fe" opacity=".85"><animateTransform attributeName="transform" type="translate" values="0 0;-20 0;0 0" dur="4s" repeatCount="indefinite"/></path>';
+    return [d, s];
+  },
+  bn_samauma(g, R) {
+    let s = '';
+    for (let i = 0; i < 26; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 34).toFixed(0) + '" r="' + (0.4 + R() * 0.8).toFixed(1) + '" fill="#fff" opacity="' + (0.4 + R() * 0.5).toFixed(2) + '"/>';
+    s += '<circle cx="66" cy="20" r="14" fill="#fff8e1" opacity=".15"/><circle cx="66" cy="20" r="7.5" fill="#fff8e1"/>';
+    let p = 'M0 100 L0 70';
+    for (let x = 0; x <= 300; x += 12) p += ' Q' + (x + 6) + ' ' + (60 + R() * 10).toFixed(0) + ' ' + (x + 12) + ' ' + (68 + R() * 5).toFixed(0);
+    s += '<path d="' + p + ' L300 100Z" fill="#2a1a3d"/>';
+    const T = '#120822';
+    s += '<g fill="' + T + '"><path d="M214 100 L216 70 L212 52 L220 55 L221 40 L229 40 L230 55 L238 52 L234 70 L236 100Z"/><path d="M196 100 Q210 92 216 78 L220 100Z"/><path d="M254 100 Q240 92 234 78 L230 100Z"/>';
+    s += '<path d="M221 44 L196 36 L198 33 L222 40Z"/><path d="M229 44 L256 35 L257 38 L229 48Z"/>';
+    [
+      [225, 32, 64, 13],
+      [188, 37, 30, 9],
+      [263, 37, 30, 9],
+      [225, 22, 40, 10],
+      [204, 27, 24, 8],
+      [248, 26, 26, 8],
+      [172, 40, 14, 5],
+      [279, 40, 14, 5],
+    ].forEach(([x, y, a, b]) => (s += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '"/>'));
+    s += '</g>';
+    let q = 'M0 100 L0 86';
+    for (let x = 0; x <= 300; x += 8) q += ' Q' + (x + 4) + ' ' + (76 + R() * 9).toFixed(0) + ' ' + (x + 8) + ' ' + (84 + R() * 4).toFixed(0);
+    s += '<path d="' + q + ' L300 100Z" fill="#1d1030"/>';
+    s += '<rect y="92" width="300" height="8" fill="#3a2a66"/><rect x="40" y="94" width="50" height="1" fill="#ffab91" opacity=".6"/><rect x="150" y="96" width="70" height="1" fill="#ffab91" opacity=".4"/>';
+    for (let i = 0; i < 26; i++) {
+      const x = 110 + R() * 190,
+        y = 30 + R() * 58,
+        du = (1.5 + R() * 2).toFixed(2),
+        bg = (R() * 3).toFixed(2);
+      s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="1.2" fill="#eeff41" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="' + du + 's" begin="' + bg + 's" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;' + ((R() - 0.5) * 8).toFixed(1) + ' ' + ((R() - 0.5) * 6).toFixed(1) + ';0 0" dur="' + (3 + R() * 3).toFixed(1) + 's" repeatCount="indefinite"/></circle>';
+    }
+    [
+      [120, 30, '#e53935'],
+      [140, 22, '#1e88e5'],
+    ].forEach(([x, y, c], i) => {
+      s += '<g transform="translate(' + x + ' ' + y + ')"><animateTransform attributeName="transform" type="translate" values="' + x + ' ' + y + ';' + (x + 30) + ' ' + (y - 6) + ';' + x + ' ' + y + '" dur="' + (9 + i * 2) + 's" repeatCount="indefinite"/><path d="M0 0 Q5 -6 10 0 Q5 -2 0 0Z M10 0 Q15 -6 20 0 Q15 -2 10 0Z" fill="' + c + '"/><path d="M9 0 L11 0 L10 6Z" fill="' + c + '"/></g>';
+    });
+    return [g('#1a0f3d', '#ff8a50', '#7b2d6b', 1), s];
+  },
+  bn_mira(g, R) {
+    const k = ++_avN;
+    let d = g('#020814', '#0b1f3a', '#081428', 1) + '<radialGradient id="mrF' + k + '"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#b3e5fc" stop-opacity=".8"/><stop offset="1" stop-color="#b3e5fc" stop-opacity="0"/></radialGradient>',
+      s = '';
+    for (let i = 0; i < 40; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 50).toFixed(0) + '" r="' + (0.3 + R() * 0.8).toFixed(1) + '" fill="#fff" opacity="' + (0.3 + R() * 0.6).toFixed(2) + '"/>';
+    s += '<circle cx="40" cy="20" r="10" fill="#e3f2fd"/><ellipse cx="48" cy="22" rx="26" ry="4" fill="#0b1f3a" opacity=".8"/>';
+    [
+      [70, 9],
+      [140, 12],
+    ].forEach(([x, du]) => (s += '<polygon points="' + (x - 2) + ',100 ' + (x + 2) + ',100 ' + (x + 22) + ',0 ' + (x - 22) + ',0" fill="#bbdefb" opacity=".1"><animateTransform attributeName="transform" type="rotate" values="-25 ' + x + ' 100;25 ' + x + ' 100;-25 ' + x + ' 100" dur="' + du + 's" repeatCount="indefinite"/></polygon>'));
+    for (let x = -4; x < 300; ) {
+      const w = 10 + R() * 14,
+        h = 22 + R() * 26;
+      s += '<rect x="' + x.toFixed(0) + '" y="' + (100 - h).toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" fill="#10233f"/>';
+      for (let j = 0; j < 4; j++) if (R() < 0.5) s += '<rect x="' + (x + 2 + R() * (w - 5)).toFixed(0) + '" y="' + (100 - h + 4 + R() * (h - 8)).toFixed(0) + '" width="2" height="2" fill="#ffe082" opacity=".55"/>';
+      x += w + 1;
+    }
+    for (let x = -6; x < 230; ) {
+      const w = 14 + R() * 18,
+        h = 12 + R() * 22;
+      s += '<rect x="' + x.toFixed(0) + '" y="' + (100 - h).toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" fill="#06101e"/>';
+      for (let j = 0; j < 3; j++) if (R() < 0.45) s += '<rect x="' + (x + 2 + R() * (w - 5)).toFixed(0) + '" y="' + (100 - h + 3 + R() * (h - 6)).toFixed(0) + '" width="2.4" height="2.4" fill="#ffca28" opacity=".7"/>';
+      x += w + 2;
+    }
+    s += '<rect x="238" y="34" width="40" height="66" fill="#040b16"/><rect x="236" y="32" width="44" height="3" fill="#040b16"/><line x1="270" y1="32" x2="270" y2="10" stroke="#040b16" stroke-width="1.6"/>';
+    s += '<circle cx="270" cy="10" r="1.6" fill="#ff1744"><animate attributeName="opacity" values="1;.1;1" dur="1.4s" repeatCount="indefinite"/></circle>';
+    for (let i = 0; i < 6; i++) s += '<rect x="' + (243 + (i % 3) * 11) + '" y="' + (44 + Math.floor(i / 3) * 14) + '" width="4" height="5" fill="#ffca28" opacity=".35"/>';
+    s += '<g fill="#040b16"><path d="M248 31 L270 29 L274 31 L272 32 L248 32Z"/><circle cx="252" cy="28.5" r="2.4"/><rect x="232" y="28.4" width="18" height="1.4"/><rect x="244" y="26.2" width="6" height="2" rx="1"/></g>';
+    s += '<line x1="245" y1="27" x2="86" y2="74" stroke="#ff1744" stroke-width=".9"><animate attributeName="opacity" values=".25;.8;.25" dur="2s" repeatCount="indefinite"/></line><circle cx="86" cy="74" r="2" fill="#ff1744"><animate attributeName="r" values="1.4;2.6;1.4" dur="2s" repeatCount="indefinite"/></circle>';
+    s += '<circle cx="245" cy="27" r="6" fill="url(#mrF' + k + ')"><animate attributeName="r" values="3;11;3" dur="3s" repeatCount="indefinite"/></circle><path d="M231 27 L259 27 M245 22 L245 32" stroke="#e1f5fe" stroke-width=".8" opacity=".8"/>';
+    s += '<g stroke="#90caf9" stroke-width=".6" opacity=".3"><animateTransform attributeName="transform" type="translate" values="4 -14;-4 14" dur=".55s" repeatCount="indefinite"/>';
+    for (let i = 0; i < 40; i++) {
+      const x = R() * 320,
+        y = R() * 100;
+      s += '<line x1="' + x.toFixed(0) + '" y1="' + y.toFixed(0) + '" x2="' + (x - 3).toFixed(0) + '" y2="' + (y + 9).toFixed(0) + '"/>';
+    }
+    s += '</g>';
+    return [d, s];
+  },
+  bn_airdrop(g, R) {
+    let s = '<circle cx="80" cy="88" r="32" fill="#ffcc80" opacity=".35"/><circle cx="80" cy="88" r="20" fill="#fff3c4"/>';
+    for (let i = 0; i < 5; i++) s += '<rect x="' + (R() * 260).toFixed(0) + '" y="' + (40 + R() * 36).toFixed(0) + '" width="' + (40 + R() * 60).toFixed(0) + '" height="2.4" rx="1.2" fill="#ffccbc" opacity=".35"/>';
+    s += '<g><animateTransform attributeName="transform" type="translate" values="-30 0;30 -4" dur="14s" repeatCount="indefinite"/><path d="M0 26 Q120 22 238 16" stroke="#fff" stroke-width="2" fill="none" opacity=".5" stroke-dasharray="40 0"/><path d="M0 29 Q120 25 238 19" stroke="#fff" stroke-width="1.2" fill="none" opacity=".3"/>';
+    s += '<g transform="translate(246 16) rotate(-4)" fill="#1a0b2e"><rect x="-14" y="-2.4" width="28" height="4.8" rx="2.4"/><polygon points="-4,0 4,0 -1,-10 -7,-10"/><polygon points="-4,1 4,1 -1,10 -7,10"/><polygon points="9,-1 14,-7 15.5,-7 14,1"/></g></g>';
+    let p = 'M0 100 L0 88';
+    for (let x = 0; x <= 300; x += 15) p += ' Q' + (x + 7) + ' ' + (80 + R() * 8).toFixed(0) + ' ' + (x + 15) + ' ' + (86 + R() * 4).toFixed(0);
+    s += '<path d="' + p + ' L300 100Z" fill="#1a0b2e"/>';
+    for (let i = 0; i < 12; i++) {
+      const bg = (i * 0.32).toFixed(2);
+      s += '<circle cx="160" cy="92" r="4" fill="#ff1744" opacity="0"><animate attributeName="cy" values="92;30" dur="3.8s" begin="' + bg + 's" repeatCount="indefinite"/><animate attributeName="cx" values="160;' + (176 + (i % 4) * 8) + '" dur="3.8s" begin="' + bg + 's" repeatCount="indefinite"/><animate attributeName="r" values="3;13" dur="3.8s" begin="' + bg + 's" repeatCount="indefinite"/><animate attributeName="opacity" values=".75;0" dur="3.8s" begin="' + bg + 's" repeatCount="indefinite"/></circle>';
+    }
+    s += '<circle cx="160" cy="92" r="3" fill="#ff5252"/>';
+    s += '<g><animateTransform attributeName="transform" type="translate" values="0 -2;0 3;0 -2" dur="3s" repeatCount="indefinite"/><g transform="translate(214 48)"><animateTransform attributeName="transform" type="rotate" values="-5;5;-5" dur="4s" repeatCount="indefinite" additive="sum"/>';
+    s += '<path d="M-30 -18 Q-28 -46 0 -48 Q28 -46 30 -18 Q20 -22 10 -18 Q0 -22 -10 -18 Q-20 -22 -30 -18Z" fill="#fafafa" stroke="#1a0b2e" stroke-width="1.6"/><path d="M-10 -18 Q-8 -44 0 -48 Q8 -44 10 -18 Q0 -22 -10 -18Z" fill="#ff5252"/><path d="M-30 -18 Q-28 -40 -20 -44 Q-22 -30 -20 -20Z" fill="#ffca28" opacity=".9"/><path d="M30 -18 Q28 -40 20 -44 Q22 -30 20 -20Z" fill="#ffca28" opacity=".9"/>';
+    s += '<g stroke="#ffe0b2" stroke-width=".7"><line x1="-30" y1="-18" x2="-10" y2="6"/><line x1="-10" y1="-18" x2="-4" y2="4"/><line x1="10" y1="-18" x2="4" y2="4"/><line x1="30" y1="-18" x2="12" y2="6"/></g>';
+    s += '<polygon points="-12,6 0,2 13,5 1,10" fill="#bcaaa4" stroke="#1a0b2e" stroke-width="1.2"/><polygon points="-12,6 1,10 1,26 -12,22" fill="#8d6e63" stroke="#1a0b2e" stroke-width="1.2"/><polygon points="1,10 13,5 13,21 1,26" fill="#6d4c41" stroke="#1a0b2e" stroke-width="1.2"/><polygon points="-11.5,13 0.5,17 0.5,19.5 -11.5,15.5" fill="#ffca28"/></g></g>';
+    return [g('#311b92', '#ff7043', '#ad1457', 1), s];
+  },
+  bn_cyber(g, R) {
+    const k = ++_avN;
+    let d = g('#0a0222', '#3d0a5c', '#1a0638', 1) + '<linearGradient id="cyS' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffab40"/><stop offset="1" stop-color="#ff1f8e"/></linearGradient><filter id="cyB' + k + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>',
+      s = '<circle cx="214" cy="50" r="34" fill="url(#cyS' + k + ')"/>';
+    for (let i = 0; i < 6; i++) s += '<rect x="170" y="' + (54 + i * 6) + '" width="90" height="' + (1.2 + i * 0.7).toFixed(1) + '" fill="#2b0848"/>';
+    const cs = ['#00e5ff', '#ff4081', '#ffd740'];
+    for (let x = -4; x < 300; ) {
+      const w = 12 + R() * 16,
+        h = 26 + R() * 32;
+      s += '<rect x="' + x.toFixed(0) + '" y="' + (92 - h).toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" fill="#1b0b3a"/>';
+      for (let j = 0; j < 6; j++) if (R() < 0.55) s += '<rect x="' + (x + 2 + R() * (w - 5)).toFixed(0) + '" y="' + (92 - h + 3 + R() * (h - 6)).toFixed(0) + '" width="2" height="1.6" fill="' + cs[j % 3] + '" opacity=".55"/>';
+      x += w + 2;
+    }
+    for (let x = -8; x < 300; ) {
+      const w = 18 + R() * 22,
+        h = 14 + R() * 22;
+      s += '<rect x="' + x.toFixed(0) + '" y="' + (92 - h).toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" fill="#0e0424"/>';
+      if (R() < 0.45) {
+        const c = cs[Math.floor(R() * 3)],
+          sy = 92 - h + 4;
+        s += '<rect x="' + (x + 3).toFixed(0) + '" y="' + sy.toFixed(0) + '" width="' + (w - 6).toFixed(0) + '" height="5" fill="none" stroke="' + c + '" stroke-width="2" filter="url(#cyB' + k + ')"/><rect x="' + (x + 3).toFixed(0) + '" y="' + sy.toFixed(0) + '" width="' + (w - 6).toFixed(0) + '" height="5" fill="none" stroke="' + c + '" stroke-width=".8"/>';
+      }
+      x += w + 3;
+    }
+    s += '<g><rect x="262" y="34" width="12" height="40" rx="2" fill="#0e0424" stroke="#00e5ff" stroke-width="2.5" filter="url(#cyB' + k + ')"/><rect x="262" y="34" width="12" height="40" rx="2" fill="#0e0424" stroke="#00e5ff" stroke-width="1"/><text x="268" y="50" font-size="8" font-weight="900" text-anchor="middle" fill="#00e5ff" font-family="sans-serif">W</text><text x="268" y="62" font-size="8" font-weight="900" text-anchor="middle" fill="#00e5ff" font-family="sans-serif">B</text><animate attributeName="opacity" values="1;1;.3;1;1" dur="3s" repeatCount="indefinite"/></g>';
+    [
+      [30, 6, '#ff4081', 1],
+      [44, 8, '#00e5ff', -1],
+      [22, 7, '#ffd740', 1],
+    ].forEach(([y, du, c, dir]) => (s += '<g><animateTransform attributeName="transform" type="translate" values="' + (dir > 0 ? '-40 0;340 0' : '340 0;-40 0') + '" dur="' + du + 's" repeatCount="indefinite"/><rect x="0" y="' + y + '" width="7" height="2.4" rx="1.2" fill="' + c + '"/><rect x="' + (dir > 0 ? -22 : 7) + '" y="' + (y + 0.8) + '" width="22" height=".8" fill="' + c + '" opacity=".5"/></g>'));
+    s += '<rect y="92" width="300" height="8" fill="#0a0418"/><rect y="92" width="300" height="1" fill="#ff4081" opacity=".7"/>';
+    for (let i = 0; i < 10; i++) s += '<rect x="' + (R() * 290).toFixed(0) + '" y="' + (94 + R() * 5).toFixed(0) + '" width="' + (4 + R() * 10).toFixed(0) + '" height=".8" fill="' + cs[i % 3] + '" opacity=".45"/>';
+    s += '<g stroke="#e1bee7" stroke-width=".5" opacity=".28"><animateTransform attributeName="transform" type="translate" values="3 -12;-3 12" dur=".5s" repeatCount="indefinite"/>';
+    for (let i = 0; i < 46; i++) {
+      const x = R() * 320,
+        y = R() * 100;
+      s += '<line x1="' + x.toFixed(0) + '" y1="' + y.toFixed(0) + '" x2="' + (x - 2).toFixed(0) + '" y2="' + (y + 8).toFixed(0) + '"/>';
+    }
+    s += '</g>';
+    return [d, s];
+  },
+  bn_campeao(g, R) {
+    const k = ++_avN;
+    let d =
+        g('#140c00', '#3d2800', '#241700') +
+        '<linearGradient id="tcG' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4a00"/><stop offset=".35" stop-color="#ffe082"/><stop offset=".5" stop-color="#fff8e1"/><stop offset=".7" stop-color="#f2b62c"/><stop offset="1" stop-color="#7a4a00"/></linearGradient>' +
+        '<radialGradient id="tcL' + k + '"><stop offset="0" stop-color="#ffd54f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/></radialGradient>',
+      s = '<circle cx="225" cy="48" r="64" fill="url(#tcL' + k + ')"/>';
+    [
+      [150, 11],
+      [190, 9],
+      [260, 10],
+      [300, 12],
+    ].forEach(([x, du], i) => (s += '<polygon points="' + (x - 3) + ',100 ' + (x + 3) + ',100 ' + (x + 26) + ',0 ' + (x - 26) + ',0" fill="#fff7c0" opacity=".07"><animateTransform attributeName="transform" type="rotate" values="' + (i % 2 ? '20' : '-20') + ' ' + x + ' 100;' + (i % 2 ? '-20' : '20') + ' ' + x + ' 100;' + (i % 2 ? '20' : '-20') + ' ' + x + ' 100" dur="' + du + 's" repeatCount="indefinite"/></polygon>'));
+    s += '<text x="150" y="80" font-size="56" font-weight="900" font-style="italic" text-anchor="middle" fill="#ffd54f" opacity=".08" font-family="sans-serif">#1</text>';
+    s += '<path d="M204 28 Q186 26 188 40 Q190 52 206 51" stroke="url(#tcG' + k + ')" stroke-width="4" fill="none"/><path d="M246 28 Q264 26 262 40 Q260 52 244 51" stroke="url(#tcG' + k + ')" stroke-width="4" fill="none"/>';
+    s += '<path d="M200 18 L250 18 L248 38 Q246 58 225 62 Q204 58 202 38Z" fill="url(#tcG' + k + ')" stroke="#5d3a00" stroke-width="1.6"/><rect x="198" y="16" width="54" height="5" rx="1.5" fill="url(#tcG' + k + ')" stroke="#5d3a00" stroke-width="1.2"/>';
+    s += '<path d="M225 28 l2.6 5.4 l5.9 .7 l-4.4 4 l1.2 5.8 l-5.3 -3 l-5.3 3 l1.2 -5.8 l-4.4 -4 l5.9 -.7z" fill="#fff8e1" stroke="#7a4a00" stroke-width=".8"/>';
+    s += '<rect x="221" y="62" width="8" height="9" fill="url(#tcG' + k + ')" stroke="#5d3a00" stroke-width="1.2"/><rect x="211" y="70" width="28" height="6" rx="1.5" fill="url(#tcG' + k + ')" stroke="#5d3a00" stroke-width="1.2"/><rect x="204" y="76" width="42" height="12" rx="1.5" fill="#3e2a00" stroke="#a87b00" stroke-width="1.2"/><rect x="214" y="79" width="22" height="5" rx="1" fill="url(#tcG' + k + ')"/>';
+    s += '<rect x="206" y="22" width="4" height="30" rx="2" fill="#fff" opacity=".35"/>';
+    s += bnBrilho(196, 14, '#fff8e1', 1.6, 0) + bnBrilho(258, 22, '#fff8e1', 1.9, 0.6) + bnBrilho(242, 66, '#fff8e1', 1.4, 1.1) + bnBrilho(180, 60, '#ffe082', 2.2, 0.3);
+    const cc = ['#ff5252', '#40c4ff', '#ffd740', '#69f0ae', '#e040fb', '#ffffff'];
+    for (let i = 0; i < 44; i++) {
+      const x = 90 + R() * 210,
+        du = (2.6 + R() * 2.4).toFixed(2),
+        bg = (-R() * 5).toFixed(2),
+        rot = (R() * 360).toFixed(0);
+      s += '<rect x="' + x.toFixed(0) + '" y="-6" width="3" height="5" fill="' + cc[i % 6] + '" opacity=".9" transform="rotate(' + rot + ' ' + x.toFixed(0) + ' -4)"><animate attributeName="y" values="-8;106" dur="' + du + 's" begin="' + bg + 's" repeatCount="indefinite"/></rect>';
+    }
+    return [d, s];
+  },
+  bn_meteoros(g, R) {
+    const k = ++_avN;
+    let d = g('#020617', '#1e1b4b', '#0b1030', 1) + '<linearGradient id="mtG' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#e1f5fe"/></linearGradient>',
+      s = '<ellipse cx="170" cy="40" rx="170" ry="16" transform="rotate(-12 170 40)" fill="#9575cd" opacity=".12"/>';
+    for (let i = 0; i < 90; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 80).toFixed(0) + '" r="' + (0.3 + R() * 0.9).toFixed(1) + '" fill="#fff" opacity="' + (0.3 + R() * 0.7).toFixed(2) + '"/>';
+    for (let i = 0; i < 7; i++) {
+      const x0 = 80 + R() * 220,
+        y0 = -10 + R() * 30,
+        du = (2.6 + R() * 2.5).toFixed(1),
+        bg = (R() * 4).toFixed(1);
+      s += '<g opacity="0"><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.05;.25;.35;1" dur="' + du + 's" begin="' + bg + 's" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="' + x0.toFixed(0) + ' ' + y0.toFixed(0) + ';' + (x0 - 110).toFixed(0) + ' ' + (y0 + 50).toFixed(0) + ';' + (x0 - 110).toFixed(0) + ' ' + (y0 + 50).toFixed(0) + '" keyTimes="0;.35;1" dur="' + du + 's" begin="' + bg + 's" repeatCount="indefinite"/><g transform="rotate(155)"><line x1="-46" y1="0" x2="0" y2="0" stroke="url(#mtG' + k + ')" stroke-width="1.8" stroke-linecap="round"/><circle r="1.7" fill="#fff"/></g></g>';
+    }
+    let p = 'M0 100 L0 70';
+    for (let x = 0; x < 300; x += 30) p += ' L' + (x + 15) + ' ' + (46 + R() * 18).toFixed(0) + ' L' + (x + 30) + ' ' + (64 + R() * 10).toFixed(0);
+    s += '<path d="' + p + ' L300 100Z" fill="#2b2660"/>';
+    let q = 'M0 100 L0 84';
+    for (let x = 0; x < 300; x += 20) q += ' L' + (x + 10) + ' ' + (66 + R() * 14).toFixed(0) + ' L' + (x + 20) + ' ' + (80 + R() * 8).toFixed(0);
+    s += '<path d="' + q + ' L300 100Z" fill="#0b0a1f"/>';
+    s += '<polygon points="210,92 220,80 230,92" fill="#e65100"/><path d="M220 80 L220 92" stroke="#3e1a00" stroke-width="1"/>';
+    s += '<circle cx="240" cy="92" r="9" fill="#ff9100" opacity=".25"><animate attributeName="r" values="7;11;7" dur=".8s" repeatCount="indefinite"/></circle><path d="M236 94 Q240 84 244 94Z" fill="#ffab00"><animate attributeName="d" values="M236 94 Q240 84 244 94Z;M236.5 94 Q241 86 243.5 94Z;M236 94 Q240 84 244 94Z" dur=".5s" repeatCount="indefinite"/></path>';
+    return [d, s];
+  },
+  bn_escudo(g, R) {
+    const k = ++_avN;
+    let d = g('#001018', '#002b36') + '<clipPath id="esC' + k + '"><ellipse cx="220" cy="102" rx="78" ry="80"/></clipPath><radialGradient id="esR' + k + '" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#18ffff" stop-opacity=".35"/><stop offset="1" stop-color="#18ffff" stop-opacity=".05"/></radialGradient><filter id="esB' + k + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>',
+      s = '',
+      hx = '';
+    for (let x = 0; x < 310; x += 14)
+      for (let y = 0, j = 0; y < 110; y += 12, j++) {
+        const cx = x + (j % 2) * 7;
+        hx += '<path d="M' + cx + ' ' + (y - 6) + ' l5.2 3 v6 l-5.2 3 l-5.2 -3 v-6z"/>';
+      }
+    s += '<g fill="none" stroke="#18ffff" stroke-width=".5" opacity=".08">' + hx + '</g>';
+    s += '<g clip-path="url(#esC' + k + ')"><rect width="300" height="100" fill="url(#esR' + k + ')"/><g fill="none" stroke="#84ffff" stroke-width=".9" opacity=".5">' + hx + '<animate attributeName="opacity" values=".35;.65;.35" dur="2.6s" repeatCount="indefinite"/></g></g>';
+    s += '<ellipse cx="220" cy="102" rx="78" ry="80" fill="none" stroke="#18ffff" stroke-width="4" filter="url(#esB' + k + ')"/><ellipse cx="220" cy="102" rx="78" ry="80" fill="none" stroke="#e0ffff" stroke-width="1.4"/>';
+    for (let i = 0; i < 3; i++) s += '<ellipse cx="220" cy="102" rx="0" ry="0" fill="none" stroke="#84ffff" stroke-width="1.4" opacity="0"><animate attributeName="rx" values="10;78" dur="3s" begin="' + i + 's" repeatCount="indefinite"/><animate attributeName="ry" values="10;80" dur="3s" begin="' + i + 's" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="3s" begin="' + i + 's" repeatCount="indefinite"/></ellipse>';
+    [
+      [168, 46, 0],
+      [262, 40, 1.3],
+      [196, 26, 2.1],
+    ].forEach(([x, y, bg]) => (s += '<g opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.06;.2;1" dur="2.8s" begin="' + bg + 's" repeatCount="indefinite"/><circle cx="' + x + '" cy="' + y + '" r="7" fill="#e0ffff" filter="url(#esB' + k + ')"/><circle cx="' + x + '" cy="' + y + '" r="2.2" fill="#fff"/><path d="M' + (x - 9) + ' ' + y + ' L' + (x + 9) + ' ' + y + ' M' + x + ' ' + (y - 9) + ' L' + x + ' ' + (y + 9) + '" stroke="#fff" stroke-width=".8"/></g>'));
+    s += '<rect y="98" width="300" height="2" fill="#18ffff" opacity=".6"/>';
+    return [d, s];
+  },
+});
+BANNERS.push(
+  { id: 'bn_samauma', name: 'Samaúma', rar: 'r', p: 900 },
+  { id: 'bn_escudo', name: 'Escudo de Energia', rar: 'e', p: 1500 },
+  { id: 'bn_airdrop', name: 'Airdrop', rar: 'e', p: 1500 },
+  { id: 'bn_pororoca', name: 'Pororoca', rar: 'e', p: 1600 },
+  { id: 'bn_meteoros', name: 'Chuva de Meteoros', rar: 'e', p: 1700 },
+  { id: 'bn_mira', name: 'Mira Noturna', rar: 'l', p: 3000 },
+  { id: 'bn_campeao', name: 'Campeão', rar: 'l', p: 3000 },
+  { id: 'bn_cyber', name: 'Cidade Cyber', rar: 'l', p: 3200 },
+);
+// v220: sem diamantes, os itens do evento de recarga só aparecem pra quem já tem
+if (typeof SEM_DM !== 'undefined' && SEM_DM) [AVATARS, BANNERS].forEach((L) => L.forEach((it) => it.rl === 'recarga' && (it.oculto = true)));
 
 COSM_CAT.a = AVATARS;
 COSM_CAT.b = BANNERS;
@@ -47826,7 +48354,7 @@ function renderShop() {
     w.appendChild(g);
     if (shopTab === 'p') sec('🪂 O paraquedas aparece quando você abre ele no salto');
     if (shopTab === 'e') sec('😄 Toque para ver o emote no seu personagem. Os seus ficam no Cofre e na roda de emotes da partida');
-    if (shopTab === 'w') sec('🧊 A sua parede de gel na partida — todo mundo vê. As lendárias com arte estão na Loja de diamantes 💎');
+    if (shopTab === 'w') sec('🧊 A sua parede de gel na partida — todo mundo vê. As lendárias com arte também estão aqui.');
     sec('🎰 Mais itens exclusivos no Royale');
   }
   // botão de baixo
@@ -50824,7 +51352,7 @@ function fvMails() {
     .filter((e) => e.fim > Date.now() + EVT.delta)
     .forEach((e) => L.push({ id: 'e' + e.id, t: 'aviso', ic: '🎉', tit: e.nome, de: 'Eventos', txt: 'Evento ativo! Acaba em ' + fvTempo(e.fim - Date.now() - EVT.delta) + '.' }));
   L.push({ id: 's-t' + fvTemporadaN(), t: 'sistema', ic: '🏆', tit: 'Temporada ' + fvTemporadaN() + ' começou!', de: 'Equipe WorldBullet', txt: 'Nova temporada do ranqueado. Ela acaba em ' + fvTempo(fvFimTemp() - Date.now()) + '. Suba de patente no BR e no 4v4!' });
-  L.push({ id: 's-pers', t: 'sistema', ic: '🧍', tit: 'Personagens novos', de: 'Equipe WorldBullet', txt: 'O Tático e a Soldada já são seus de graça. Os outros estão em Personagens, com moedas ou diamantes.' });
+  L.push({ id: 's-pers', t: 'sistema', ic: '🧍', tit: 'Personagens novos', de: 'Equipe WorldBullet', txt: 'O Tático e a Soldada já são seus de graça. Os outros estão em Personagens, com moedas.' });
   L.push({ id: 's-grupo', t: 'sistema', ic: '👥', tit: 'Ranqueada em grupo', de: 'Equipe WorldBullet', txt: 'Chame os amigos pro lobby e joguem a ranqueada juntos. Vale pontos pra todo mundo!' });
   L.push({ id: 's-bv', t: 'sistema', ic: '👋', tit: 'Bem-vindo ao WorldBullet!', de: 'Equipe WorldBullet', txt: 'Valeu por jogar! Complete as missões diárias, gire o Royale e chame a galera. Boa sorte e muito Booyah!' });
   return mailFiltra(L); // v169: tira as excluídas e as com mais de 20 dias
@@ -50898,10 +51426,10 @@ function fvEvLista() {
   L.push({ k: 'passe', n: 'Passe da Temporada', ic: '🎖️', cor: ['#2a6cff', '#0b1a4a'], d: 'Suba de nível jogando e ganhe roupas, skins e moedas.', t: fim, go: () => document.getElementById('lbPass').click() });
   L.push({ k: 'royale', n: 'Royale de Ouro', ic: '🎰', cor: ['#ffb300', '#4a2a00'], d: 'Gire e ganhe roupas que não existem na loja. 1 giro grátis por dia!', t: fim, go: () => document.getElementById('lbRoyale').click() });
   L.push({ k: 'rank', n: 'Temporada ' + fvTemporadaN() + ' do Ranqueado', ic: '🏆', cor: ['#e53935', '#3a0a0a'], d: 'BR e 4v4 ranqueado: suba de patente sozinho ou com os amigos.', t: fim, go: () => document.getElementById('lbRank').click() });
-  L.push({ k: 'pers', n: 'Personagens novos', ic: '🧍', cor: ['#00bfa5', '#003a33'], d: '11 personagens: o Tático vem de graça, os outros com moedas ou diamantes.', t: 0, go: () => document.getElementById('lbChar').click() });
+  L.push({ k: 'pers', n: 'Personagens novos', ic: '🧍', cor: ['#00bfa5', '#003a33'], d: '11 personagens: o Tático vem de graça, os outros com moedas.', t: 0, go: () => document.getElementById('lbChar').click() });
   L.push({ k: 'mapa', n: 'Ilha de Maracá', ic: '🏝️', cor: ['#43a047', '#0a2a0c'], d: 'Mapa novo no sorteio dos modos. Dá pra nadar no mar, no rio e no canal!', t: 0, go: () => openModes() });
   L.push({ k: 'novidades', n: 'Novidades', ic: '📰', cor: ['#7c4dff', '#140a33'], d: 'Veja tudo que chegou nas últimas atualizações do jogo.', t: 0, go: () => novAbre() }); // v204
-  L.push({ k: 'dm', n: 'Loja de diamantes', ic: '💎', cor: ['#00b0ff', '#002a4a'], d: 'Diamantes por Pix ou cartão. Compre só o item que você escolher.', t: 0, go: () => lojaAbre('comprar') });
+  if (!SEM_DM) L.push({ k: 'dm', n: 'Loja de diamantes', ic: '💎', cor: ['#00b0ff', '#002a4a'], d: 'Diamantes por Pix ou cartão. Compre só o item que você escolher.', t: 0, go: () => lojaAbre('comprar') });
   return L;
 }
 function fvEventos(sel) {
@@ -51092,6 +51620,7 @@ function ffBuildDom() {
   dmB.title = 'Diamantes';
   dmB.onclick = () => lojaAbre('comprar');
   top.appendChild(dmB);
+  if (SEM_DM) dmB.style.setProperty('display', 'none', 'important'); // v220
   top.appendChild(el('div', 'ffGrow'));
   top.appendChild(el('div', 'ffLogo', 'WORLD<b>BULLET</b>'));
   const net = document.getElementById('lbNet');
