@@ -14950,34 +14950,20 @@ body.naMira #adsScope .r1az { display: none; }
     margin: 0 auto;
     filter: drop-shadow(0 0 8px #4fc3ff88);
   }
-  /* selo grande no canto do perfil */
-  .fvCardH.vfOn {
-    position: relative;
-  }
-  .fvVfC {
+  /* v224: selo no canto do avatar */
+  .avVfC {
     position: absolute;
-    right: 6px;
-    top: 4px;
-    width: 58px;
+    left: 0;
+    top: 0;
+    width: 30px;
     height: auto;
+    z-index: 5;
     pointer-events: none;
-    filter: drop-shadow(0 0 6px #4fc3ffaa) drop-shadow(0 2px 3px #000a);
-    animation: fvVfC 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 4px #4fc3ffcc) drop-shadow(0 1px 2px #000c);
+    animation: vb223 2.6s ease-in-out infinite;
   }
-  @keyframes fvVfC {
-    50% {
-      transform: translateY(-2px);
-      filter: drop-shadow(0 0 11px #7fe8ffee) drop-shadow(0 2px 3px #000a);
-    }
-  }
-  .fvCardH.vfOn .fvLikes {
-    right: 70px;
-  }
-  .fvCardH.vfOn .fvCardN {
-    padding-right: 66px;
-  }
-  .fvCardH.vfOn .avEdit {
-    right: 70px;
+  #lbProfile > .avVfC {
+    width: 24px;
   }
 </style>
 </head>
@@ -14992,7 +14978,7 @@ body.naMira #adsScope .r1az { display: none; }
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v223 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v224 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17459,7 +17445,13 @@ const I18N_D = {"! Chegou no seu correio":["! Llegó a tu buzón","! It arrived 
 "Conta verificada · Criador do WorldBullet":["Cuenta verificada · Creador de WorldBullet","Verified account · WorldBullet Creator"],
 "Selo verificado":["Sello verificado","Verified badge"],
 "VERIFICADO NOVO":["VERIFICADO NUEVO","NEW VERIFIED"],
-"Selo, avatar e banner de verificado com arte nova":["Sello, avatar y banner de verificado con arte nueva","Verified badge, avatar and banner with new art"]};
+"Selo, avatar e banner de verificado com arte nova":["Sello, avatar y banner de verificado con arte nueva","Verified badge, avatar and banner with new art"],
+"VERIFICADO REFEITO":["VERIFICADO RENOVADO","VERIFIED REMADE"],
+"Selo no canto do avatar e avatar e banner com arte própria":["Sello en la esquina del avatar y avatar y banner con arte propio","Badge on the avatar corner, plus avatar and banner with their own art"],
+"O selo de verificado agora fica no canto de cima do avatar (no perfil e no lobby)":["El sello de verificado ahora está en la esquina de arriba del avatar (en el perfil y en el lobby)","The verified badge now sits on the avatar's top corner (in the profile and the lobby)"],
+"Avatar de verificado novo: Grifo Real, uma águia dourada de coroa, com cristal no peito e raios em volta":["Avatar de verificado nuevo: Grifo Real, un águila dorada con corona, cristal en el pecho y rayos alrededor","New verified avatar: Royal Griffin, a crowned golden eagle with a crystal on its chest and lightning around"],
+"Banner de verificado novo: Céu Real, com aurora mexendo, cristais brilhando e uma coroa dourada flutuando":["Banner de verificado nuevo: Cielo Real, con aurora en movimiento, cristales brillando y una corona dorada flotando","New verified banner: Royal Sky, with a moving aurora, glowing crystals and a floating golden crown"],
+"Verificado":["Verificado","Verified"]};
 
 /* ============ v222: IDIOMAS (Português, Español, English) ============
    O jogo é escrito em português. Com outro idioma escolhido, um "tradutor" olha todo texto que aparece na tela
@@ -17717,94 +17709,142 @@ function vfBrilho(x, y, r, cor, dur, bg) {
 function vfRaio(pts, dur, bg) {
   return '<polyline points="' + pts + '" fill="none" stroke="#7fe8ff" stroke-width="1.4" stroke-linejoin="round" opacity="0"><animate attributeName="opacity" values="0;1;.2;1;0;0" keyTimes="0;.04;.08;.12;.2;1" dur="' + dur + 's" begin="' + bg + 's" repeatCount="indefinite"/></polyline>';
 }
+// avatar de verificado: Grifo Real (águia dourada de coroa, cristal no peito e raios) — arte própria, não é o selo
 function vfAvatarSvg(k) {
+  const O = 'url(#v4O' + k + ')';
   let s =
-    '<defs><radialGradient id="v3B' + k + '" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1e6fd9"/><stop offset=".45" stop-color="#0b2f73"/><stop offset="1" stop-color="#040b24"/></radialGradient>' +
-    '<radialGradient id="v3L' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7fe8ff" stop-opacity=".75"/><stop offset=".6" stop-color="#29b6f6" stop-opacity=".18"/><stop offset="1" stop-color="#29b6f6" stop-opacity="0"/></radialGradient>' +
-    '<linearGradient id="v3O' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f6c344"/><stop offset=".6" stop-color="#b8860b"/><stop offset="1" stop-color="#ffe082"/></linearGradient></defs>';
-  s += '<rect width="100" height="100" fill="url(#v3B' + k + ')"/>';
-  // raios dourados e azuis girando atrás
+    '<defs><radialGradient id="v4B' + k + '" cx="50%" cy="42%" r="78%"><stop offset="0" stop-color="#2a7be6"/><stop offset=".45" stop-color="#0b2f73"/><stop offset="1" stop-color="#030820"/></radialGradient>' +
+    '<linearGradient id="v4O' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#f6c344"/><stop offset="1" stop-color="#a86a00"/></linearGradient>' +
+    '<linearGradient id="v4F' + k + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f6c344"/><stop offset=".52" stop-color="#c98b0e"/><stop offset="1" stop-color="#ffe082"/></linearGradient>' +
+    mcGlow(k) +
+    '</defs>';
+  s += '<rect width="100" height="100" fill="url(#v4B' + k + ')"/>';
   let r = '';
-  for (let i = 0; i < 18; i++) {
-    const a = (i * Math.PI) / 9,
-      b = a + 0.1;
-    r += '<polygon points="50,50 ' + (50 + 80 * Math.cos(a)).toFixed(1) + ',' + (50 + 80 * Math.sin(a)).toFixed(1) + ' ' + (50 + 80 * Math.cos(b)).toFixed(1) + ',' + (50 + 80 * Math.sin(b)).toFixed(1) + '" fill="' + (i % 2 ? '#ffd54f' : '#4fc3f7') + '"/>';
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8,
+      b = a + 0.12;
+    r += '<polygon points="50,46 ' + (50 + 80 * Math.cos(a)).toFixed(1) + ',' + (46 + 80 * Math.sin(a)).toFixed(1) + ' ' + (50 + 80 * Math.cos(b)).toFixed(1) + ',' + (46 + 80 * Math.sin(b)).toFixed(1) + '" fill="' + (i % 2 ? '#ffd54f' : '#4fc3f7') + '"/>';
   }
-  s += '<g opacity=".16"><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="30s" repeatCount="indefinite"/>' + r + '</g>';
-  // luz azul pulsando atrás do selo
-  s += '<circle cx="50" cy="52" r="40" fill="url(#v3L' + k + ')"><animate attributeName="r" values="36;44;36" dur="2.6s" repeatCount="indefinite"/></circle>';
-  // anel de pontinhos girando ao contrário
-  let p = '';
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    p += '<circle cx="' + (50 + 44 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 44 * Math.sin(a)).toFixed(1) + '" r="' + (i % 3 ? 0.6 : 1.1) + '" fill="#bdf4ff"/>';
-  }
-  s += '<g opacity=".7"><animateTransform attributeName="transform" type="rotate" from="360 50 50" to="0 50 50" dur="40s" repeatCount="indefinite"/>' + p + '</g>';
-  // o selo (arte), balançando de leve
-  const w = 92,
-    h = w * VF_ART_R;
-  s += '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur="3s" repeatCount="indefinite"/><image href="' + VF_ART + '" x="' + (50 - w / 2).toFixed(1) + '" y="' + (52 - h / 2).toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '"/></g>';
-  // raiozinhos e brilhos
-  s += vfRaio('14,30 19,36 16,40 22,47', 2.6, 0.3) + vfRaio('86,62 81,67 84,71 78,78', 3.1, 1.4);
-  s += vfBrilho(12, 16, 4, '#fff8d0', 1.8, 0) + vfBrilho(88, 20, 3, '#fff8d0', 2.2, 0.7) + vfBrilho(90, 86, 3.4, '#bdf4ff', 2, 1.2) + vfBrilho(10, 84, 2.8, '#fff8d0', 2.4, 0.4);
-  // moldura dupla: dourada por fora, ciano por dentro
-  s += '<rect x="2" y="2" width="96" height="96" rx="9" fill="none" stroke="url(#v3O' + k + ')" stroke-width="4"/><rect x="6.5" y="6.5" width="87" height="87" rx="6" fill="none" stroke="#4fe3ff" stroke-width="1.2" opacity=".85"/>';
+  s += '<g opacity=".14"><animateTransform attributeName="transform" type="rotate" from="0 50 46" to="360 50 46" dur="34s" repeatCount="indefinite"/>' + r + '</g>';
+  s += '<circle cx="50" cy="52" r="30" fill="#4fc3f7" opacity=".18"><animate attributeName="r" values="26;34;26" dur="2.8s" repeatCount="indefinite"/></circle>';
+  s += vfRaio('8,22 14,30 10,34 17,44', 2.6, 0.2) + vfRaio('92,26 86,34 90,38 83,48', 3.2, 1.3);
+  s += mcSym(
+    mcP('58,46 70,30 84,19 99,12 94,23 100,28 92,36 99,42 88,48 95,56 82,58 86,66 72,64 62,62', 'url(#v4F' + k + ')') +
+      mcF('60,48 72,35 86,26 81,35 90,39 78,47 84,53 68,56', '#fff3b0', 0.5) +
+      '<path d="M66 40 L92 22 M68 46 L96 34 M68 52 L94 46 M68 58 L88 60" stroke="#8a5a00" stroke-width=".9" opacity=".7"/>' +
+      mcP('50,68 57,68 62,84 56,82 57,96 50,90', O) +
+      mcF('50,70 54,70 57,82 53,81 50,88', '#fff3b0', 0.5) +
+      mcP('50,40 58,43 63,55 58,70 50,74', '#0d3b8c') +
+      mcF('50,42 56,45 59,55 50,58', '#2a6fd0', 0.8) +
+      mcP('50,50 55.5,57 50,65', '#4fe3ff') +
+      mcF('50,51 53,56 50,58', '#e0fdff', 0.9) +
+      mcP('50,21 56,23 60.5,30 60,38 56,44 50,46', '#f5f1e6') +
+      mcF('52,26.6 59.6,25 59.8,27.6 53,29', '#c9b98f') +
+      glo(k, '53.6,29.6 58.6,28.8 58,31.6 54.2,32', '#7fe8ff') +
+      mcP('50,33 54.5,34.5 53.4,41 50,45.5', '#ffb300') +
+      mcF('50,34 52.5,35 51.8,38 50,39', '#ffe082', 0.8) +
+      mcP('50,6 53.4,14 58,8.5 58.8,21.5 50,21.5', O) +
+      '<circle cx="57.6" cy="9.4" r="1.3" fill="#7fe8ff"/>',
+  );
+  s += '<circle cx="50" cy="6.6" r="1.7" fill="#7fe8ff" filter="url(#mcG' + k + ')"/><circle cx="50" cy="17.5" r="1.8" fill="#4fe3ff" stroke="#8a5a00" stroke-width=".6"/>';
+  s += '<circle cx="50" cy="57" r="3" fill="#7fe8ff" opacity=".6" filter="url(#mcG' + k + ')"><animate attributeName="opacity" values=".3;.9;.3" dur="1.8s" repeatCount="indefinite"/></circle>';
+  s += vfBrilho(13, 12, 3.6, '#fff8d0', 1.8, 0) + vfBrilho(88, 10, 3, '#fff8d0', 2.2, 0.7) + vfBrilho(90, 88, 3.4, '#bdf4ff', 2, 1.2) + vfBrilho(10, 86, 2.8, '#fff8d0', 2.4, 0.4);
+  s += '<rect x="2" y="2" width="96" height="96" rx="9" fill="none" stroke="url(#v4O' + k + ')" stroke-width="4"/><rect x="6.5" y="6.5" width="87" height="87" rx="6" fill="none" stroke="#4fe3ff" stroke-width="1.2" opacity=".85"/>';
   return s;
 }
+// banner de verificado: Céu Real (aurora, cristais brilhando e uma coroa dourada flutuando) — arte própria, não é o selo
 function vfBannerSvg(k, R) {
   let s =
-    '<defs><linearGradient id="v3C' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#030a22"/><stop offset=".45" stop-color="#0a2a6b"/><stop offset=".75" stop-color="#1450b0"/><stop offset="1" stop-color="#061a4a"/></linearGradient>' +
-    '<radialGradient id="v3L' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9ff0ff" stop-opacity=".8"/><stop offset=".5" stop-color="#29b6f6" stop-opacity=".25"/><stop offset="1" stop-color="#29b6f6" stop-opacity="0"/></radialGradient>' +
-    '<linearGradient id="v3O' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8860b" stop-opacity="0"/><stop offset=".3" stop-color="#f6c344"/><stop offset=".6" stop-color="#fff3b0"/><stop offset="1" stop-color="#f6c344"/></linearGradient></defs>';
-  s += '<rect width="300" height="100" fill="url(#v3C' + k + ')"/>';
-  // estrelas
-  for (let i = 0; i < 45; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 100).toFixed(0) + '" r="' + (0.3 + R() * 0.8).toFixed(1) + '" fill="#e1f5fe" opacity="' + (0.25 + R() * 0.55).toFixed(2) + '"/>';
-  // feixes de luz saindo do selo pra esquerda (dourados e azuis, pulsando)
-  s += '<g><animate attributeName="opacity" values=".6;1;.6" dur="3.4s" repeatCount="indefinite"/>';
-  for (let i = 0; i < 11; i++) {
-    const y = -30 + i * 16;
-    s += '<polygon points="232,50 -20,' + y + ' -20,' + (y + 7) + '" fill="' + (i % 2 ? '#ffd54f' : '#4fc3f7') + '" opacity="' + (0.05 + (i % 3) * 0.025).toFixed(3) + '"/>';
+    '<defs><linearGradient id="v4C' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset=".6" stop-color="#0a2a6b"/><stop offset="1" stop-color="#123d8f"/></linearGradient>' +
+    '<linearGradient id="v4A' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe8ff" stop-opacity="0"/><stop offset=".5" stop-color="#4fe3c4" stop-opacity=".55"/><stop offset="1" stop-color="#4fe3c4" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="v4P' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b388ff" stop-opacity="0"/><stop offset=".5" stop-color="#b388ff" stop-opacity=".45"/><stop offset="1" stop-color="#b388ff" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="v4O' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f6c344"/><stop offset=".52" stop-color="#c98b0e"/><stop offset="1" stop-color="#ffe082"/></linearGradient>' +
+    '<linearGradient id="v4L' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bdf4ff" stop-opacity=".7"/><stop offset="1" stop-color="#bdf4ff" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="v4X' + k + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8860b" stop-opacity="0"/><stop offset=".3" stop-color="#f6c344"/><stop offset=".6" stop-color="#fff3b0"/><stop offset="1" stop-color="#f6c344"/></linearGradient>' +
+    '<filter id="v4G' + k + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>';
+  s += '<rect width="300" height="100" fill="url(#v4C' + k + ')"/>';
+  for (let i = 0; i < 60; i++) s += '<circle cx="' + (R() * 300).toFixed(0) + '" cy="' + (R() * 70).toFixed(0) + '" r="' + (0.3 + R() * 0.8).toFixed(1) + '" fill="#e1f5fe" opacity="' + (0.25 + R() * 0.6).toFixed(2) + '"/>';
+  // aurora (faixas onduladas mexendo)
+  const onda = (y0, amp, fill, dur, dx) => {
+    let d = 'M-40 ' + (y0 + 26);
+    for (let x = -40; x <= 340; x += 30) d += ' Q' + (x + 15) + ' ' + (y0 + (((x / 30) | 0) % 2 ? -amp : amp)) + ' ' + (x + 30) + ' ' + y0;
+    d += ' L340 ' + (y0 + 26) + ' Z';
+    return '<path d="' + d + '" fill="' + fill + '"><animateTransform attributeName="transform" type="translate" values="0 0;' + dx + ' 3;0 0" dur="' + dur + 's" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;1;.6" dur="' + (dur * 0.7).toFixed(1) + 's" repeatCount="indefinite"/></path>';
+  };
+  s += onda(14, 10, 'url(#v4A' + k + ')', 9, -24) + onda(26, 8, 'url(#v4P' + k + ')', 12, 20) + onda(6, 6, 'url(#v4A' + k + ')', 14, 16);
+  // montanhas
+  let m = 'M0 100 L0 78';
+  for (let x = 0; x < 300; x += 25) m += ' L' + (x + 12) + ' ' + (60 + R() * 14).toFixed(0) + ' L' + (x + 25) + ' ' + (74 + R() * 8).toFixed(0);
+  s += '<path d="' + m + ' L300 100Z" fill="#081a45"/>';
+  // cristais brilhando no chão
+  const cristal = (x, h, w, o) =>
+    '<polygon points="' + x + ',' + (100 - h) + ' ' + (x + w) + ',' + (100 - h * 0.62).toFixed(1) + ' ' + (x + w * 0.6).toFixed(1) + ',100 ' + (x - w * 0.6).toFixed(1) + ',100 ' + (x - w) + ',' + (100 - h * 0.62).toFixed(1) + '" fill="#4fe3ff" opacity="' + o + '"/>' +
+    '<polygon points="' + x + ',' + (100 - h) + ' ' + (x + w) + ',' + (100 - h * 0.62).toFixed(1) + ' ' + (x + w * 0.6).toFixed(1) + ',100 ' + x + ',100" fill="#0b5fa8" opacity="' + o + '"/>';
+  s += '<g filter="url(#v4G' + k + ')" opacity=".8">' + cristal(196, 30, 7, 0.9) + cristal(262, 34, 8, 0.9) + '</g>';
+  s += cristal(170, 18, 5, 0.85) + cristal(196, 30, 7, 0.95) + cristal(216, 20, 5, 0.85) + cristal(244, 24, 6, 0.9) + cristal(262, 34, 8, 0.95) + cristal(284, 16, 5, 0.85) + cristal(120, 12, 4, 0.6);
+  // pilar de luz embaixo da coroa
+  s += '<polygon points="214,52 254,52 268,100 200,100" fill="url(#v4L' + k + ')" opacity=".55"><animate attributeName="opacity" values=".35;.7;.35" dur="3s" repeatCount="indefinite"/></polygon>';
+  // coroa dourada flutuando
+  s += '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur="3.4s" repeatCount="indefinite"/>';
+  s += '<ellipse cx="234" cy="36" rx="34" ry="22" fill="#ffd54f" opacity=".18" filter="url(#v4G' + k + ')"/>';
+  s += '<path d="M212 52 L208 22 L222 34 L234 14 L246 34 L260 22 L256 52 Z" fill="url(#v4O' + k + ')" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/>';
+  s += '<rect x="210" y="48" width="48" height="9" rx="1.5" fill="url(#v4O' + k + ')" stroke="#7a4a00" stroke-width="1.2"/>';
+  s += '<polygon points="215,48 212,28 222,40" fill="#fff" opacity=".25"/>';
+  [
+    [222, 52.5, 2.4],
+    [234, 52.5, 3],
+    [246, 52.5, 2.4],
+  ].forEach(([x, y, r]) => (s += '<path d="M' + x + ' ' + (y - r) + ' l' + r + ' ' + r + ' l-' + r + ' ' + r + ' l-' + r + ' -' + r + 'z" fill="#4fe3ff" stroke="#0b5fa8" stroke-width=".6"/>'));
+  [
+    [208, 22],
+    [234, 14],
+    [260, 22],
+  ].forEach(([x, y]) => (s += '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="#7fe8ff" stroke="#7a4a00" stroke-width=".7"/>'));
+  s += '<path d="M234 28 l3 5 l-3 5 l-3 -5z" fill="#4fe3ff" stroke="#0b5fa8" stroke-width=".6"/></g>';
+  // faíscas douradas subindo
+  for (let i = 0; i < 16; i++) {
+    const x = 150 + R() * 150,
+      du = (2.5 + R() * 2.5).toFixed(1),
+      bg = (-R() * 5).toFixed(1);
+    s += '<circle cx="' + x.toFixed(0) + '" cy="100" r="' + (0.6 + R() * 0.9).toFixed(1) + '" fill="#ffe082"><animate attributeName="cy" values="102;10" dur="' + du + 's" begin="' + bg + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="' + du + 's" begin="' + bg + 's" repeatCount="indefinite"/></circle>';
   }
-  s += '</g>';
-  // grade de losangos bem fraca (cristal)
-  for (let x = 0; x < 300; x += 16) for (let y = 0; y < 100; y += 16) s += '<path d="M' + x + ' ' + (y + 8) + ' l8 -8 l8 8 l-8 8z" fill="none" stroke="#4fc3f7" stroke-width=".4" opacity=".08"/>';
-  // asas douradas estilizadas vindo da esquerda (faixas inclinadas)
-  for (let i = 0; i < 4; i++) s += '<polygon points="' + (150 + i * 8) + ',' + (30 + i * 12) + ' ' + (60 + i * 18) + ',' + (14 + i * 14) + ' ' + (72 + i * 18) + ',' + (22 + i * 14) + ' ' + (160 + i * 8) + ',' + (36 + i * 12) + '" fill="#f6c344" opacity="' + (0.18 - i * 0.03).toFixed(2) + '"/>';
-  // texto grande apagado
-  s += '<text x="150" y="70" font-size="40" font-weight="900" font-style="italic" text-anchor="middle" fill="#bdf4ff" opacity=".08" font-family="sans-serif" letter-spacing="2">VERIFICADO</text>';
-  // luz atrás do selo
-  s += '<circle cx="232" cy="50" r="52" fill="url(#v3L' + k + ')"><animate attributeName="r" values="46;56;46" dur="2.8s" repeatCount="indefinite"/></circle>';
-  // anel girando
-  let p = '';
-  for (let i = 0; i < 28; i++) {
-    const a = (i * Math.PI) / 14;
-    p += '<circle cx="' + (232 + 47 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 47 * Math.sin(a)).toFixed(1) + '" r="' + (i % 4 ? 0.7 : 1.3) + '" fill="#bdf4ff"/>';
-  }
-  s += '<g opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 232 50" to="360 232 50" dur="36s" repeatCount="indefinite"/>' + p + '</g>';
-  // o selo
-  const w = 104,
-    h = w * VF_ART_R;
-  s += '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1.8;0 0" dur="3.2s" repeatCount="indefinite"/><image href="' + VF_ART + '" x="' + (232 - w / 2).toFixed(1) + '" y="' + (50 - h / 2).toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '"/></g>';
-  // raios elétricos e brilhos
-  s += vfRaio('176,18 182,26 178,30 186,40', 2.8, 0.2) + vfRaio('288,64 282,70 286,74 278,84', 3.3, 1.5) + vfRaio('120,80 128,74 126,70 134,64', 4.1, 2.4);
-  s += vfBrilho(172, 70, 4, '#fff8d0', 2, 0) + vfBrilho(292, 16, 3.5, '#fff8d0', 2.4, 0.8) + vfBrilho(140, 20, 3, '#bdf4ff', 1.8, 1.3) + vfBrilho(286, 92, 3, '#fff8d0', 2.2, 0.5) + vfBrilho(60, 86, 2.6, '#bdf4ff', 2.6, 1.9);
-  // brilho passando
-  s += '<rect x="-80" y="0" width="26" height="100" fill="#fff" opacity=".18" transform="skewX(-20)"><animate attributeName="x" values="-80;380;380" keyTimes="0;.45;1" dur="5s" repeatCount="indefinite"/></rect>';
-  // fios dourados em cima e embaixo
-  s += '<rect y="0" width="300" height="2.4" fill="url(#v3O' + k + ')"/><rect y="97.6" width="300" height="2.4" fill="url(#v3O' + k + ')"/><rect y="3.4" width="300" height=".8" fill="#4fe3ff" opacity=".6"/><rect y="95.8" width="300" height=".8" fill="#4fe3ff" opacity=".6"/>';
+  s += vfRaio('150,4 156,14 152,18 160,30', 3.6, 0.4) + vfRaio('292,8 286,18 290,22 282,32', 4.2, 2.1);
+  s += vfBrilho(180, 14, 3.6, '#fff8d0', 2, 0) + vfBrilho(286, 44, 3, '#bdf4ff', 2.4, 0.9) + vfBrilho(130, 40, 2.6, '#fff8d0', 2.2, 1.5);
+  s += '<rect y="0" width="300" height="2.4" fill="url(#v4X' + k + ')"/><rect y="97.6" width="300" height="2.4" fill="url(#v4X' + k + ')"/>';
   return s;
 }
-// v223: selo grande no canto de cima à direita do perfil (o seu e o dos outros)
-function vfCanto(h, on) {
-  if (!h || !on) return;
-  h.classList.add('vfOn');
+// v224: selo no canto de cima à direita do avatar (perfil e lobby). Fica no "pai" do avatar,
+// porque a caixa do avatar corta o que passa da borda
+function vfAvCanto(el, on) {
+  if (!el) return;
+  if (el._vfC) {
+    el._vfC.remove();
+    el._vfC = null;
+  }
+  const par = el.parentElement;
+  if (!on || !par) return;
   const i = document.createElement('img');
-  i.className = 'fvVfC';
-  i.src = VF_ART;
+  i.className = 'avVfC';
+  i.src = VF_ART_S;
   i.alt = '';
   i.title = 'Conta verificada';
   i.draggable = false;
-  h.appendChild(i);
+  el._vfC = i;
+  if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+  par.appendChild(i);
+  const pos = () => {
+    if (!i.isConnected) return;
+    const a = el.getBoundingClientRect(),
+      b = par.getBoundingClientRect(),
+      w = i.offsetWidth || 30;
+    if (!a.width) return;
+    i.style.left = (a.right - b.left - w * 0.62).toFixed(1) + 'px';
+    i.style.top = Math.max(a.top - b.top - w * 0.4, 0).toFixed(1) + 'px';
+  };
+  pos();
+  requestAnimationFrame(pos);
+  setTimeout(pos, 350);
+  setTimeout(pos, 1200);
 }
 
 if (!S.botsV) {
@@ -20575,7 +20615,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 223;
+const WB_VER = 224;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -23917,7 +23957,7 @@ function pjDesenha(a) {
   const b = nm.appendChild(fvEl('b'));
   b.textContent = a.nome || '...';
   verMark(b, a.vf > 0);
-  vfCanto(h, a.vf > 0); // v223
+  vfAvCanto(av, a.vf > 0); // v224: selo no canto do avatar
   ttChip(b, a.tt); // v202
   nm.appendChild(fvEl('small')).textContent = 'ID ' + fmtId(a.uid) + ' · ' + (a.on ? (a.st === 'play' ? '🎮 jogando' : '🟢 online') : a.visto ? '⚫ ' + jgTempo(a.visto) : '⚫ offline');
   if (a.guilda && a.guilda.tag) nm.appendChild(fvEl('em', 'fvTag')).textContent = '[' + a.guilda.tag + '] ' + (a.guilda.nome || '');
@@ -26652,6 +26692,15 @@ function admLojaRender() {
    - Item que o Criador lança na Loja de diamantes vira banner "NOVO NA LOJA" sozinho (10 dias).
    ====================================================================== */
 const NOVIDADES = [
+  {
+    v: 224, k: 'vf224', quando: '2026-12-09', ic: '🦅', cor: ['#f6c344', '#030a22'],
+    t: 'VERIFICADO REFEITO', s: 'Selo no canto do avatar e avatar e banner com arte própria', bt: 'VER PERFIL', go: () => fvPerfil('geral'),
+    itens: [
+      'O selo de verificado agora fica no canto de cima do avatar (no perfil e no lobby)',
+      'Avatar de verificado novo: Grifo Real, uma águia dourada de coroa, com cristal no peito e raios em volta',
+      'Banner de verificado novo: Céu Real, com aurora mexendo, cristais brilhando e uma coroa dourada flutuando',
+    ],
+  },
   {
     v: 223, k: 'vf223', quando: '2026-12-09', ic: '💙', cor: ['#1450b0', '#030a22'],
     t: 'VERIFICADO NOVO', s: 'Selo, avatar e banner de verificado com arte nova', bt: 'VER PERFIL', go: () => fvPerfil('geral'),
@@ -49980,9 +50029,10 @@ function avLobby() {
   const P = document.getElementById('lbProfile'),
     A = document.getElementById('lbAv');
   if (!P || !A) return;
-  const k = avMeu() + '|' + bnMeu() + '|' + PROF.ch + '|' + (PROF.tt || '');
+  const k = avMeu() + '|' + bnMeu() + '|' + PROF.ch + '|' + (PROF.tt || '') + '|' + (VER.me ? 1 : 0);
   if (P._avk === k) return;
   ttMoldura(A, PROF.tt); // v202
+  vfAvCanto(A, VER.me); // v224: selo no canto do avatar do lobby
   P._avk = k;
   P.classList.add('avBn');
   P.style.backgroundImage = 'linear-gradient(90deg,#0009,#0005 55%,#0001),' + bnUrl(bnMeu());
@@ -53540,7 +53590,7 @@ function fvPerfil(aba) {
   const b = nm.appendChild(fvEl('b'));
   b.textContent = PROF.name;
   verMark(b, VER.me);
-  vfCanto(h, VER.me); // v223: selo no canto do perfil
+  vfAvCanto(av, VER.me); // v224: selo no canto do avatar
   ttChip(b, PROF.tt); // v202
   nm.appendChild(fvEl('small')).textContent = CONTA.tk ? 'ID ' + fmtId(PROF.uid) : 'Convidado (sem conta)';
   if (GD.d && GD.d.tag) nm.appendChild(fvEl('em', 'fvTag')).textContent = '[' + GD.d.tag + '] ' + (GD.d.nome || '');
