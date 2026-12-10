@@ -59546,7 +59546,7 @@ function admRender() {
   at.appendChild(ctEl('button', 'ctBtn sm', '🟢 Online')).onclick = admOnline; // v213
   at.appendChild(ctEl('button', 'ctBtn sm', '📣 Aviso no lobby')).onclick = admAviso;
   at.appendChild(ctEl('button', 'ctBtn sm', '💬 Chat do Mundo')).onclick = admChat;
-  at.appendChild(ctEl('button', 'ctBtn sm y', '⚡ Meu progresso')).onclick = admMeu; // v233 (saíram os poderes de teste)
+  // v239: "Meu progresso" saiu do painel (o Criador joga igual todo mundo)
   const f = box.appendChild(ctEl('form', 'amgAdd'));
   const i = f.appendChild(ctEl('input'));
   i.placeholder = 'ID (6 números) ou nick do jogador'; // v213: busca pelo nick também
