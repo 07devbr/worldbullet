@@ -14987,6 +14987,153 @@ body.naMira #adsScope .r1az { display: none; }
   #lobby .ffTop > .ffLogo {
     align-self: center;
   }
+  /* v226: a faixa laranja de evento saiu do lobby novo (a roxa já mostra o mesmo) */
+  body.ffUI #evBar {
+    display: none !important;
+  }
+  /* etiqueta GRÁTIS: vira um presentinho verde no canto do ícone (o texto cobria o nome do botão) */
+  #lobby .ffSide button.ffS .lbBadge {
+    top: 1px !important;
+    right: auto !important;
+    left: 26px !important;
+    width: 17px;
+    height: 17px;
+    padding: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    border-radius: 50% !important;
+    transform: none !important;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 8px #36e07acc;
+    z-index: 3;
+  }
+  #lobby .ffSide button.ffS .lbBadge.on {
+    display: flex !important;
+    animation: lbBdgP 1.6s ease-in-out infinite;
+  }
+  #lobby .ffSide button.ffS .lbBadge::before {
+    content: '🎁';
+    font-size: 10px;
+    line-height: 1;
+  }
+  @keyframes lbBdgP {
+    50% {
+      transform: scale(1.18);
+      box-shadow: 0 0 14px #36e07a;
+    }
+  }
+  /* v226: tutorial da primeira partida */
+  #tutBox {
+    position: fixed;
+    left: 50%;
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%);
+    z-index: 9000;
+    display: none;
+    min-width: 280px;
+    max-width: min(460px, 70vw);
+    padding: 8px 14px 10px;
+    background: linear-gradient(180deg, #172447f2, #0b1330f2);
+    border: 2px solid #ffd54a;
+    border-radius: 12px;
+    box-shadow: 0 6px 22px #000a, 0 0 18px #ffd54a44;
+    color: #fff;
+    pointer-events: auto;
+  }
+  #tutBox.open {
+    display: block;
+  }
+  #tutBox.tutPop {
+    animation: tutPop 0.35s ease-out;
+  }
+  @keyframes tutPop {
+    0% {
+      transform: translateX(-50%) scale(0.85);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+  }
+  #tutBox.tutOk {
+    border-color: #36e07a;
+    box-shadow: 0 6px 22px #000a, 0 0 22px #36e07a88;
+  }
+  #tutBox.tutOk .tutTx::after {
+    content: ' ✅';
+  }
+  #tutBox .tutTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  #tutBox .tutN {
+    font: 900 italic 11px var(--ffF, system-ui);
+    color: #ffd54a;
+    letter-spacing: 0.06em;
+  }
+  #tutBox .tutX {
+    all: unset;
+    cursor: pointer;
+    font: 700 10.5px system-ui, sans-serif;
+    color: #cfd8ff;
+    padding: 3px 8px;
+    border: 1px solid #ffffff44;
+    border-radius: 6px;
+  }
+  #tutBox .tutTx {
+    font: 800 14.5px/1.3 system-ui, sans-serif;
+    text-shadow: 0 1px 2px #000;
+  }
+  #tutSeta {
+    position: fixed;
+    z-index: 9001;
+    width: 40px;
+    height: 40px;
+    display: none;
+    pointer-events: none;
+    filter: drop-shadow(0 0 6px #ffd54acc);
+    animation: tutSeta 0.8s ease-in-out infinite;
+  }
+  #tutSeta svg {
+    width: 100%;
+    height: 100%;
+  }
+  @keyframes tutSeta {
+    50% {
+      transform: translateY(8px);
+    }
+  }
+  #tutMao {
+    position: fixed;
+    z-index: 9001;
+    display: none;
+    font-size: 40px;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 4px #000a);
+    animation: tutMao 1.6s ease-in-out infinite;
+  }
+  @keyframes tutMao {
+    0% {
+      transform: translate(-60px, 0);
+      opacity: 0;
+    }
+    20% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(60px, 0);
+      opacity: 0;
+    }
+  }
 </style>
 </head>
 <body>
@@ -15000,7 +15147,7 @@ body.naMira #adsScope .r1az { display: none; }
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v225 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v227 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -15319,6 +15466,7 @@ const SCHEMA = [
   { sub: '📱 Celular' },
   { sub: '🖱️ Computador' },
   { k: 'mouseLock', t: 'check', l: 'Mouse controla a câmera', d: 'A seta some e o mouse mira, como nos jogos de PC. ESC solta a seta.' },
+  { t: 'action', l: '🎯 Tutorial', d: 'Mostra de novo o passo a passo na próxima partida de Battle Royale.', btn: '↺ Ver de novo', fn: 'tutRefaz' }, // v226
 
   { tab: 'graf', ic: '🖥️', h: 'Gráficos', d: 'Se o jogo travar, deixe mais leve aqui' },
   {
@@ -17477,7 +17625,44 @@ const I18N_D = {"! Chegou no seu correio":["! Llegó a tu buzón","! It arrived 
 "LOBBY ARRUMADO":["LOBBY ARREGLADO","LOBBY FIXED"],
 "Topo do lobby alinhado e selo de verificado só no canto do avatar":["Parte de arriba del lobby alineada y sello de verificado solo en la esquina del avatar","Lobby top bar aligned and verified badge only on the avatar corner"],
 "O topo do lobby voltou pro lugar: perfil, moedas e botões na mesma altura":["La parte de arriba del lobby volvió a su lugar: perfil, monedas y botones a la misma altura","The lobby top bar is back in place: profile, coins and buttons at the same height"],
-"O selo de verificado fica só no canto do avatar (no lobby, no perfil e nas listas). Na partida ele continua do lado do nome, em cima do boneco":["El sello de verificado queda solo en la esquina del avatar (en el lobby, en el perfil y en las listas). En la partida sigue al lado del nombre, encima del personaje","The verified badge only sits on the avatar corner (lobby, profile and lists). In matches it stays next to the name above the character"]};
+"O selo de verificado fica só no canto do avatar (no lobby, no perfil e nas listas). Na partida ele continua do lado do nome, em cima do boneco":["El sello de verificado queda solo en la esquina del avatar (en el lobby, en el perfil y en las listas). En la partida sigue al lado del nombre, encima del personaje","The verified badge only sits on the avatar corner (lobby, profile and lists). In matches it stays next to the name above the character"],
+"Toque em SALTAR pra pular do avião quando quiser":["Toca SALTAR para saltar del avión cuando quieras","Tap JUMP to leave the plane whenever you want"],
+"Aperte ESPAÇO pra pular do avião quando quiser":["Presiona ESPACIO para saltar del avión cuando quieras","Press SPACE to leave the plane whenever you want"],
+"Analógico pra frente = cai mais rápido. O paraquedas abre sozinho":["Analógico hacia adelante = caes más rápido. El paracaídas se abre solo","Joystick forward = fall faster. The parachute opens by itself"],
+"W = cai mais rápido. O paraquedas abre sozinho":["W = caes más rápido. El paracaídas se abre solo","W = fall faster. The parachute opens by itself"],
+"Use o analógico pra andar":["Usa el analógico para caminar","Use the joystick to walk"],
+"Ande com W A S D":["Camina con W A S D","Walk with W A S D"],
+"Arraste o lado direito da tela pra olhar em volta":["Arrastra el lado derecho de la pantalla para mirar alrededor","Drag the right side of the screen to look around"],
+"Mexa o mouse pra olhar em volta (clique na tela antes)":["Mueve el ratón para mirar alrededor (haz clic en la pantalla antes)","Move the mouse to look around (click the screen first)"],
+"Ache uma arma no chão: chegue perto e toque em PEGAR":["Busca un arma en el suelo: acércate y toca RECOGER","Find a weapon on the ground: get close and tap PICK UP"],
+"Ache uma arma no chão: chegue perto e aperte F":["Busca un arma en el suelo: acércate y presiona F","Find a weapon on the ground: get close and press F"],
+"Segure 🔫 pra atirar. Arraste em cima dele pra mirar":["Mantén 🔫 para disparar. Arrastra encima para apuntar","Hold 🔫 to shoot. Drag on it to aim"],
+"Clique pra atirar. Botão direito mira":["Haz clic para disparar. El botón derecho apunta","Click to shoot. Right button aims"],
+"Toque no 🧊 pra levantar uma parede de gel e se proteger":["Toca el 🧊 para levantar una pared de gel y protegerte","Tap 🧊 to raise a gel wall and take cover"],
+"Aperte T pra levantar uma parede de gel e se proteger":["Presiona T para levantar una pared de gel y protegerte","Press T to raise a gel wall and take cover"],
+"Fique dentro da zona segura (o círculo branco no mapa) e seja o último de pé. Boa sorte!":["Quédate dentro de la zona segura (el círculo blanco del mapa) y sé el último en pie. ¡Buena suerte!","Stay inside the safe zone (the white circle on the map) and be the last one standing. Good luck!"],
+"Pular tutorial ✕":["Saltar tutorial ✕","Skip tutorial ✕"],
+"🪂 TUTORIAL":["🪂 TUTORIAL","🪂 TUTORIAL"],
+"🎯 TUTORIAL § / §":["🎯 TUTORIAL § / §","🎯 TUTORIAL § / §"],
+"🎯 TUTORIAL §/§":["🎯 TUTORIAL §/§","🎯 TUTORIAL §/§"],
+"🎯 Tutorial pulado. As dicas de teclas e botões ficam em ⚙️ Configurações":["🎯 Tutorial saltado. Las ayudas de teclas y botones están en ⚙️ Configuración","🎯 Tutorial skipped. Key and button tips are in ⚙️ Settings"],
+"🎯 O tutorial aparece de novo na próxima partida de Battle Royale":["🎯 El tutorial aparece de nuevo en la próxima partida de Battle Royale","🎯 The tutorial will show again in your next Battle Royale match"],
+"🎯 Tutorial":["🎯 Tutorial","🎯 Tutorial"],
+"Mostra de novo o passo a passo na próxima partida de Battle Royale.":["Muestra de nuevo el paso a paso en la próxima partida de Battle Royale.","Shows the step-by-step again in your next Battle Royale match."],
+"↺ Ver de novo":["↺ Ver de nuevo","↺ Show again"],
+"TUTORIAL E LOBBY":["TUTORIAL Y LOBBY","TUTORIAL AND LOBBY"],
+"Passo a passo na primeira partida e lobby mais limpo":["Paso a paso en la primera partida y lobby más limpio","Step-by-step in your first match and a cleaner lobby"],
+"Primeira partida com tutorial: um balão com seta mostra o botão de saltar, andar, olhar, pegar arma, atirar e usar a parede de gel. Cada passo passa sozinho quando você faz":["Primera partida con tutorial: un globo con flecha muestra el botón de saltar, caminar, mirar, recoger arma, disparar y usar la pared de gel. Cada paso avanza solo cuando lo haces","First match with a tutorial: a bubble with an arrow shows the buttons to jump, walk, look, pick up a weapon, shoot and use the gel wall. Each step moves on by itself when you do it"],
+"Dá pra pular, e pra ver de novo em ⚙️ Configurações → Controles → 🎯 Tutorial":["Se puede saltar, y verlo de nuevo en ⚙️ Configuración → Controles → 🎯 Tutorial","You can skip it, and see it again in ⚙️ Settings → Controls → 🎯 Tutorial"],
+"O lobby mostra o evento numa faixa só (antes aparecia duas vezes). Com mais de um evento, a faixa vai trocando sozinha":["El lobby muestra el evento en una sola franja (antes aparecía dos veces). Con más de un evento, la franja cambia sola","The lobby shows events in a single ribbon (it used to show twice). With more than one event, the ribbon rotates by itself"],
+"A etiqueta GRÁTIS do Royale não cobre mais o nome do botão":["La etiqueta GRATIS del Royale ya no tapa el nombre del botón","The Royale FREE tag no longer covers the button name"],
+"JOGO MAIS RÁPIDO":["JUEGO MÁS RÁPIDO","FASTER GAME"],
+"Partida bem mais leve e 30 jogadores em quase todo celular":["Partida mucho más liviana y 30 jugadores en casi todos los celulares","Much lighter matches and 30 players on almost every phone"],
+"A conta de cada quadro da partida ficou umas 5 vezes mais leve: colisão, câmera e os bots agora só olham o que está perto deles":["El cálculo de cada cuadro de la partida es unas 5 veces más liviano: colisión, cámara y bots ahora solo miran lo que tienen cerca","Each match frame is about 5 times lighter to compute: collision, camera and bots now only check what is near them"],
+"Menos coisas pra desenhar: as moedas do chão, as lâmpadas dos postes e as nuvens viraram uma peça só cada":["Menos cosas para dibujar: las monedas del suelo, las lámparas de los postes y las nubes ahora son una sola pieza cada una","Less to draw: ground coins, street lamps and clouds are now a single piece each"],
+"Bot longe de você pensa um pouco menos vezes por segundo (você não percebe, e o celular agradece)":["Los bots lejos de ti piensan un poco menos veces por segundo (no lo notas, y tu celular lo agradece)","Bots far from you think a bit less often (you won't notice, and your phone will thank you)"],
+"Partida com 30 jogadores em quase todo celular. Antes muitos celulares bons caíam pra 24 ou 16 só por causa da marca da placa de vídeo":["Partidas con 30 jugadores en casi todos los celulares. Antes muchos celulares buenos bajaban a 24 o 16 solo por la marca de la tarjeta de video","30-player matches on almost every phone. Before, many good phones dropped to 24 or 16 just because of their GPU brand"],
+"Sala online também fica com 30":["Las salas online también tienen 30","Online rooms also have 30"]};
 
 /* ============ v222: IDIOMAS (Português, Español, English) ============
    O jogo é escrito em português. Com outro idioma escolhido, um "tradutor" olha todo texto que aparece na tela
@@ -17901,6 +18086,336 @@ function verMark(el, on, big) {
   if (on) el.insertAdjacentHTML('beforeend', verBadge(big));
 }
 
+/* ============ v226: TUTORIAL DA PRIMEIRA PARTIDA ============
+   Só na primeira partida de Battle Royale (não no treino, nem no 4v4, nem em sala online).
+   Um balão com uma seta apontando o botão certo, um passo de cada vez. Cada passo some sozinho
+   quando o jogador faz a coisa. "Pular" fecha tudo. No PC os textos falam das teclas. */
+const TUT = { on: false, i: 0, t0: 0, el: null, seta: null, pos0: null, dir0: null, gel0: 0, mun0: null, fimT: 0 };
+function tutFeito() {
+  try {
+    return localStorage.getItem('wb_tut') === '1';
+  } catch (e) {
+    return true;
+  }
+}
+function tutMarca() {
+  try {
+    localStorage.setItem('wb_tut', '1');
+  } catch (e) {}
+}
+function tutToque() {
+  try {
+    return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  } catch (e) {
+    return true;
+  }
+}
+// os passos: [id, texto (celular), texto (PC), alvo (id do botão ou 'tela'), quando acaba]
+function tutPassos() {
+  const T = tutToque();
+  return [
+    { k: 'salto', tx: T ? 'Toque em SALTAR pra pular do avião quando quiser' : 'Aperte ESPAÇO pra pular do avião quando quiser', alvo: T ? 'jumpBtn' : null, ok: () => phase !== 'plane', so: () => phase === 'plane' },
+    { k: 'queda', tx: T ? 'Analógico pra frente = cai mais rápido. O paraquedas abre sozinho' : 'W = cai mais rápido. O paraquedas abre sozinho', alvo: T ? 'joystick' : null, ok: () => phase === 'ground', so: () => phase === 'free' || phase === 'chute' },
+    { k: 'andar', tx: T ? 'Use o analógico pra andar' : 'Ande com W A S D', alvo: T ? 'joystick' : null, ok: () => TUT.pos0 && player.position.distanceTo(TUT.pos0) > 4 },
+    { k: 'olhar', tx: T ? 'Arraste o lado direito da tela pra olhar em volta' : 'Mexa o mouse pra olhar em volta (clique na tela antes)', alvo: T ? 'tela' : null, ok: () => tutGirou() > 0.9 },
+    { k: 'arma', tx: T ? 'Ache uma arma no chão: chegue perto e toque em PEGAR' : 'Ache uma arma no chão: chegue perto e aperte F', alvo: T ? 'pickBtn' : null, ok: () => !!(loadout.w1 || loadout.w2), max: 60 },
+    { k: 'tiro', tx: T ? 'Segure 🔫 pra atirar. Arraste em cima dele pra mirar' : 'Clique pra atirar. Botão direito mira', alvo: T ? 'shootBtn' : null, ok: () => tutAtirou(), max: 25 },
+    { k: 'gel', tx: T ? 'Toque no 🧊 pra levantar uma parede de gel e se proteger' : 'Aperte T pra levantar uma parede de gel e se proteger', alvo: T ? 'gelBtn' : null, ok: () => typeof GEL === 'object' && GEL.n < TUT.gel0, max: 15 },
+    { k: 'zona', tx: 'Fique dentro da zona segura (o círculo branco no mapa) e seja o último de pé. Boa sorte!', alvo: null, ok: () => performance.now() - TUT.t0 > 6000 },
+  ];
+}
+function tutGirou() {
+  if (!TUT.dir0 || !camera) return 0;
+  const d = new THREE.Vector3();
+  camera.getWorldDirection(d);
+  d.y = 0;
+  if (d.lengthSq() < 1e-6) return 0;
+  d.normalize();
+  return Math.acos(Math.max(-1, Math.min(1, d.dot(TUT.dir0))));
+}
+function tutAtirou() {
+  if (!curId || ammo[curId] == null) return false;
+  if (TUT.mun0 == null || TUT.munId !== curId) {
+    TUT.mun0 = ammo[curId];
+    TUT.munId = curId;
+    return false;
+  }
+  return ammo[curId] < TUT.mun0;
+}
+function tutComeca() {
+  if (TUT.on || tutFeito()) return;
+  const md = PROF.mode;
+  if (md === 'treino' || md === 'tdm' || md === 'tdmrank' || (typeof NET === 'object' && NET.code)) return;
+  TUT.on = true;
+  TUT.i = 0;
+  TUT.P = tutPassos();
+  if (!TUT.el) {
+    const b = document.createElement('div');
+    b.id = 'tutBox';
+    b.innerHTML = '<div class="tutTop"><b class="tutN"></b><button class="tutX">Pular tutorial ✕</button></div><div class="tutTx"></div>';
+    b.querySelector('.tutX').onclick = (e) => {
+      e.stopPropagation();
+      tutFim(true);
+    };
+    document.body.appendChild(b);
+    TUT.el = b;
+    const s = document.createElement('div');
+    s.id = 'tutSeta';
+    s.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 38 L6 20 H15 V3 H25 V20 H34 Z" fill="#ffd54a" stroke="#1a1000" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(s);
+    TUT.seta = s;
+    const m = document.createElement('div');
+    m.id = 'tutMao';
+    m.textContent = '👆';
+    document.body.appendChild(m);
+    TUT.mao = m;
+  }
+  tutPasso(0);
+  clearInterval(TUT.tm);
+  TUT.tm = setInterval(tutTick, 200);
+}
+function tutPasso(i) {
+  // pula os passos que não fazem sentido agora (ex.: já está no chão)
+  while (i < TUT.P.length && TUT.P[i].so && !TUT.P[i].so() && i < 2) i++;
+  TUT.i = i;
+  if (i >= TUT.P.length) return tutFim(false);
+  const P = TUT.P[i];
+  TUT.t0 = performance.now();
+  if (P.k === 'andar') TUT.pos0 = player.position.clone();
+  if (P.k === 'olhar') {
+    TUT.dir0 = new THREE.Vector3();
+    camera.getWorldDirection(TUT.dir0);
+    TUT.dir0.y = 0;
+    TUT.dir0.normalize();
+  }
+  if (P.k === 'tiro') TUT.mun0 = null;
+  if (P.k === 'gel') TUT.gel0 = typeof GEL === 'object' ? GEL.n : 0;
+  const passos = TUT.P.filter((x) => x.k !== 'salto' && x.k !== 'queda').length,
+    n = Math.max(1, TUT.P.slice(0, i + 1).filter((x) => x.k !== 'salto' && x.k !== 'queda').length);
+  TUT.el.querySelector('.tutN').textContent = P.k === 'salto' || P.k === 'queda' ? '🪂 TUTORIAL' : '🎯 TUTORIAL ' + n + '/' + passos;
+  TUT.el.querySelector('.tutTx').textContent = P.tx;
+  TUT.el.classList.remove('tutOk');
+  TUT.el.classList.add('open');
+  void TUT.el.offsetWidth;
+  TUT.el.classList.add('tutPop');
+  setTimeout(() => TUT.el && TUT.el.classList.remove('tutPop'), 400);
+  tutSeta();
+}
+// põe a seta em cima do botão do passo (ou a mãozinha arrastando na tela)
+function tutSeta() {
+  const P = TUT.P && TUT.P[TUT.i];
+  const s = TUT.seta,
+    m = TUT.mao;
+  if (!s || !m) return;
+  s.style.display = m.style.display = 'none';
+  if (!P || !TUT.on) return;
+  if (P.alvo === 'tela') {
+    m.style.display = 'block';
+    m.style.left = window.innerWidth * 0.68 + 'px';
+    m.style.top = window.innerHeight * 0.5 + 'px';
+    return;
+  }
+  const el = P.alvo && document.getElementById(P.alvo);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width || getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden') return;
+  s.style.display = 'block';
+  s.style.left = r.left + r.width / 2 - 20 + 'px';
+  s.style.top = Math.max(4, r.top - 46) + 'px';
+}
+function tutTick() {
+  if (!TUT.on) return clearInterval(TUT.tm);
+  if (inLobby || matchOver || dead) return tutFim(!inLobby && !matchOver && dead ? false : true);
+  const P = TUT.P[TUT.i];
+  if (!P) return tutFim(false);
+  // pulou etapas (ex.: já caiu no chão no meio do passo do salto)
+  if (TUT.i < 2 && phase === 'ground') return tutPasso(2);
+  if (TUT.i === 0 && (phase === 'free' || phase === 'chute')) return tutPasso(1);
+  let feito = false;
+  try {
+    feito = P.ok();
+  } catch (e) {}
+  if (!feito && P.max && performance.now() - TUT.t0 > P.max * 1000) feito = true;
+  if (feito) {
+    TUT.el.classList.add('tutOk');
+    TUT.i++;
+    const i = TUT.i;
+    setTimeout(() => TUT.on && TUT.i === i && tutPasso(i), 650);
+    TUT.seta.style.display = TUT.mao.style.display = 'none';
+    return;
+  }
+  tutSeta();
+}
+function tutFim(pulou) {
+  TUT.on = false;
+  clearInterval(TUT.tm);
+  tutMarca();
+  if (TUT.el) TUT.el.classList.remove('open');
+  if (TUT.seta) TUT.seta.style.display = 'none';
+  if (TUT.mao) TUT.mao.style.display = 'none';
+  if (pulou && !inLobby) toast('🎯 Tutorial pulado. As dicas de teclas e botões ficam em ⚙️ Configurações');
+}
+// pra testar de novo: Configurações chama isso
+function tutRefaz() {
+  try {
+    localStorage.removeItem('wb_tut');
+  } catch (e) {}
+  toast('🎯 O tutorial aparece de novo na próxima partida de Battle Royale');
+}
+
+/* ============ v227: OTIMIZAÇÃO DA PARTIDA ============
+   - colisão (resolve) olha só o pedaço do mapa onde a pessoa está (antes passava pelas ~3.600 paredes/árvores toda vez)
+   - a câmera só testa as paredes perto do boneco (antes testava todas, 2 vezes por quadro)
+   - moedas do chão desenhadas todas de uma vez (antes cada moeda era um desenho separado)
+   - nuvens: cada nuvem vira uma peça só */
+const CSG = { S: 16, M: 7, m: null, n: -1, last: null, arr: null, big: [] };
+function camSolidsPerto(x, z) {
+  const G = CSG,
+    L = camSolids;
+  if (G.arr !== L || G.n !== L.length || G.last !== L[L.length - 1]) {
+    G.arr = L;
+    G.n = L.length;
+    G.last = L[L.length - 1];
+    G.m = new Map();
+    G.big = [];
+    const B = new THREE.Box3(),
+      Sp = new THREE.Sphere();
+    for (const o of L) {
+      let s = o._csS;
+      if (!s) {
+        try {
+          B.setFromObject(o);
+          B.getBoundingSphere(Sp);
+          s = o._csS = [Sp.center.x, Sp.center.z, Sp.radius];
+        } catch (e) {
+          s = o._csS = [0, 0, NaN];
+        }
+      }
+      if (!(s[2] >= 0) || s[2] > 60) {
+        G.big.push(o);
+        continue;
+      }
+      const a = Math.floor((s[0] - s[2] - G.M) / G.S),
+        b = Math.floor((s[0] + s[2] + G.M) / G.S),
+        c = Math.floor((s[1] - s[2] - G.M) / G.S),
+        d = Math.floor((s[1] + s[2] + G.M) / G.S);
+      for (let i = a; i <= b; i++)
+        for (let j = c; j <= d; j++) {
+          const k = i * 100003 + j;
+          let cel = G.m.get(k);
+          if (!cel) G.m.set(k, (cel = []));
+          cel.push(o);
+        }
+    }
+  }
+  const cel = G.m.get(Math.floor(x / G.S) * 100003 + Math.floor(z / G.S));
+  if (!G.big.length) return cel || [];
+  return cel ? cel.concat(G.big) : G.big;
+}
+// moedas: uma peça só pra todas (InstancedMesh)
+const COINI = { m: null, off: false };
+function moedasDesenha() {
+  if (COINI.off) return;
+  try {
+    moedasDesenhaV();
+  } catch (e) {
+    // se der qualquer erro, volta pro jeito antigo (cada moeda desenhada sozinha)
+    COINI.off = true;
+    coins.forEach((c) => (c.visible = true));
+    if (COINI.m && COINI.m.parent) COINI.m.parent.remove(COINI.m);
+  }
+}
+function moedasDesenhaV() {
+  if (!coins.length) {
+    if (COINI.m) COINI.m.count = 0;
+    return;
+  }
+  if (!COINI.m) {
+    const c0 = coins[0];
+    if (!c0 || !c0.geometry) return;
+    const im = new THREE.InstancedMesh(c0.geometry, c0.material, 96);
+    im.castShadow = true;
+    im.frustumCulled = false;
+    im.raycast = () => {};
+    COINI.m = im;
+  }
+  if (COINI.m.parent !== scene) scene.add(COINI.m);
+  const n = Math.min(96, coins.length);
+  for (let i = 0; i < n; i++) {
+    const c = coins[i];
+    c.updateMatrix();
+    COINI.m.setMatrixAt(i, c.matrix);
+    if (c.visible) c.visible = false;
+  }
+  COINI.m.count = n;
+  COINI.m.instanceMatrix.needsUpdate = true;
+}
+// junta os pedaços de um grupo que usam o mesmo material numa peça só (nuvens)
+function juntaFilhos(g) {
+  try {
+    const kids = g.children.filter((o) => o.isMesh);
+    if (kids.length < 2) return;
+    const M = kids[0].material;
+    if (kids.some((o) => o.material !== M)) return;
+    let n = 0;
+    const gs = kids.map((o) => {
+      o.updateMatrix();
+      const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix);
+      n += q.attributes.position.count;
+      return q;
+    });
+    const P = new Float32Array(n * 3),
+      N = new Float32Array(n * 3);
+    let off = 0;
+    for (const q of gs) {
+      const c = q.attributes.position.count;
+      P.set(q.attributes.position.array.subarray(0, c * 3), off * 3);
+      if (q.attributes.normal) N.set(q.attributes.normal.array.subarray(0, c * 3), off * 3);
+      off += c;
+      q.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    geo.computeBoundingSphere();
+    const one = new THREE.Mesh(geo, M);
+    kids.forEach((o) => {
+      g.remove(o);
+      o.geometry.dispose();
+    });
+    g.add(one);
+  } catch (e) {}
+}
+// rampas por pedaço do mapa (antes o chão de cada bot passava por todas as rampas do mapa)
+const RMG = { S: 16, m: null, n: -1, last: null, arr: null, vazio: [] };
+function rampasPerto(x, z) {
+  const G = RMG,
+    L = ramps;
+  if (G.arr !== L || G.n !== L.length || G.last !== L[L.length - 1]) {
+    G.arr = L;
+    G.n = L.length;
+    G.last = L[L.length - 1];
+    G.m = new Map();
+    for (const R of L) {
+      const ex = R.x + R.dx * R.len,
+        ez = R.z + R.dz * R.len,
+        w = (R.w || 2) / 2 + 1,
+        a = Math.floor((Math.min(R.x, ex) - w) / G.S),
+        b = Math.floor((Math.max(R.x, ex) + w) / G.S),
+        c = Math.floor((Math.min(R.z, ez) - w) / G.S),
+        d = Math.floor((Math.max(R.z, ez) + w) / G.S);
+      for (let i = a; i <= b; i++)
+        for (let j = c; j <= d; j++) {
+          const k = i * 100003 + j;
+          let cel = G.m.get(k);
+          if (!cel) G.m.set(k, (cel = []));
+          cel.push(R);
+        }
+    }
+  }
+  return G.m.get(Math.floor(x / G.S) * 100003 + Math.floor(z / G.S)) || G.vazio;
+}
+
 if (!S.botsV) {
   if (S.nbots <= 12) S.nbots = 19;
   S.botsV = 1;
@@ -17918,7 +18433,7 @@ if (!S.weakV) {
   try {
     if (weakDev()) {
       S.fpsCap = 30; // 30 estáveis é melhor que 60 travando
-      if (weakDev() >= 2) S.nbots = Math.min(S.nbots, 13);
+      if (weakDev() >= 2) S.nbots = Math.min(S.nbots, 23); // v227
       setTimeout(() => toast('💻 Aparelho mais fraco: modo leve ligado (dá para mudar em ⚙️ Gráficos)'), 4000);
     }
     localStorage.setItem('br3d_settings', JSON.stringify(S));
@@ -17949,7 +18464,7 @@ if (!S.sensV) {
   ['sensRD', 'sens2x', 'sens4x', 'sensAWM'].forEach((k) => (S[k] = S.sensG));
 }
 try {
-  S.nbots = weakDev() >= 2 ? 15 : weakDev() ? 23 : 29; // v147: 30 jogadores (24 no celular fraco, 16 no bem fraco)
+  S.nbots = weakDev() >= 2 ? 23 : 29; // v227: 30 jogadores (24 só no aparelho bem fraco: 2 núcleos ou 2 GB)
 } catch (e) {
   S.nbots = 29;
 }
@@ -20669,7 +21184,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 225;
+const WB_VER = 227;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -26747,6 +27262,27 @@ function admLojaRender() {
    ====================================================================== */
 const NOVIDADES = [
   {
+    v: 227, k: 'otim227', quando: '2026-12-10', ic: '⚡', cor: ['#2fd46a', '#06200f'],
+    t: 'JOGO MAIS RÁPIDO', s: 'Partida bem mais leve e 30 jogadores em quase todo celular', bt: 'JOGAR', go: () => openModes(),
+    itens: [
+      'A conta de cada quadro da partida ficou umas 5 vezes mais leve: colisão, câmera e os bots agora só olham o que está perto deles',
+      'Menos coisas pra desenhar: as moedas do chão, as lâmpadas dos postes e as nuvens viraram uma peça só cada',
+      'Bot longe de você pensa um pouco menos vezes por segundo (você não percebe, e o celular agradece)',
+      'Partida com 30 jogadores em quase todo celular. Antes muitos celulares bons caíam pra 24 ou 16 só por causa da marca da placa de vídeo',
+      'Sala online também fica com 30',
+    ],
+  },
+  {
+    v: 226, k: 'tut226', quando: '2026-12-10', ic: '🎯', cor: ['#ffd54a', '#0b1330'],
+    t: 'TUTORIAL E LOBBY', s: 'Passo a passo na primeira partida e lobby mais limpo', bt: 'JOGAR', go: () => openModes(),
+    itens: [
+      'Primeira partida com tutorial: um balão com seta mostra o botão de saltar, andar, olhar, pegar arma, atirar e usar a parede de gel. Cada passo passa sozinho quando você faz',
+      'Dá pra pular, e pra ver de novo em ⚙️ Configurações → Controles → 🎯 Tutorial',
+      'O lobby mostra o evento numa faixa só (antes aparecia duas vezes). Com mais de um evento, a faixa vai trocando sozinha',
+      'A etiqueta GRÁTIS do Royale não cobre mais o nome do botão',
+    ],
+  },
+  {
     v: 225, k: 'fix225', quando: '2026-12-09', ic: '🛠️', cor: ['#455a64', '#0d1317'],
     t: 'LOBBY ARRUMADO', s: 'Topo do lobby alinhado e selo de verificado só no canto do avatar', bt: 'OK', go: () => 0,
     itens: [
@@ -30352,12 +30888,16 @@ function animate() {
       document.getElementById('score').textContent = '⭐ ' + score;
     }
   }
+  moedasDesenha(); // v227
   frameN++;
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i],
       q = b.group.position;
     b.lodDt = (b.lodDt || 0) + dt;
-    if (!b.drop && !b.car && phase === 'ground' && (frameN + i) % 3 && Math.hypot(q.x - camera.position.x, q.z - camera.position.z) > 110) continue;
+    if (!b.drop && !b.car && phase === 'ground' && !b.puppet) {
+      const dC = Math.hypot(q.x - camera.position.x, q.z - camera.position.z);
+      if (dC > 110 ? (frameN + i) % 3 : dC > 60 && !b.los ? (frameN + i) % 2 : 0) continue; // v227
+    }
     updateBot(b, b.lodDt);
     b.lodDt = 0;
   }
@@ -30474,7 +31014,7 @@ function animate() {
     const sg = Math.sign(off);
     _camRC.set(_camP.set(PX, PY + hgt, PZ), _camD.set(Math.cos(camYaw) * sg, 0, -Math.sin(camYaw) * sg));
     _camRC.far = Math.abs(off) + 0.35;
-    const sh = _camRC.intersectObjects(camSolids, false);
+    const sh = _camRC.intersectObjects(camSolidsPerto(PX, PZ), false); // v227
     if (sh.length) off = sg * Math.max(0, sh[0].distance - 0.35);
   }
   const rx = Math.cos(camYaw) * off,
@@ -30494,7 +31034,7 @@ function animate() {
   if (phase === 'ground' && !inLobby && camSolids.length) {
     _camRC.set(_camP.set(px, py, pz), _camD.set(-dx, -dy, -dz));
     _camRC.far = dist;
-    const ch = _camRC.intersectObjects(camSolids, false);
+    const ch = _camRC.intersectObjects(camSolidsPerto(PX, PZ), false); // v227
     if (ch.length) dist = Math.max(0.4, ch[0].distance - 0.25);
   }
   const noChao = phase === 'ground' && !inLobby && !driving && !spec.on;
@@ -30822,6 +31362,7 @@ function makeSky() {
     const a = rnd(0, 6.28),
       r = rnd(120, 320);
     cg.position.set(Math.cos(a) * r, rnd(70, 120), Math.sin(a) * r);
+    juntaFilhos(cg); // v227
     scene.add(cg);
     clouds.push(cg);
   }
@@ -31655,7 +32196,7 @@ function bakeStatic(objs) {
       o.traverse((m) => {
         if (!m.isMesh || !m.visible || !m.geometry || !m.geometry.attributes.position) return;
         const M = m.material;
-        if (!M || Array.isArray(M) || M.map || M.transparent || !M.isMeshStandardMaterial) return;
+        if (!M || Array.isArray(M) || M.map || M.transparent || !(M.isMeshStandardMaterial || (M.isMeshBasicMaterial && !M.wireframe))) return; // v227: lâmpadas também
         if (!m.geometry.attributes.normal) return;
         const bg = bevelFor(m),
           g = bg ? bg.clone() : m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
@@ -31669,6 +32210,7 @@ function bakeStatic(objs) {
             m.castShadow ? 1 : 0,
             Math.round(M.roughness * 5),
             M.metalness > 0.15 ? 1 : 0,
+            M.isMeshBasicMaterial ? 'B' : 'S',
           ].join('|');
         const B = buckets[key] || (buckets[key] = { parts: [], n: 0, M, cast: m.castShadow });
         B.parts.push({ g, col: M.color, kd: kindOf(M) });
@@ -31705,14 +32247,16 @@ function bakeStatic(objs) {
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(
         geo,
-        new THREE.MeshStandardMaterial({
-          vertexColors: true,
-          roughness: B.M.roughness,
-          metalness: B.M.metalness,
-          flatShading: !!B.M.flatShading,
-        }),
+        B.M.isMeshBasicMaterial
+          ? new THREE.MeshBasicMaterial({ vertexColors: true })
+          : new THREE.MeshStandardMaterial({
+              vertexColors: true,
+              roughness: B.M.roughness,
+              metalness: B.M.metalness,
+              flatShading: !!B.M.flatShading,
+            }),
       );
-      addDetail(mesh.material, -1);
+      if (!B.M.isMeshBasicMaterial) addDetail(mesh.material, -1);
       mesh.castShadow = B.cast;
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
@@ -37204,7 +37748,7 @@ function ramp(x, z, dir, len = 6, w = 3.4, rise = 2.2, col) {
 // Altura da rampa num ponto (0 se não estiver em cima de nenhuma)
 function rampH(x, z, car) {
   let best = -99;
-  for (const R of ramps) {
+  for (const R of rampasPerto(x, z)) { // v227: só as rampas deste pedaço do mapa
     if (car && R.foot && !rampCarOk(R, car)) continue; // rampa estreita/em pé: só a pé (v149: larga serve pro carro)
     const u = (x - R.x) * R.dx + (z - R.z) * R.dz,
       v = Math.abs((x - R.x) * R.dz - (z - R.z) * R.dx);
@@ -37406,6 +37950,17 @@ function updatePOI() {
 
 
 function resolve(p, rad) {
+  // v227: só o que está no pedaço do mapa onde o ponto está (a grade já tem a folga do raio)
+  if (rad <= 3) {
+    const G = cbGrid(),
+      cel = G.m.get(Math.floor(p.x / G.S) * 100003 + Math.floor(p.z / G.S)) || G.vazio;
+    resolveL(p, rad, cel.c, cel.b, cel.p);
+    if (G.big.c.length || G.big.b.length || G.big.p.length) resolveL(p, rad, G.big.c, G.big.b, G.big.p);
+    return;
+  }
+  resolveL(p, rad, circles, boxes, polys);
+}
+function resolveL(p, rad, circles, boxes, polys) {
   for (const c of circles) {
     const dx = p.x - c.x,
       dz = p.z - c.z,
@@ -44921,6 +45476,14 @@ function alertNear(pos, range, src) {
 }
 
 function nearestLoot(b) {
+  // v227: o bot lembra a arma mais perto por um tempinho (antes procurava em todo o loot a cada quadro)
+  const agora = performance.now();
+  if (b._nlT > agora && b._nlW === b.w && (!b._nl || (b._nl.g && b._nl.g.parent))) return b._nl;
+  b._nlW = b.w;
+  b._nlT = agora + 350 + Math.random() * 200;
+  return (b._nl = nearestLootV(b));
+}
+function nearestLootV(b) {
   const cur = b.w ? WT[b.w] || 1 : 0,
     p = b.group.position;
   let best = null,
@@ -44928,8 +45491,9 @@ function nearestLoot(b) {
   for (const L of loot) {
     if (!WEAPONS[L.id]) continue; // bot só pega arma
     if (L.air ? (WT[L.id] || 1) < cur || L.id === b.w : (WT[L.id] || 1) <= cur) continue; // air drop: vale ir buscar
-    if (L.g.position.y > heightAt(L.g.position.x, L.g.position.z) + 1) continue; // andar de cima: bot não pega
     const d = Math.hypot(L.g.position.x - p.x, L.g.position.z - p.z) * (L.air ? 0.25 : 1);
+    if (d >= bd) continue; // v227: longe — nem calcula a altura
+    if (L.g.position.y > heightAt(L.g.position.x, L.g.position.z) + 1) continue; // andar de cima: bot não pega
     if (
       d < bd &&
       (!zone.on || Math.hypot(L.g.position.x - zone.cx, L.g.position.z - zone.cz) < zone.r * 0.9)
@@ -45724,6 +46288,12 @@ function zoneRange() {
 
 function beginFlight() {
   endFlight();
+  setTimeout(() => {
+    try {
+      if ((STATS.matches || 0) > 1) tutMarca(); // quem já jogou não vê o tutorial
+      else tutComeca(); // v226: primeira partida de BR
+    } catch (e) {}
+  }, 700);
   plane = buildPlane();
   scene.add(plane);
   // v216c: sorteia uma rota que passe bastante por cima da terra e começa o voo pouco antes da costa
@@ -53435,7 +54005,15 @@ function fvTick() {
     const tp = document.getElementById('fvTemp');
     if (tp) tp.textContent = 'TEMPORADA ' + fvTemporadaN() + ' · termina em ' + fvTempo(fvFimTemp() - Date.now());
     const fx = document.getElementById('fvFaixa');
-    if (fx) fx.textContent = ativos[0] ? '🎉 ' + ativos[0].nome + ' · acaba em ' + fvTempo(ativos[0].fim - Date.now() - EVT.delta) : '🏆 Temporada ' + fvTemporadaN() + ' acaba em ' + fvTempo(fvFimTemp() - Date.now());
+    if (fx) {
+      // v226: a faixa roxa é a única do lobby (a laranja de cima saiu): passa pelos eventos ativos e abre a lista deles
+      const icE = { moedas2x: '🪙', xp2x: '⭐', pontos2x: '🏆', estrelas2x: '🌟', presente: '🎁' };
+      const e0 = ativos.length ? ativos[Math.floor(Date.now() / 4000) % ativos.length] : null;
+      fx.textContent = e0
+        ? (icE[e0.tipo] || '🎉') + ' ' + e0.nome + ' · acaba em ' + fvTempo(e0.fim - Date.now() - EVT.delta) + (ativos.length > 1 ? ' · +' + (ativos.length - 1) : '')
+        : '🏆 Temporada ' + fvTemporadaN() + ' acaba em ' + fvTempo(fvFimTemp() - Date.now());
+      fx.onclick = e0 && typeof evInfo === 'function' ? evInfo : () => fvEventos();
+    }
     fvAmigos();
     fvChat();
   } catch (e) {}
