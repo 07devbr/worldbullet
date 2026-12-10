@@ -14962,8 +14962,30 @@ body.naMira #adsScope .r1az { display: none; }
     filter: drop-shadow(0 0 4px #4fc3ffcc) drop-shadow(0 1px 2px #000c);
     animation: vb223 2.6s ease-in-out infinite;
   }
-  #lbProfile > .avVfC {
-    width: 24px;
+  /* topo do lobby: tudo com a mesma altura e alinhado em cima */
+  #lobby .ffTop {
+    align-items: flex-start;
+  }
+  #lobby .ffTop > #lbProfile {
+    height: 44px !important;
+    top: 0 !important;
+  }
+  #lobby .ffTop > #lbCur,
+  #lobby .ffTop > .fvIcoB,
+  body.ffUI #lobby .ffTop > #lbNet,
+  body.ffUI #lobby .ffTop > #lbGear {
+    height: 44px;
+    box-sizing: border-box;
+  }
+  #lobby .ffTop > #lbCur {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  #lobby .ffTop > .ffLogo {
+    align-self: center;
   }
 </style>
 </head>
@@ -14978,7 +15000,7 @@ body.naMira #adsScope .r1az { display: none; }
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v224 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v225 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -17451,7 +17473,11 @@ const I18N_D = {"! Chegou no seu correio":["! Llegó a tu buzón","! It arrived 
 "O selo de verificado agora fica no canto de cima do avatar (no perfil e no lobby)":["El sello de verificado ahora está en la esquina de arriba del avatar (en el perfil y en el lobby)","The verified badge now sits on the avatar's top corner (in the profile and the lobby)"],
 "Avatar de verificado novo: Grifo Real, uma águia dourada de coroa, com cristal no peito e raios em volta":["Avatar de verificado nuevo: Grifo Real, un águila dorada con corona, cristal en el pecho y rayos alrededor","New verified avatar: Royal Griffin, a crowned golden eagle with a crystal on its chest and lightning around"],
 "Banner de verificado novo: Céu Real, com aurora mexendo, cristais brilhando e uma coroa dourada flutuando":["Banner de verificado nuevo: Cielo Real, con aurora en movimiento, cristales brillando y una corona dorada flotando","New verified banner: Royal Sky, with a moving aurora, glowing crystals and a floating golden crown"],
-"Verificado":["Verificado","Verified"]};
+"Verificado":["Verificado","Verified"],
+"LOBBY ARRUMADO":["LOBBY ARREGLADO","LOBBY FIXED"],
+"Topo do lobby alinhado e selo de verificado só no canto do avatar":["Parte de arriba del lobby alineada y sello de verificado solo en la esquina del avatar","Lobby top bar aligned and verified badge only on the avatar corner"],
+"O topo do lobby voltou pro lugar: perfil, moedas e botões na mesma altura":["La parte de arriba del lobby volvió a su lugar: perfil, monedas y botones a la misma altura","The lobby top bar is back in place: profile, coins and buttons at the same height"],
+"O selo de verificado fica só no canto do avatar (no lobby, no perfil e nas listas). Na partida ele continua do lado do nome, em cima do boneco":["El sello de verificado queda solo en la esquina del avatar (en el lobby, en el perfil y en las listas). En la partida sigue al lado del nombre, encima del personaje","The verified badge only sits on the avatar corner (lobby, profile and lists). In matches it stays next to the name above the character"]};
 
 /* ============ v222: IDIOMAS (Português, Español, English) ============
    O jogo é escrito em português. Com outro idioma escolhido, um "tradutor" olha todo texto que aparece na tela
@@ -17830,21 +17856,49 @@ function vfAvCanto(el, on) {
   i.title = 'Conta verificada';
   i.draggable = false;
   el._vfC = i;
-  if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+  if (getComputedStyle(par).position === 'static') {
+    // vira "relative" só pra segurar o selo: sem mexer no lugar dele (top/left/right/bottom zerados)
+    par.style.position = 'relative';
+    par.style.top = par.style.left = par.style.right = par.style.bottom = '0px';
+  }
   par.appendChild(i);
   const pos = () => {
     if (!i.isConnected) return;
     const a = el.getBoundingClientRect(),
-      b = par.getBoundingClientRect(),
-      w = i.offsetWidth || 30;
+      b = par.getBoundingClientRect();
     if (!a.width) return;
-    i.style.left = (a.right - b.left - w * 0.62).toFixed(1) + 'px';
-    i.style.top = Math.max(a.top - b.top - w * 0.4, 0).toFixed(1) + 'px';
+    const W = Math.max(14, Math.min(30, a.width * 0.46));
+    i.style.width = W.toFixed(0) + 'px';
+    const h = W * VF_ART_R;
+    i.style.left = (a.right - b.left - W * 0.78).toFixed(1) + 'px';
+    i.style.top = Math.max(a.top - b.top - h * 0.3, 0).toFixed(1) + 'px';
   };
   pos();
   requestAnimationFrame(pos);
   setTimeout(pos, 350);
   setTimeout(pos, 1200);
+}
+
+// v224: o selo vai pro canto do avatar da mesma pessoa (se tiver avatar ali do lado);
+// só quando não tem avatar nenhum por perto ele fica pequeno do lado do nome
+function verMark(el, on, big) {
+  if (!el) return;
+  const old = el.querySelector(':scope > .vbadge');
+  if (old) old.remove();
+  let av = null;
+  for (let e = el.parentElement, n = 0; e && n < 4 && e !== document.body; e = e.parentElement, n++) {
+    const L = e.querySelectorAll('.fvCardAv, #lbAv, .avA');
+    if (!L.length) continue;
+    const donos = new Set([...L].map((x) => x.closest('.fvCardAv, #lbAv') || x));
+    if (donos.size === 1) av = [...donos][0];
+    break;
+  }
+  if (av) {
+    if (av.classList.contains('avA') && av.parentElement && av.parentElement.children.length === 1) av = av.parentElement;
+    vfAvCanto(av, on);
+    return;
+  }
+  if (on) el.insertAdjacentHTML('beforeend', verBadge(big));
 }
 
 if (!S.botsV) {
@@ -20615,7 +20669,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 224;
+const WB_VER = 225;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -26692,6 +26746,14 @@ function admLojaRender() {
    - Item que o Criador lança na Loja de diamantes vira banner "NOVO NA LOJA" sozinho (10 dias).
    ====================================================================== */
 const NOVIDADES = [
+  {
+    v: 225, k: 'fix225', quando: '2026-12-09', ic: '🛠️', cor: ['#455a64', '#0d1317'],
+    t: 'LOBBY ARRUMADO', s: 'Topo do lobby alinhado e selo de verificado só no canto do avatar', bt: 'OK', go: () => 0,
+    itens: [
+      'O topo do lobby voltou pro lugar: perfil, moedas e botões na mesma altura',
+      'O selo de verificado fica só no canto do avatar (no lobby, no perfil e nas listas). Na partida ele continua do lado do nome, em cima do boneco',
+    ],
+  },
   {
     v: 224, k: 'vf224', quando: '2026-12-09', ic: '🦅', cor: ['#f6c344', '#030a22'],
     t: 'VERIFICADO REFEITO', s: 'Selo no canto do avatar e avatar e banner com arte própria', bt: 'VER PERFIL', go: () => fvPerfil('geral'),
@@ -56719,7 +56781,7 @@ function verBadgeV163(big) {
   );
 }
 // põe o selo depois de um elemento com nome
-function verMark(el, on, big) {
+function verMarkV163(el, on, big) {
   if (!el) return;
   const old = el.querySelector(':scope > .vbadge');
   if (old) old.remove();
