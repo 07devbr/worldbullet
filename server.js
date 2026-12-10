@@ -22,6 +22,7 @@ const MAX_PLAYERS = 300; // jogadores ao mesmo tempo no servidor
 // ---------------- site: entrega o jogo ----------------
 let gameHtml = null,
   gameGz = null,
+  gameBr = null, // v232
   gameTag = '',
   GAME_VER = 0; // v134: número da versão do jogo (lido do index.html)
 const REIN = { ate: 0 }; // v134: aviso de atualização (o servidor vai reiniciar)
@@ -33,6 +34,14 @@ function loadGame() {
   }
   gameGz = zlib.gzipSync(gameHtml, { level: 9 }); // o jogo vai compactado (metade do tamanho)
   gameTag = '"' + crypto.createHash('md5').update(gameHtml).digest('hex') + '"';
+  // v232: brotli (uns 10% menor que o gzip) — compacta em segundo plano pra não atrasar a subida do servidor
+  gameBr = null;
+  const fonte = gameHtml;
+  try {
+    zlib.brotliCompress(fonte, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: fonte.length } }, (err, out) => {
+      if (!err && fonte === gameHtml) gameBr = out;
+    });
+  } catch (e) {}
   const mv = /const WB_VER = (\d+);/.exec(gameHtml.toString('utf8'));
   GAME_VER = mv ? +mv[1] : 0;
 }
@@ -119,9 +128,11 @@ const server = http.createServer((req, res) => {
       res.writeHead(304, { ETag: gameTag });
       return res.end();
     }
-    const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: gameTag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
-    return res.end(gz ? gameGz : gameHtml);
+    const ae = req.headers['accept-encoding'] || '',
+      br = gameBr && /\bbr\b/.test(ae),
+      gz = !br && /\bgzip\b/.test(ae);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: gameTag, Vary: 'Accept-Encoding', ...(br ? { 'Content-Encoding': 'br' } : gz ? { 'Content-Encoding': 'gzip' } : {}) });
+    return res.end(br ? gameBr : gz ? gameGz : gameHtml);
   }
   if (pwaRota(res, url)) return; // v196: ícones, manifesto e service worker do app
   if (url.startsWith('/api/')) return apiHttp(req, res, url);
@@ -394,7 +405,7 @@ function bancoSupabase() {
       return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto,av:perfil->av,bn:perfil->bn,ch:perfil->ch,tt:perfil->tt'); // v178: avatar e banner na lista
     },
     async ranking() {
-      const q = 'uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,wins:stats->wins,kills:stats->kills,tmp:stats->tmp,tt:perfil->tt'; // v202
+      const q = 'uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,wins:stats->wins,kills:stats->kills,tmp:stats->tmp,tt:perfil->tt,av:perfil->>av,bn:perfil->>bn,ch:perfil->>ch'; // v202 (v239: avatar e banner no ranking)
       try {
         return await sbReq('GET', '?select=' + q + ',guilda&limit=5000');
       } catch (e) {
@@ -493,7 +504,7 @@ function bancoLocal() {
         .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, oculto: (r.perfil || {}).oculto, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch, tt: (r.perfil || {}).tt }));
     },
     async ranking() {
-      return [...M.values()].map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, guilda: r.guilda || null, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, wins: (r.stats || {}).wins, kills: (r.stats || {}).kills, tmp: (r.stats || {}).tmp, tt: (r.perfil || {}).tt }));
+      return [...M.values()].map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, guilda: r.guilda || null, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, wins: (r.stats || {}).wins, kills: (r.stats || {}).kills, tmp: (r.stats || {}).tmp, tt: (r.perfil || {}).tt, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch }));
     },
   };
 }
@@ -1049,6 +1060,7 @@ async function daPresente(r, item, de) {
 // ---- anti-trapaça: o servidor confere se os números que o jogo mandou são possíveis ----
 // (moedas, partidas, abates, pontos do ranqueado e estrelas do 4v4). O que passar do limite é cortado.
 const PRESENTE_MOEDAS = new Map(); // moedas que o Criador deu e ainda não apareceram no salvamento
+const PRESENTE_PONTOS = new Map(); // v233: pontos do ranqueado e estrelas do 4v4 que o Criador deu
 const n0 = (v) => Math.max(0, Math.floor(+v || 0));
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 function confereStats(old, n, seg, uid) {
@@ -1071,8 +1083,10 @@ function confereStats(old, n, seg, uid) {
   const dm = Math.max(1, n0(n.matches) - n0(o.matches)),
     dr = Math.max(0, n0(n.rk.m) - n0(rkO.m)),
     d4 = Math.max(0, n0(n.rk4.m) - n0(r4O.m));
-  corta(n, 'rp', o.rp, dr * 200 + 5, 'pontos do ranqueado'); // no máximo ~98 RP por partida (196 com pontos em dobro)
-  corta(n, 'st4', o.st4, d4 * 4, 'estrelas do 4v4'); // no máximo 2 estrelas por vitória (4 com estrelas em dobro, v170)
+  const pp = PRESENTE_PONTOS.get(uid) || {};
+  PRESENTE_PONTOS.delete(uid);
+  corta(n, 'rp', o.rp, dr * 200 + 5 + n0(pp.rp), 'pontos do ranqueado'); // no máximo ~98 RP por partida (196 com pontos em dobro)
+  corta(n, 'st4', o.st4, d4 * 4 + n0(pp.st4), 'estrelas do 4v4'); // no máximo 2 estrelas por vitória (4 com estrelas em dobro, v170)
   corta(n, 'kills', o.kills, dm * 40, 'abates');
   corta(n, 'wins', o.wins, dm, 'vitórias');
   const presente = PRESENTE_MOEDAS.get(uid) || 0;
@@ -1425,7 +1439,7 @@ async function carregaRank() {
       .then((rows) => {
         const L = (rows || [])
           .filter((r) => r && !r.banido && +r.tmp === tmpAtual()) // v202: só quem jogou nesta temporada (14 dias)
-          .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, g: r.guilda || null, rp: Math.max(0, +r.rp || 0), st4: Math.max(0, +r.st4 || 0), wins: +r.wins || 0, kills: +r.kills || 0, tt: pfCampo(r, 'tt') }));
+          .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, g: r.guilda || null, rp: Math.max(0, +r.rp || 0), st4: Math.max(0, +r.st4 || 0), wins: +r.wins || 0, kills: +r.kills || 0, tt: pfCampo(r, 'tt'), av: pfCampo(r, 'av'), bn: pfCampo(r, 'bn'), ch: pfCampo(r, 'ch') }));
         RANK.br = L.filter((r) => r.rp > 0).sort((a, b) => b.rp - a.rp || b.wins - a.wins);
         RANK.cs = L.filter((r) => r.st4 > 0).sort((a, b) => b.st4 - a.st4 || b.wins - a.wins);
         RANK.pts = {};
@@ -1646,7 +1660,7 @@ const API = {
     b.perfil.uid = r.uid;
     b.perfil.name = r.nome; // v151: o nick só muda pela troca oficial
     const seg = (Date.now() - (Date.parse(r.visto) || 0)) / 1000,
-      cortou = confereStats(r.stats, b.stats, seg, r.uid);
+      cortou = r.admin ? [] : confereStats(r.stats, b.stats, seg, r.uid); // v233: o Criador ajusta o próprio progresso no painel
     await DB.update(r.uid, { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), visto: agora() });
     return { ok: true, ajuste: cortou.length ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null };
   },
@@ -1697,6 +1711,37 @@ const API = {
       ficha = {};
     for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes', 'nvxp', 'tmp', 'rpEsc']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k]; // v202: tmp/rpEsc
     for (const k of ['rk', 'rk4']) if (st[k] && typeof st[k] === 'object') ficha[k] = { m: n0(st[k].m), w: n0(st[k].w), k: n0(st[k].k), peak: n0(st[k].peak) }; // v171: ranqueado
+    // v233/v234: medalhas (Mestre/Lenda por temporada) — junta o que o jogo guardou, os títulos de
+    // temporadas passadas e a patente da temporada atual (assim aparece até pra quem ainda não atualizou)
+    {
+      const md = {},
+        poe = (t, k, ti) => {
+          t = String(t);
+          if (!/^\d{1,4}$/.test(t) || ti < 5) return;
+          md[t] = md[t] || {};
+          md[t][k] = Math.max(md[t][k] | 0, ti);
+        };
+      const sm = st.med && typeof st.med === 'object' && !Array.isArray(st.med) ? st.med : {};
+      Object.keys(sm)
+        .slice(-60)
+        .forEach((t) => {
+          const v = obj(sm[t]);
+          poe(t, 'br', Math.min(6, n0(v.br)));
+          poe(t, 'cs', Math.min(5, n0(v.cs)));
+        });
+      arr((a.perfil || {}).titulos).forEach((tt) => {
+        const m = /^t(\d)_(\d+)$/.exec(String(tt));
+        if (m) poe(m[2], 'br', Math.min(6, +m[1]));
+      });
+      if (n0(st.tmp) === tmpAtual() && st.rpEsc === 2) {
+        const rp = Math.max(n0(st.rp), n0(st.speak)),
+          ti = rp >= 3800 ? 6 : rp >= 3000 ? 5 : 0,
+          s4 = Math.max(n0(st.st4), n0(st.speak4));
+        poe(tmpAtual(), 'br', ti);
+        if (s4 >= 77) poe(tmpAtual(), 'cs', 5);
+      }
+      if (Object.keys(md).length) ficha.med = md;
+    }
     const bi = banInfo(a);
     // v171: perfil completo (frase do perfil e guilda)
     const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
@@ -1795,6 +1840,13 @@ const API = {
     await DB.update(r.uid, { caixa: cx.filter((x) => !pega.includes(x)) });
     const mo = pega.reduce((t, x) => t + (x.tipo === 'moedas' ? n0(x.n) : 0), 0);
     if (mo) PRESENTE_MOEDAS.set(r.uid, (PRESENTE_MOEDAS.get(r.uid) || 0) + mo);
+    // v233: pontos do ranqueado e estrelas de presente
+    const pr = pega.reduce((t, x) => t + (x.tipo === 'rp' ? n0(x.n) : 0), 0),
+      ps = pega.reduce((t, x) => t + (x.tipo === 'st4' ? n0(x.n) : 0), 0);
+    if (pr || ps) {
+      const q = PRESENTE_PONTOS.get(r.uid) || {};
+      PRESENTE_PONTOS.set(r.uid, { rp: n0(q.rp) + pr, st4: n0(q.st4) + ps });
+    }
     return { itens: pega };
   },
   // ---------- loja de diamantes ----------
@@ -2414,6 +2466,12 @@ const API = {
       const n = Math.floor(+b.n);
       if (!(n >= 1 && n <= 1e6)) throw new Erro(400, 'Quantidade de moedas inválida.');
       await daPresente(a, { tipo: 'moedas', n, msg }, de);
+    } else if (ac === 'xp' || ac === 'pxp' || ac === 'rp' || ac === 'st4') {
+      // v233: presentes de progresso (chegam no correio e entram quando a pessoa resgata)
+      const lim = { xp: 200000, pxp: 7500, rp: 20000, st4: 200 }[ac],
+        n = Math.floor(+b.n);
+      if (!(n >= 1 && n <= lim)) throw new Erro(400, 'Quantidade inválida (1 a ' + lim + ').');
+      await daPresente(a, { tipo: ac, n, msg }, de);
     } else if (ac === 'item') {
       const cat = String(b.cat || ''),
         id = limpaTxt(b.id, 40);
