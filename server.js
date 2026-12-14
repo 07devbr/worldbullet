@@ -143,6 +143,7 @@ const server = http.createServer((req, res) => {
     if (DB.nome === 'supabase') sbReq('GET', '?select=uid&limit=1').catch(() => {});
     return res.end('ok');
   }
+  if (url === '/email/sair') return emailSair(req, res); // v248
   if (url === '/privacidade' || url === '/privacidade/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     return res.end(paginaPrivacidade());
@@ -150,7 +151,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado (sem BREVO_KEY/EMAIL_DE)', loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v249', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado (sem BREVO_KEY/EMAIL_DE)', loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -404,6 +405,13 @@ function bancoSupabase() {
       if (!uids.length) return [];
       return sbReq('GET', '?uid=in.(' + uids.map(enc).join(',') + ')&select=uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,oculto:perfil->oculto,av:perfil->av,bn:perfil->bn,ch:perfil->ch,tt:perfil->tt'); // v178: avatar e banner na lista
     },
+    async comEmail() {
+      return sbReq('GET', '?select=uid,nome,email,banido,eventos&email=not.is.null&limit=20000');
+    },
+    // v247: jogadores vistos por último (pra sugestão de amigos)
+    async sugestoes() {
+      return sbReq('GET', '?select=uid,nome,vf,banido,visto,amigos,av:perfil->>av,bn:perfil->>bn,ch:perfil->>ch,oculto:perfil->oculto,bloq:perfil->bloq&order=visto.desc.nullslast&limit=400');
+    },
     async ranking() {
       const q = 'uid,nome,vf,banido,rp:stats->rp,st4:stats->st4,wins:stats->wins,kills:stats->kills,tmp:stats->tmp,tt:perfil->tt,av:perfil->>av,bn:perfil->>bn,ch:perfil->>ch'; // v202 (v239: avatar e banner no ranking)
       try {
@@ -502,6 +510,15 @@ function bancoLocal() {
         .map((u) => M.get(u))
         .filter(Boolean)
         .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, oculto: (r.perfil || {}).oculto, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch, tt: (r.perfil || {}).tt }));
+    },
+    async comEmail() {
+      return [...M.values()].filter((r) => r.email).map((r) => ({ uid: r.uid, nome: r.nome, email: r.email, banido: r.banido, eventos: r.eventos || [] }));
+    },
+    async sugestoes() {
+      return [...M.values()]
+        .sort((x, y) => (Date.parse(y.visto) || 0) - (Date.parse(x.visto) || 0))
+        .slice(0, 400)
+        .map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, visto: r.visto, amigos: r.amigos || [], av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch, oculto: (r.perfil || {}).oculto, bloq: (r.perfil || {}).bloq }));
     },
     async ranking() {
       return [...M.values()].map((r) => ({ uid: r.uid, nome: r.nome, vf: r.vf, banido: r.banido, guilda: r.guilda || null, rp: (r.stats || {}).rp, st4: (r.stats || {}).st4, wins: (r.stats || {}).wins, kills: (r.stats || {}).kills, tmp: (r.stats || {}).tmp, tt: (r.perfil || {}).tt, av: (r.perfil || {}).av, bn: (r.perfil || {}).bn, ch: (r.perfil || {}).ch }));
@@ -854,6 +871,7 @@ const pfCampo = (r, k) => {
 };
 const publico = (r) => ({ uid: r.uid, nome: r.nome, vf: r.vf | 0, on: !!onlineDe(r.uid), av: pfCampo(r, 'av'), bn: pfCampo(r, 'bn'), ch: pfCampo(r, 'ch'), tt: pfCampo(r, 'tt'), visto: r.visto || null }); // v141: visto = última vez no jogo
 // v141: bloqueou? (a lista fica no perfil da pessoa)
+const SUG = { rows: null, t: 0, p: null }; // v247: sugestões de amigos (lista guardada por 2 min)
 const bloqueou = (a, uid) => !!(a && a.perfil && Array.isArray(a.perfil.bloq) && a.perfil.bloq.includes(uid));
 async function minha(r, full) {
   const am = await DB.many(arr(r.amigos)),
@@ -1360,6 +1378,23 @@ async function mp(method, caminho, body, idem) {
   }
   return j;
 }
+async function emailSair(req, res) {
+  const q = new URLSearchParams((req.url || '').split('?')[1] || ''),
+    uid = String(q.get('u') || ''),
+    ok = okUid(uid) && q.get('s') === tokNoMail(uid);
+  let txt = 'Link inválido.';
+  if (ok) {
+    try {
+      const r = await DB.get(uid);
+      if (r && !semEmailJogo(r)) await DB.update(uid, { eventos: arr(r.eventos).concat('nomail') });
+      txt = 'Pronto! Você não vai mais receber e-mails do Criador do WorldBullet. (O código de trocar a senha continua chegando se você pedir.)';
+    } catch (e) {
+      txt = 'Não deu agora. Tente de novo mais tarde.';
+    }
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WorldBullet</title><body style="background:#14112a;color:#eee;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:90vh;text-align:center;padding:20px"><div><h2 style="color:#ffc928">WorldBullet</h2><p>' + txt + '</p></div></body>');
+}
 function siteBase(req) {
   if (SITE_URL) return SITE_URL;
   const host = String((req && (req.headers['x-forwarded-host'] || req.headers.host)) || '').split(',')[0].trim();
@@ -1482,6 +1517,25 @@ async function mandaEmail(para, assunto, html) {
   });
   if (!r.ok) throw new Error('email ' + r.status + ' ' + (await r.text()).slice(0, 200));
 }
+// v248: e-mail do Criador pros jogadores (um jogador ou todos), com link pra parar de receber
+const tokNoMail = (uid) => crypto.createHmac('sha256', SEGREDO).update('nomail|' + uid).digest('hex').slice(0, 24);
+const semEmailJogo = (r) => arr(r.eventos).includes('nomail');
+const escHtml = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function emailCriadorHtml(nome, titulo, msg, base, uid) {
+  const sair = base ? base + '/email/sair?u=' + encodeURIComponent(uid) + '&s=' + tokNoMail(uid) : '';
+  return (
+    '<div style="background:#14112a;padding:24px 12px;font-family:Arial,sans-serif"><div style="max-width:520px;margin:0 auto;background:#1f1a3d;border-radius:14px;overflow:hidden;border:2px solid #ffc928">' +
+    '<div style="background:linear-gradient(90deg,#ffc928,#f0a800);padding:14px 18px;font-size:22px;font-weight:900;font-style:italic;color:#221500">WORLD<span style="color:#fff">BULLET</span></div>' +
+    '<div style="padding:20px 18px;color:#eee;font-size:16px;line-height:1.5"><p style="margin:0 0 10px">Olá, <b>' + escHtml(nome) + '</b>!</p>' +
+    (titulo ? '<h2 style="color:#ffc928;margin:0 0 10px;font-size:20px">' + escHtml(titulo) + '</h2>' : '') +
+    '<p style="margin:0 0 18px">' + escHtml(msg).replace(/\n/g, '<br>') + '</p>' +
+    (base ? '<a href="' + base + '" style="display:inline-block;background:#ffc928;color:#221500;font-weight:900;text-decoration:none;padding:12px 22px;border-radius:10px">🎮 JOGAR AGORA</a>' : '') +
+    '<p style="margin:20px 0 0;color:#aaa;font-size:13px">— Criador do WorldBullet</p></div>' +
+    (sair ? '<div style="padding:10px 18px;background:#17132e;color:#888;font-size:11px">Você recebeu porque tem e-mail na sua conta do WorldBullet. <a href="' + sair + '" style="color:#aaa">Não quero mais receber esses e-mails</a> (o código de trocar a senha continua chegando).</div>' : '') +
+    '</div></div>'
+  );
+}
+const EMAIL_ENVIO = { on: false, ok: 0, erro: 0, total: 0, t: 0 };
 const hashCodigo = (uid, cod) => crypto.createHmac('sha256', SEGREDO).update('reset|' + uid + '|' + cod).digest('hex');
 // ---------------- EVENTOS ----------------
 const EV = { t: 0, list: [] };
@@ -1709,7 +1763,7 @@ const API = {
     // v141: ficha pública (perfil): só números do jogo, nada pessoal
     const st = a.stats && typeof a.stats === 'object' ? a.stats : {},
       ficha = {};
-    for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes', 'nvxp', 'tmp', 'rpEsc']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k]; // v202: tmp/rpEsc
+    for (const k of ['kills', 'matches', 'wins', 'best', 'rp', 'st4', 'dmg', 'hs', 'top10', 'likes', 'nvxp', 'nvV', 'tmp', 'rpEsc']) if (typeof st[k] === 'number' && isFinite(st[k])) ficha[k] = st[k]; // v202: tmp/rpEsc
     for (const k of ['rk', 'rk4']) if (st[k] && typeof st[k] === 'object') ficha[k] = { m: n0(st[k].m), w: n0(st[k].w), k: n0(st[k].k), peak: n0(st[k].peak) }; // v171: ranqueado
     // v233/v234: medalhas (Mestre/Lenda por temporada) — junta o que o jogo guardou, os títulos de
     // temporadas passadas e a patente da temporada atual (assim aparece até pra quem ainda não atualizou)
@@ -1738,7 +1792,7 @@ const API = {
           ti = rp >= 3800 ? 6 : rp >= 3000 ? 5 : 0,
           s4 = Math.max(n0(st.st4), n0(st.speak4));
         poe(tmpAtual(), 'br', ti);
-        if (s4 >= 77) poe(tmpAtual(), 'cs', 5);
+        if (s4 >= 77) poe(tmpAtual(), 'cs', s4 >= 127 ? 6 : 5); // v246: Lenda do 4v4 = 50 estrelas no Mestre
       }
       if (Object.keys(md).length) ficha.med = md;
     }
@@ -1805,6 +1859,54 @@ const API = {
       msg = a.nome + ' saiu da sua lista.';
     } else throw new Erro(400, 'Ação desconhecida.');
     return { msg, conta: await minha(await DB.get(r.uid)) };
+  },
+  // v247: sugestões de amigos (aba ➕ POR ID): amigos dos seus amigos primeiro, depois quem está online e quem jogou há pouco
+  async amigos_sugestoes(b) {
+    const r = await quem(b);
+    if (estourou('sg:' + r.uid, 20, 60e3)) throw new Erro(429, 'Calma, espere um pouco.');
+    if (!SUG.rows || Date.now() - SUG.t > 120e3) {
+      if (!SUG.p)
+        SUG.p = DB.sugestoes()
+          .then((rows) => {
+            SUG.rows = Array.isArray(rows) ? rows : [];
+            SUG.t = Date.now();
+          })
+          .catch(() => {})
+          .finally(() => (SUG.p = null));
+      await SUG.p;
+    }
+    const rows = SUG.rows || [],
+      por = new Map(rows.map((x) => [x.uid, x])),
+      meus = arr(r.amigos),
+      fora = new Set([r.uid].concat(meus, arr(r.pedidos), arr(r.enviados), arr((r.perfil || {}).bloq))),
+      comum = new Map();
+    for (const f of meus) {
+      const fr = por.get(f);
+      if (fr) for (const u of arr(fr.amigos)) if (!fora.has(u)) comum.set(u, (comum.get(u) || 0) + 1);
+    }
+    const ok = (x) => x && x.nome && !x.banido && !fora.has(x.uid) && !(Array.isArray(x.bloq) && x.bloq.includes(r.uid));
+    // v249: mistura online e offline e, ao atualizar, mostra outras contas (pula as que já apareceram)
+    const pula = new Set(arr(b.pula).slice(0, 300).map(String)),
+      todos = rows.filter(ok).map((x) => ({ x, c: comum.get(x.uid) || 0, on: !!onlineDe(x.uid) && !x.oculto }));
+    let base = todos.filter((o) => !pula.has(o.x.uid));
+    if (base.length < 8) base = todos; // já viu quase todo mundo: começa de novo
+    const embaralha = (A) => {
+      for (let i = A.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [A[i], A[j]] = [A[j], A[i]];
+      }
+      return A;
+    };
+    const C = base.filter((o) => o.c > 0).sort((a, c) => c.c - a.c || c.on - a.on),
+      ON = embaralha(base.filter((o) => !o.c && o.on)),
+      OFF = embaralha(base.filter((o) => !o.c && !o.on).slice(0, 150)); // os 150 vistos por último, em ordem sorteada
+    const out = C.slice(0, 8),
+      vagas = 20 - out.length,
+      nOff = Math.min(OFF.length, Math.max(Math.ceil(vagas * 0.4), vagas - ON.length)); // sempre tem offline também
+    out.push(...ON.slice(0, vagas - nOff), ...OFF.slice(0, nOff));
+    for (const o of C.slice(8).concat(ON, OFF)) if (out.length < 20 && !out.includes(o)) out.push(o);
+    const L = out.map(({ x, c, on }) => ({ uid: x.uid, nome: x.nome, vf: x.vf | 0, on, av: x.av || null, bn: x.bn || null, ch: x.ch || null, visto: x.visto || null, comum: c }));
+    return { sugestoes: L };
   },
   async convidar(b) {
     const r = await quem(b);
@@ -2249,7 +2351,7 @@ const API = {
     console.log('conta excluída', r.uid);
     return { ok: true };
   },
-  async admin(b) {
+  async admin(b, ip, req) {
     const r = await quem(b);
     if (!r.admin) throw new Erro(403, 'Só o Criador pode usar isso.');
     if (b.acao === 'denuncias') {
@@ -2355,6 +2457,48 @@ const API = {
       return { ok: true, rein: REIN.ate };
     }
     if (b.acao === 'correio') return { lista: (await correioGlobal(true)).map(cgPub) };
+    // v248: e-mail do Criador
+    if (b.acao === 'email_info') {
+      const L = MAIL_OK ? await DB.comEmail().catch(() => []) : [];
+      return { ok: MAIL_OK, total: L.filter((x) => okEmail(x.email) && !x.banido && !semEmailJogo(x)).length, sairam: L.filter(semEmailJogo).length, envio: EMAIL_ENVIO };
+    }
+    if (b.acao === 'email_um' || b.acao === 'email_todos') {
+      if (!MAIL_OK) throw new Erro(503, 'O e-mail não está configurado no Render (BREVO_KEY e EMAIL_DE).');
+      const tit = limpaTxt(b.assunto, 80),
+        msg = String(b.msg || '').replace(/\r/g, '').slice(0, 2000).trim(),
+        base = siteBase(req);
+      if (tit.length < 3) throw new Erro(400, 'Escreva um assunto (3 letras ou mais).');
+      if (msg.length < 3) throw new Erro(400, 'Escreva a mensagem.');
+      if (b.acao === 'email_um') {
+        const a = await alvo(String(b.uid || ''));
+        if (!a.email || !okEmail(a.email)) throw new Erro(400, a.nome + ' não tem e-mail na conta.');
+        if (semEmailJogo(a)) throw new Erro(400, a.nome + ' pediu pra não receber e-mails.');
+        try {
+          await mandaEmail(a.email, 'WorldBullet · ' + tit, emailCriadorHtml(a.nome, tit, msg, base, a.uid));
+        } catch (e) {
+          console.warn('e-mail do Criador:', e.message);
+          throw new Erro(503, 'O serviço de e-mail recusou agora. Tente mais tarde.');
+        }
+        return { ok: true, msg: 'E-mail enviado para ' + a.nome + ' (' + mascara(a.email) + ').' };
+      }
+      if (EMAIL_ENVIO.on) throw new Erro(409, 'Já tem um envio pra todos acontecendo. Espere terminar.');
+      if (estourou('emTodos', 3, 86400e3)) throw new Erro(429, 'Você já mandou 3 e-mails pra todos hoje. Amanhã tem mais.');
+      const L = (await DB.comEmail()).filter((x) => okEmail(x.email) && !x.banido && !semEmailJogo(x)).slice(0, 290); // Brevo grátis: 300 por dia
+      Object.assign(EMAIL_ENVIO, { on: true, ok: 0, erro: 0, total: L.length, t: Date.now() });
+      (async () => {
+        for (const x of L) {
+          try {
+            await mandaEmail(x.email, 'WorldBullet · ' + tit, emailCriadorHtml(x.nome, tit, msg, base, x.uid));
+            EMAIL_ENVIO.ok++;
+          } catch (e) {
+            EMAIL_ENVIO.erro++;
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        EMAIL_ENVIO.on = false;
+      })();
+      return { ok: true, msg: 'Enviando para ' + L.length + ' jogadores (leva uns ' + Math.max(1, Math.ceil((L.length * 0.4) / 60)) + ' min).', envio: EMAIL_ENVIO };
+    }
     if (b.acao === 'correio_todos') {
       const msg = limpaTxt(b.msg, 200),
         dias = Math.max(1, Math.min(60, Math.floor(+b.dias || 7)));
@@ -2470,7 +2614,9 @@ const API = {
       // v233: presentes de progresso (chegam no correio e entram quando a pessoa resgata)
       const lim = { xp: 200000, pxp: 7500, rp: 20000, st4: 200 }[ac],
         n = Math.floor(+b.n);
-      if (!(n >= 1 && n <= lim)) throw new Erro(400, 'Quantidade inválida (1 a ' + lim + ').');
+      // v240: pontos do BR e estrelas do 4v4 também podem ser tirados (n negativo = correção do Criador)
+      const tira = (ac === 'rp' || ac === 'st4') && n <= -1 && n >= -lim;
+      if (!tira && !(n >= 1 && n <= lim)) throw new Erro(400, 'Quantidade inválida (1 a ' + lim + ').');
       await daPresente(a, { tipo: ac, n, msg }, de);
     } else if (ac === 'item') {
       const cat = String(b.cat || ''),
@@ -2527,23 +2673,23 @@ function paginaPrivacidade() {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WorldBullet · Privacidade e regras</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px 60px;background:#120c26;color:#eee}
 h1{color:#ffc928;font-style:italic}h2{color:#ffc928;margin-top:28px;font-size:19px}a{color:#ffc928}li{margin:4px 0}small{color:#aaa}</style></head><body>
-<h1>WorldBullet — Privacidade e regras</h1><small>Última atualização: novembro de 2026</small>
+<h1>WorldBullet — Privacidade e regras</h1><small>Última atualização: dezembro de 2026</small>
 <h2>O que guardamos</h2><p>Só quando você cria uma conta:</p><ul>
 <li><b>Nome de usuário e apelido</b> que você escolheu (o apelido e o ID aparecem para outros jogadores, no ranking e na lista de amigos).</li>
 <li><b>Senha</b> — guardada embaralhada (hash scrypt). Ninguém consegue ler, nem o Criador.</li>
 <li><b>Progresso do jogo</b>: moedas, itens, personagens, patentes, partidas, abates e vitórias.</li>
 <li><b>Amigos, pedidos de amizade e presentes</b> recebidos.</li>
 <li>Datas de criação da conta e do último acesso.</li>
-<li><b>E-mail (opcional)</b> — só se você colocar, e só é usado para mandar o código de trocar a senha.</li>
+<li><b>E-mail (opcional)</b> — só se você colocar, e só é usado para mandar o código de trocar a senha (o envio é feito pelo serviço de e-mail Brevo).</li>
 <li><b>Compras de diamantes</b>: número do pedido, pacote, valor e data. O pagamento é feito no <b>Mercado Pago</b>: dados de cartão e Pix ficam lá, nunca passam pelo jogo.</li>
-<li><b>Guilda</b> e mensagens do chat da guilda (os membros veem). <b>Denúncias</b> que você fizer (só o Criador vê).</li></ul>
+<li><b>Guilda</b> e mensagens do chat da guilda (os membros veem). <b>Denúncias</b> que você fizer (só o Criador vê).</li><li><b>Chat do Mundo e com amigos</b>: as últimas mensagens ficam só na memória do servidor (somem quando ele reinicia). Links, e-mails, telefones e palavrões são bloqueados automaticamente. Você pode denunciar e bloquear qualquer jogador.</li><li><b>Partidas online</b>: sua posição, vida e ações na partida são enviadas aos outros jogadores da mesma sala enquanto vocês jogam (não ficam guardadas).</li></ul>
 <p>Não pedimos telefone, nome verdadeiro, localização nem fotos (o e-mail é opcional). Não tem anúncios nem rastreamento de terceiros. Sem conta, o progresso fica só no seu aparelho.</p>
 <h2>Para que usamos</h2><ul><li>Salvar seu progresso e deixar você entrar em qualquer aparelho.</li><li>Mostrar o ranking, os amigos online e os convites para sala.</li><li>Evitar trapaça (o servidor confere se os números do jogo são possíveis).</li></ul>
 <p>Seus dados <b>não são vendidos nem passados</b> para ninguém. Eles ficam guardados nos serviços que hospedam o jogo (Render, servidor do jogo, e Supabase, banco de dados).</p>
 <h2>Menores de idade</h2><p>Se você tem menos de 12 anos, crie a conta junto com seu pai, mãe ou responsável. Nunca use seu nome completo, endereço ou telefone como nome de usuário ou apelido.</p>
 <h2>Excluir sua conta</h2><p>No jogo: toque no seu nome lá em cima → <b>Perfil</b> → <b>Excluir conta</b> → digite sua senha. A conta, o progresso e as amizades são apagados <b>na hora e para sempre</b>. Se não conseguir entrar, fale com ${ct} informando seu nome de usuário.</p>
 <h2>Seus direitos (LGPD)</h2><p>Você pode pedir para ver, corrigir ou apagar seus dados a qualquer momento: fale com ${ct}.</p>
-<h2>Compras</h2><p>Diamantes compram só itens escolhidos (você vê o item antes). Não existe caixa ou roleta paga com dinheiro. Menores de 18 anos só compram com autorização do pai, mãe ou responsável. Problema com uma compra? Fale com ${ct} informando o número do pedido.</p>
+<h2>Compras</h2><p>No app da Google Play não há compras com dinheiro. Diamantes compram só itens escolhidos (você vê o item antes). Não existe caixa ou roleta paga com dinheiro. Menores de 18 anos só compram com autorização do pai, mãe ou responsável. Problema com uma compra? Fale com ${ct} informando o número do pedido.</p>
 <h2>Regras do jogo</h2><ul><li>Proibido usar trapaça, programas ou alterar o jogo para ganhar moedas, pontos ou vantagem.</li><li>Respeite os outros jogadores: nada de apelidos ofensivos, preconceito ou ameaças.</li><li>Não compartilhe sua senha. Não tente entrar na conta dos outros.</li><li>Quem quebrar as regras pode ter os pontos cortados ou a conta <b>banida</b>.</li></ul>
 <h2>Contato</h2><p>${ct}</p></body></html>`;
 }

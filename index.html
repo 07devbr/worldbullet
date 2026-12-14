@@ -19445,7 +19445,7 @@ async function admEmail() {
     try {
       I = await contaApi('admin', { acao: 'email_info' });
     } catch (e) {
-      info.textContent = '😕 ' + e.message;
+      info.innerHTML = /ID inválido|desconhecida/i.test(e.message) ? '⚠️ O <b>server.js</b> do Render ainda é o antigo (sem e-mail). Suba o server.js novo e espere o Render terminar o deploy.' : '😕 ' + e.message;
       return;
     }
     if (!I.ok) info.innerHTML = '⚠️ O e-mail não está ligado no servidor. No Render, coloque <b>BREVO_KEY</b> e <b>EMAIL_DE</b> (as mesmas do código de trocar a senha).';
@@ -19466,8 +19466,9 @@ async function admEmail() {
       if (!todos) msg.value = '';
       atualiza();
     } catch (e) {
-      toast('😕 ' + e.message);
-      st.textContent = '😕 ' + e.message;
+      const m = /desconhecida/i.test(e.message) ? 'O server.js do Render ainda é o antigo. Suba o novo e espere o deploy terminar.' : e.message;
+      toast('😕 ' + m);
+      st.textContent = '😕 ' + m;
     }
     bt.disabled = false;
   };
