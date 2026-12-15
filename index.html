@@ -15666,7 +15666,7 @@ body.kc5on .btn,body.kc5on #joystick,body.kc5on #joyZone,body.kc5on #wpnBar,body
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v259 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v260 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -24593,7 +24593,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 259;
+const WB_VER = 260;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -52090,7 +52090,7 @@ const BDW_DADOS = { n: 4104, pos: 'AAB1+QAANQF1+fn+ewF1+XT/AAB1+QAAewF1+XT/kwF1+
    balança por cima da cabeça, com papel picado); o estandarte fica pendurado
    na travessa e balança atrás do movimento.
    ====================================================================== */
-const BDW = { mats: null, pool: [], NX: 9, NY: 13, W: 1.4325, H: 2.149, yTop: 3.076, z: 0.055 };
+const BDW = { mats: null, pool: [], NX: 9, NY: 13, W: 1.4325, H: 2.149, yTop: 3.076, z: 0.09 };
 function bdwTex(src, ani) {
   const img = new Image();
   const t = new THREE.Texture(img);
@@ -52118,7 +52118,9 @@ function bdwMats() {
   return (BDW.mats = {
     mastroG: g,
     mastro: new THREE.MeshStandardMaterial({ map: bdwTex(BDW_DADOS.mastro), roughness: 0.42, metalness: 0.55 }),
-    pano: new THREE.MeshStandardMaterial({ map: bdwTex(BDW_DADOS.pano, 8), side: THREE.DoubleSide, alphaTest: 0.5, roughness: 0.85, metalness: 0 }),
+    pano: new THREE.MeshStandardMaterial({ map: bdwTex(BDW_DADOS.pano, 8), side: THREE.FrontSide, alphaTest: 0.5, roughness: 0.85, metalness: 0 }),
+    // v260: o verso também mostra a arte certinha (não espelhada), igual estandarte pintado dos dois lados
+    panoV: new THREE.MeshStandardMaterial({ map: bdwTex(BDW_DADOS.pano, 8), side: THREE.BackSide, alphaTest: 0.5, roughness: 0.85, metalness: 0 }),
   });
 }
 function bdwNova() {
@@ -52146,6 +52148,20 @@ function bdwNova() {
   const pano = new THREE.Mesh(geo, M.pano);
   pano.frustumCulled = false;
   g.add(pano);
+  // verso: mesma malha (mexe junto), só com a textura virada
+  const geoV = new THREE.BufferGeometry(),
+    uvV = new Float32Array(uv.length);
+  for (let k = 0; k < uv.length; k += 2) {
+    uvV[k] = 1 - uv[k];
+    uvV[k + 1] = uv[k + 1];
+  }
+  geoV.setAttribute('position', geo.attributes.position);
+  geoV.setAttribute('uv', new THREE.BufferAttribute(uvV, 2));
+  geoV.setIndex(idx);
+  const verso = new THREE.Mesh(geoV, M.panoV);
+  verso.frustumCulled = false;
+  g.add(verso);
+  g.userData.geoV = geoV;
   g.userData.geo = geo;
   g.userData.pano = pano;
   g.userData.wb = true;
@@ -52176,11 +52192,12 @@ function bdwPano(U, t, alfa, vel) {
         y = BDW.yTop - d * H * (1 - 0.06 * Math.abs(sw) * d);
       P[k] = x + sw * 0.12 * d2 * (u - 0.5);
       P[k + 1] = y;
-      P[k + 2] = z;
+      P[k + 2] = Math.max(z, 0.075); // v260: o pano nunca passa pra trás do mastro (senão o mastro aparece na frente da arte)
     }
   }
   U.geo.attributes.position.needsUpdate = true;
   U.geo.computeVertexNormals();
+  if (U.geoV && U.geoV.attributes.normal !== U.geo.attributes.normal) U.geoV.setAttribute('normal', U.geo.attributes.normal);
 }
 EMO_PROP.bandeirao_wb = function () {
   return BDW.pool.pop() || bdwNova();
@@ -52260,7 +52277,7 @@ function bdwFim(u, M, t) {
   U.m2T = performance.now();
   const sc = inLobby ? 0.62 : 0.85;
   // o estandarte fica de frente pra câmera (decide uma vez, quando começa)
-  if (U.beta === undefined || t < 0.05) {
+  if (U.beta === undefined || t < 0.05 || t < (U.lt || 0)) {
     const cl = F.g.worldToLocal(_bv3.copy(camera.position));
     U.beta = Math.atan2(cl.x, cl.z);
     U.bateu = false;
