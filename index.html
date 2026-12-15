@@ -15666,7 +15666,7 @@ body.kc5on .btn,body.kc5on #joystick,body.kc5on #joyZone,body.kc5on #wpnBar,body
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v256 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v257 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -24593,7 +24593,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 256;
+const WB_VER = 257;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -45071,16 +45071,6 @@ function die() {
   zoomOn = false;
   updateAlive();
   lastRank = bots.length + 1;
-  playTune(
-    [
-      [67, 0.6],
-      [66, 0.6],
-      [65, 0.6],
-      [64, 2],
-    ],
-    95,
-    'sawtooth',
-  );
   if (isRank() && !rkApplied && !SQ) rkResult = applyRanked(lastRank, false); // v148: no esquadrão espera o time todo cair (dá pra voltar pela torre)
   if (rkResult) setTimeout(() => rpPop(rkResult.delta), 500);
   const who = lastAttacker ? lastAttacker.name : 'a queda';
