@@ -81,6 +81,26 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   if (e.request.mode !== 'navigate') return;
   e.respondWith(fetch(e.request).catch(() => new Response(OFF, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+});
+// v254: notificações
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch (x) {
+    d = { t: 'WorldBullet', b: e.data ? e.data.text() : '' };
+  }
+  e.waitUntil(self.registration.showNotification(d.t || 'WorldBullet', { body: d.b || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || 'wb', renotify: true, vibrate: [80, 40, 80], data: { u: d.u || '/?app=1' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const u = (e.notification.data && e.notification.data.u) || '/?app=1';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => {
+      for (const c of L) if ('focus' in c) return c.focus();
+      return self.clients.openWindow(u);
+    }),
+  );
 });`;
 // liga o APK ao site (sem isso o app mostra a barra de endereço lá em cima).
 // No Render: TWA_PACOTE = nome do pacote (ex.: com.worldbullet.app) e TWA_SHA256 = a impressão digital do PWABuilder
@@ -151,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v249', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado (sem BREVO_KEY/EMAIL_DE)', loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v254', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -408,6 +428,9 @@ function bancoSupabase() {
     async comEmail() {
       return sbReq('GET', '?select=uid,nome,email,banido,eventos&email=not.is.null&limit=20000');
     },
+    async comPush() {
+      return sbReq('GET', '?select=uid,nome,push,visto,banido&push=not.is.null&limit=20000'); // v254
+    },
     // v247: jogadores vistos por último (pra sugestão de amigos)
     async sugestoes() {
       return sbReq('GET', '?select=uid,nome,vf,banido,visto,amigos,av:perfil->>av,bn:perfil->>bn,ch:perfil->>ch,oculto:perfil->oculto,bloq:perfil->bloq&order=visto.desc.nullslast&limit=400');
@@ -513,6 +536,9 @@ function bancoLocal() {
     },
     async comEmail() {
       return [...M.values()].filter((r) => r.email).map((r) => ({ uid: r.uid, nome: r.nome, email: r.email, banido: r.banido, eventos: r.eventos || [] }));
+    },
+    async comPush() {
+      return [...M.values()].filter((r) => r.push).map((r) => ({ uid: r.uid, nome: r.nome, push: r.push, visto: r.visto, banido: r.banido })); // v254
     },
     async sugestoes() {
       return [...M.values()]
@@ -895,6 +921,7 @@ async function minha(r, full) {
   o.itensPagos = arr(r.itens_pagos);
   o.idade = r.idade || null;
   o.email = mascara(r.email);
+  o.emailOk = arr(r.eventos).includes('email_ok'); // v254: e-mail confirmado com código
   o.recupera = MAIL_OK;
   if (r.guilda) {
     try {
@@ -1503,8 +1530,16 @@ const gTag = (id) => (id && GC.by[id] ? GC.by[id].tag : null);
 // ---------------- DENÚNCIAS ----------------
 const MOTIVOS = { trapaca: 'Trapaça / hack', nome: 'Nome ofensivo', ofensa: 'Ofensa / preconceito', antijogo: 'Atrapalhando o time', outro: 'Outro' };
 // ---------------- E-MAIL (Brevo) ----------------
-const BREVO_KEY = envLimpo('BREVO_KEY'),
-  EMAIL_DE = envLimpo('EMAIL_DE').toLowerCase(),
+// v249: aceita o nome da variável escrito de outros jeitos (maiúscula/minúscula, espaço, BREVO_API_KEY, EMAIL_FROM...)
+function envAlgum(nomes) {
+  for (const n of nomes) if (envLimpo(n)) return envLimpo(n);
+  const norm = (k) => String(k).toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    alvos = nomes.map(norm);
+  for (const k of Object.keys(process.env)) if (alvos.includes(norm(k)) && envLimpo(k)) return envLimpo(k);
+  return '';
+}
+const BREVO_KEY = envAlgum(['BREVO_KEY', 'BREVO_API_KEY', 'BREVO_APIKEY', 'BREVO', 'SENDINBLUE_KEY', 'SENDINBLUE_API_KEY']),
+  EMAIL_DE = (/[^\s<>"']+@[^\s<>"']+\.[a-z]{2,}/i.exec(envAlgum(['EMAIL_DE', 'EMAIL_FROM', 'EMAIL_REMETENTE', 'REMETENTE', 'BREVO_EMAIL', 'BREVO_SENDER', 'SENDER_EMAIL'])) || [''])[0].toLowerCase(),
   BREVO_URL = envLimpo('BREVO_URL') || 'https://api.brevo.com/v3/smtp/email',
   MAIL_OK = !!(BREVO_KEY && EMAIL_DE);
 const okEmail = (e) => typeof e === 'string' && e.length <= 80 && /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e);
@@ -1536,6 +1571,106 @@ function emailCriadorHtml(nome, titulo, msg, base, uid) {
   );
 }
 const EMAIL_ENVIO = { on: false, ok: 0, erro: 0, total: 0, t: 0 };
+// ======================= v254: NOTIFICAÇÕES NO CELULAR (Web Push) =======================
+// Sem pacote do npm: a chave (VAPID) sai do SEGREDO (sempre a mesma) e a mensagem é
+// criptografada do jeito que o padrão pede (RFC 8291 / 8292), só com o crypto do Node.
+const b64u = (b) => Buffer.from(b).toString('base64url');
+const VAPID = (() => {
+  try {
+    const d = crypto.createHmac('sha256', SEGREDO).update('vapid|v1').digest();
+    const ec = crypto.createECDH('prime256v1');
+    ec.setPrivateKey(d);
+    const pub = ec.getPublicKey();
+    const key = crypto.createPrivateKey({ key: { kty: 'EC', crv: 'P-256', d: b64u(d), x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33, 65)) }, format: 'jwk' });
+    return { pub: b64u(pub), key };
+  } catch (e) {
+    console.warn('push sem chave:', e.message);
+    return null;
+  }
+})();
+const hk = (salt, ikm, info, n) => {
+  const prk = crypto.createHmac('sha256', salt).update(ikm).digest();
+  return crypto.createHmac('sha256', prk).update(Buffer.concat([info, Buffer.from([1])])).digest().subarray(0, n);
+};
+function pushCifra(sub, texto) {
+  const ua = Buffer.from(sub.keys.p256dh, 'base64url'),
+    auth = Buffer.from(sub.keys.auth, 'base64url');
+  const eu = crypto.createECDH('prime256v1');
+  eu.generateKeys();
+  const asPub = eu.getPublicKey(),
+    seg = eu.computeSecret(ua);
+  const ikm = hk(auth, seg, Buffer.concat([Buffer.from('WebPush: info\0'), ua, asPub]), 32);
+  const salt = crypto.randomBytes(16);
+  const cek = hk(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16),
+    nonce = hk(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+  const c = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const corpo = Buffer.concat([c.update(Buffer.concat([Buffer.from(texto), Buffer.from([2])])), c.final(), c.getAuthTag()]);
+  const rs = Buffer.alloc(4);
+  rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([asPub.length]), asPub, corpo]);
+}
+function pushJwt(endpoint) {
+  const aud = new URL(endpoint).origin;
+  const h = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })),
+    p = b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + (EMAIL_DE || 'contato@worldbullet.app') }));
+  const sig = crypto.sign('sha256', Buffer.from(h + '.' + p), { key: VAPID.key, dsaEncoding: 'ieee-p1363' });
+  return h + '.' + p + '.' + b64u(sig);
+}
+// manda 1 notificação; devolve 'ok', 'some' (a inscrição morreu: apaga) ou 'erro'
+async function pushManda(sub, msg) {
+  if (!VAPID || !sub || !sub.endpoint || !sub.keys) return 'erro';
+  try {
+    const r = await fetch(sub.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'normal', Authorization: 'vapid t=' + pushJwt(sub.endpoint) + ', k=' + VAPID.pub },
+      body: pushCifra(sub, JSON.stringify(msg)),
+    });
+    if (r.status === 404 || r.status === 410) return 'some';
+    return r.ok ? 'ok' : 'erro';
+  } catch (e) {
+    return 'erro';
+  }
+}
+const PUSH_ENVIO = { on: false, total: 0, ok: 0, erro: 0, some: 0, t: 0 };
+async function pushTodos(msg, filtro) {
+  if (PUSH_ENVIO.on) throw new Erro(429, 'Já tem um envio acontecendo. Espere terminar.');
+  const L = (await DB.comPush()).filter((x) => x.push && x.push.endpoint && !x.banido && (!filtro || filtro(x)));
+  Object.assign(PUSH_ENVIO, { on: true, total: L.length, ok: 0, erro: 0, some: 0, t: Date.now() });
+  (async () => {
+    for (let i = 0; i < L.length; i += 20) {
+      await Promise.all(
+        L.slice(i, i + 20).map(async (x) => {
+          const st = await pushManda(x.push, msg);
+          PUSH_ENVIO[st]++;
+          if (st === 'some') await DB.update(x.uid, { push: null }).catch(() => {});
+        }),
+      );
+    }
+    PUSH_ENVIO.on = false;
+    console.log('🔔 notificações:', PUSH_ENVIO.ok, 'de', PUSH_ENVIO.total);
+  })().catch(() => (PUSH_ENVIO.on = false));
+  return L.length;
+}
+// aviso automático todo dia às 18h (Brasília) pra quem ainda não jogou hoje.
+// No plano grátis do Render o servidor dorme sem ninguém online: aí o aviso sai quando ele acordar (até 22h).
+let PUSH_DIA = '';
+setInterval(async () => {
+  try {
+    const br = new Date(Date.now() - 3 * 3600e3),
+      dia = br.toISOString().slice(0, 10),
+      hora = br.getUTCHours();
+    if (hora < 18 || hora >= 22 || PUSH_DIA === dia || PUSH_ENVIO.on) return;
+    PUSH_DIA = dia;
+    const ini = Date.parse(dia + 'T03:00:00Z'); // meia-noite em Brasília
+    const frases = [
+      ['🎁 Seu baú do dia está esperando!', 'Entre no WorldBullet e pegue as moedas de hoje.'],
+      ['🎯 Missões novas chegaram', 'Tem 3 missões do dia te esperando. Bora pra ilha?'],
+      ['🪂 A ilha está chamando', 'Seus amigos já estão pulando. Pegue o baú do dia e jogue!'],
+    ];
+    const f = frases[Math.floor(Math.random() * frases.length)];
+    await pushTodos({ t: f[0], b: f[1], tag: 'diario', u: '/?app=1' }, (x) => !(Date.parse(x.visto) >= ini));
+  } catch (e) {}
+}, 10 * 60e3);
 const hashCodigo = (uid, cod) => crypto.createHmac('sha256', SEGREDO).update('reset|' + uid + '|' + cod).digest('hex');
 // ---------------- EVENTOS ----------------
 const EV = { t: 0, list: [] };
@@ -2094,11 +2229,84 @@ const API = {
   // ---------- e-mail e recuperar senha ----------
   async email(b) {
     const r = await quem(b);
-    if (!(await confereSenha(String(b.senha || '').slice(0, 64), r.senha))) throw new Erro(401, 'Senha errada.');
+    // v254: 400 (e não 401): senha errada aqui não pode deslogar a pessoa
+    if (!(await confereSenha(String(b.senha || '').slice(0, 64), r.senha))) throw new Erro(400, 'Senha errada.');
     const e = String(b.email || '').trim().toLowerCase();
     if (e && !okEmail(e)) throw new Erro(400, 'E-mail inválido.');
-    await DB.update(r.uid, { email: e || null });
-    return { ok: true, email: mascara(e) };
+    if (!e) {
+      await DB.update(r.uid, { email: null, eventos: arr(r.eventos).filter((x) => x !== 'email_ok') });
+      return { ok: true, email: null };
+    }
+    // v254: sem o e-mail ligado no Render, salva direto (do jeito antigo)
+    if (!MAIL_OK) {
+      await DB.update(r.uid, { email: e });
+      return { ok: true, email: mascara(e), semCodigo: true };
+    }
+    // v254: com e-mail ligado, manda um código pra confirmar que o e-mail é da pessoa
+    if (estourou('emc:' + r.uid, 4, 3600e3)) throw new Erro(429, 'Você já pediu muitos códigos. Tente daqui a uma hora.');
+    const cod = String(crypto.randomInt(100000, 1000000));
+    await DB.update(r.uid, { reset: { tipo: 'email', e, h: hashCodigo(r.uid, 'em' + cod), exp: Date.now() + 15 * 60e3, n: 0 } });
+    try {
+      await mandaEmail(
+        e,
+        'WorldBullet · confirme seu e-mail',
+        '<div style="font-family:Arial,sans-serif;font-size:16px"><h2 style="color:#e0a800">WorldBullet</h2><p>Olá, <b>' +
+          String(r.nome).replace(/[<>&]/g, '') +
+          '</b>! Seu código para confirmar o e-mail da conta é:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px">' +
+          cod +
+          '</p><p>Ele vale por 15 minutos. Se não foi você que pediu, é só ignorar este e-mail.</p></div>',
+      );
+    } catch (x) {
+      console.warn('e-mail não foi:', x.message);
+      throw new Erro(503, 'Não deu para mandar o e-mail agora. Confira se ele está certo ou tente mais tarde.');
+    }
+    return { ok: true, precisa: true, para: mascara(e) };
+  },
+  // v254: notificações no celular
+  async push_chave() {
+    if (!VAPID) throw new Erro(503, 'Notificações desligadas no servidor.');
+    return { ok: true, chave: VAPID.pub };
+  },
+  async push_salva(b) {
+    const r = await quem(b),
+      sb = b.sub || {};
+    const ep = String(sb.endpoint || ''),
+      k = sb.keys || {};
+    if (!/^https:\/\/[^\s]{10,600}$/.test(ep) || !/^[A-Za-z0-9_-]{40,140}$/.test(String(k.p256dh || '')) || !/^[A-Za-z0-9_-]{10,40}$/.test(String(k.auth || '')))
+      throw new Erro(400, 'Inscrição inválida.');
+    try {
+      await DB.update(r.uid, { push: { endpoint: ep, keys: { p256dh: String(k.p256dh), auth: String(k.auth) }, t: Date.now() } });
+    } catch (e) {
+      throw new Erro(503, 'O banco ainda não tem a coluna das notificações (o Criador precisa rodar o atualizacao_v254.sql).');
+    }
+    return { ok: true };
+  },
+  async push_tira(b) {
+    const r = await quem(b);
+    await DB.update(r.uid, { push: null }).catch(() => {});
+    return { ok: true };
+  },
+  // v254: confirma o código que chegou no e-mail
+  async email_confirma(b) {
+    const r = await quem(b),
+      R = r.reset;
+    if (!R || R.tipo !== 'email' || !R.h) throw new Erro(400, 'Peça um código primeiro.');
+    if (R.exp < Date.now() || R.n >= 5) {
+      await DB.update(r.uid, { reset: null });
+      throw new Erro(400, 'Esse código venceu. Peça outro.');
+    }
+    const cod = String(b.codigo || '').replace(/\D/g, '');
+    const a = Buffer.from(hashCodigo(r.uid, 'em' + cod)),
+      c = Buffer.from(R.h);
+    if (a.length !== c.length || !crypto.timingSafeEqual(a, c)) {
+      await DB.update(r.uid, { reset: Object.assign({}, R, { n: (R.n | 0) + 1 }) });
+      throw new Erro(400, 'Código errado.');
+    }
+    const ev = arr(r.eventos),
+      premio = !ev.includes('email_premio');
+    const ev2 = ev.filter((x) => x !== 'email_ok' && x !== 'email_premio').concat(['email_ok', 'email_premio']);
+    await DB.update(r.uid, { email: R.e, reset: null, eventos: ev2 });
+    return { ok: true, email: mascara(R.e), premio };
   },
   async esqueci(b, ip) {
     if (!MAIL_OK) throw new Erro(503, 'A recuperação por e-mail ainda não foi ligada. Fale com o Criador do jogo.');
@@ -2134,7 +2342,7 @@ const API = {
     if (nova.length < 6 || nova.length > 64) throw new Erro(400, 'A senha nova precisa ter de 6 a 64 caracteres.');
     const r = okUser(usuario) ? await DB.byUser(usuario) : null,
       R = r && r.reset;
-    if (!R || !R.h) throw new Erro(400, 'Peça um código primeiro.');
+    if (!R || !R.h || R.tipo === 'email') throw new Erro(400, 'Peça um código primeiro.');
     if (R.exp < Date.now() || R.n >= 5) {
       await DB.update(r.uid, { reset: null });
       throw new Erro(400, 'Esse código venceu. Peça outro.');
@@ -2458,6 +2666,18 @@ const API = {
     }
     if (b.acao === 'correio') return { lista: (await correioGlobal(true)).map(cgPub) };
     // v248: e-mail do Criador
+    if (b.acao === 'push_info') {
+      const L = await DB.comPush().catch(() => null);
+      return { ok: !!VAPID, coluna: !!L, total: L ? L.filter((x) => x.push && !x.banido).length : 0, envio: PUSH_ENVIO };
+    }
+    if (b.acao === 'push_todos') {
+      const t = limpaTxt(b.titulo, 60),
+        m = limpaTxt(b.texto, 180);
+      if (!t || !m) throw new Erro(400, 'Escreva o título e a mensagem.');
+      if (estourou('pushadm', 4, 864e5)) throw new Erro(429, 'Já foram 4 envios hoje. Não exagere pra ninguém desligar as notificações 😉');
+      const n = await pushTodos({ t, b: m, tag: 'criador', u: '/?app=1' });
+      return { ok: true, msg: '🔔 Enviando pra ' + n + ' celulares...' };
+    }
     if (b.acao === 'email_info') {
       const L = MAIL_OK ? await DB.comEmail().catch(() => []) : [];
       return { ok: MAIL_OK, total: L.filter((x) => okEmail(x.email) && !x.banido && !semEmailJogo(x)).length, sairam: L.filter(semEmailJogo).length, envio: EMAIL_ENVIO };
