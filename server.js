@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v254', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v263', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -269,8 +269,101 @@ const slOk = (a) => (Array.isArray(a) && a.length <= 6 && a.every((x) => typeof 
 const light = (pr) => (pr ? { v: pr.v, n: pr.n, s: pr.s, u: pr.u, vf: pr.vf || 0, cr: pr.cr ? 1 : 0, sl: slOk(pr.sl), st: pr.st === 'play' || pr.st === 'dead' ? pr.st : null, q: pr.q || null, qt: pr.qt || null, qk: pr.qk || null } : null);
 const lightKey = (pr) => (pr ? [pr.n, pr.s, pr.u, pr.vf, pr.cr, JSON.stringify(slOk(pr.sl)), pr.q, pr.qt, pr.qk, pr.st === 'play' || pr.st === 'dead'].join('|') : '');
 
+// ---- v263: anti-trapaça na partida online ----
+// Cada tiro que alguém diz que acertou passa por aqui antes de chegar nos outros:
+// dano maior que a arma dá, tiro rápido demais ou de longe demais é jogado fora.
+// Quem insiste fica sem tiro até o fim da partida e aparece na lista de suspeitos do Criador.
+const AC_ARMA = { ar1: [70, 1, 0.1], ar2: [56, 1, 0.085], ar3: [60, 1, 0.09], smg1: [38, 1, 0.055], smg2: [52, 1, 0.08], smg3: [46, 1, 0.067], smg4: [48, 1, 0.075], smg5: [42, 1, 0.065], pt1: [58, 1, 0.2], pt2: [50, 1, 0.16], pt3: [84, 1, 0.32], rv1: [88, 1, 0.4], rv2: [104, 1, 0.45], sg1: [24, 8, 0.9], sg2: [22, 9, 0.8], sg3: [28, 8, 0.35], sr1: [175, 1, 1.2], sr2: [200, 1, 1.5] };
+const AC = { longe: 240, dps: 1100, bloq: 8, susp: [], salvaT: 0 };
+function acMarca(c, motivo, pts) {
+  const A = c.ac;
+  A.sus += pts;
+  A.mot[motivo] = (A.mot[motivo] || 0) + 1;
+  if (A.bloq || A.sus < AC.bloq) return;
+  A.bloq = true; // daqui até o fim da partida os tiros dele não valem
+  const reg = { uid: c.uid || '', nome: (c.pr && String(c.pr.n || '').slice(0, 20)) || '?', q: Date.now(), mot: Object.keys(A.mot).map((k) => k + ' ×' + A.mot[k]).join(', '), sala: A.code || '' };
+  console.warn('🚨 anti-trapaça (partida)', reg.uid, reg.nome, reg.mot);
+  AC.susp.unshift(reg);
+  AC.susp.length = Math.min(AC.susp.length, 200);
+  clearTimeout(AC.salvaT);
+  AC.salvaT = setTimeout(() => XB.c.set('suspeitos', AC.susp).catch(() => {}), 3000);
+}
+function acPresenca(c, pr) {
+  const now = Date.now();
+  let A = c.ac;
+  const code = okCode(pr.s) ? pr.s : null,
+    chave = code + '|' + String(pr.m || ''); // uma conferência por partida
+  if (!A || A.chave !== chave) A = c.ac = { chave, code, sus: 0, mot: {}, bloq: false, hs: 0, ruim: new Set(), jan: [], p: null, lev: [] };
+  const P = Array.isArray(pr.p) ? pr.p : null;
+  if (P && P.length > 6 && +P[6] > 200) P[6] = 200; // ninguém tem mais de 200 de vida
+  // teletransporte / velocidade impossível (no chão, sem carro, sem avião/paraquedas)
+  if (P && typeof P[0] === 'number' && typeof P[2] === 'number' && pr.st === 'play') {
+    const livre = (P[5] | 0) & (32 | 64 | 128 | 1024);
+    if (A.p && !livre && !A.p.livre) {
+      const dt = (now - A.p.t) / 1000,
+        d = Math.hypot(P[0] - A.p.x, P[2] - A.p.z);
+      if (d > 40 && d / dt > 30) acMarca(c, 'teletransporte', 1); // (internet travada junta pacotes, por isso a folga)
+    }
+    A.p = { x: P[0], z: P[2], t: now, livre };
+  } else if (pr.st !== 'play') A.p = null;
+  // tiros
+  if (Array.isArray(pr.h)) {
+    const fica = [];
+    for (const h of pr.h.slice(-12)) {
+      if (!Array.isArray(h)) continue;
+      const seq = +h[2] || 0;
+      if (seq <= A.hs) {
+        if (!A.ruim.has(seq)) fica.push(h); // já foi conferido antes (a presença repete os últimos tiros)
+        continue;
+      }
+      A.hs = seq;
+      let ok = !A.bloq;
+      const dmg = +h[1] || 0,
+        W = AC_ARMA[h[5]],
+        doBot = typeof h[4] === 'string' && h[4] !== ''; // tiro de um bot do dono da sala (não é ele atirando)
+      if (ok && !(dmg > 0 && dmg <= (W ? W[0] * W[1] : 200) * 1.35)) (ok = false), acMarca(c, 'dano impossível', 2);
+      if (ok && !doBot) {
+        A.jan = A.jan.filter((x) => now - x[0] < 1000);
+        const soma = A.jan.reduce((t, x) => t + x[1], 0) + dmg;
+        if (soma > AC.dps) (ok = false), acMarca(c, 'tiro rápido demais', 1);
+        else A.jan.push([now, dmg]);
+      }
+      // longe demais? (quando o alvo é outro jogador da mesma sala)
+      const alvo = typeof h[0] === 'string' ? clients.get(h[0]) : null;
+      if (ok && !doBot && alvo && alvo.code === code && alvo.pr && Array.isArray(alvo.pr.p) && P) {
+        const d = Math.hypot(+alvo.pr.p[0] - P[0], +alvo.pr.p[2] - P[2]);
+        if (d > AC.longe) (ok = false), acMarca(c, 'tiro de longe demais', 1);
+      }
+      if (ok && alvo && alvo.ac && alvo.code === code) {
+        // quem levou muito dano e não cai: vida infinita
+        const L = alvo.ac;
+        L.lev = L.lev.filter((x) => now - x[0] < 10000);
+        L.lev.push([now, dmg]);
+        const tot = L.lev.reduce((t, x) => t + x[1], 0);
+        if (tot > 2600 && alvo.pr.st === 'play') {
+          L.lev.length = 0;
+          acMarca(alvo, 'não morre (vida infinita)', 3);
+        }
+      }
+      if (ok) fica.push(h);
+      else {
+        A.ruim.add(seq);
+        if (A.ruim.size > 300) A.ruim.delete(A.ruim.values().next().value);
+      }
+    }
+    pr.h = fica;
+  }
+  // Bandeirão WB: só quem tem de verdade
+  if (!c.bdw) {
+    if (pr.em === 'bandeirao_wb') pr.em = null;
+    if (pr.bw) delete pr.bw;
+  }
+}
 function onPresence(c, pr) {
   if (!pr || typeof pr !== 'object') return;
+  try {
+    acPresenca(c, pr); // v263
+  } catch (e) {}
   // selo e ID vêm da conta conferida aqui no servidor (ninguém finge ser verificado)
   if (c.uid) {
     pr.u = c.uid;
@@ -1137,25 +1230,150 @@ function confereStats(old, n, seg, uid) {
   const presente = PRESENTE_MOEDAS.get(uid) || 0;
   corta(n, 'coins', o.coins, (6000 + dm * 2500) * fatorMoedas() + presente, 'moedas');
   PRESENTE_MOEDAS.delete(uid);
+  for (const x of ptConfere(o, n, uid, presente)) if (!sus.includes(x)) sus.push(x); // v263: só conta o que veio de partida de verdade
   if (n0(n.wins) > n0(n.matches)) n.wins = n0(n.matches);
   n._sus = n0(o._sus) + (sus.length ? 1 : 0);
   if (o._ev) n._ev = o._ev; // quantas vezes já foi cortado (o Criador vê)
   if (sus.length) console.warn('anti-trapaça', uid, sus.join(', '));
   return sus;
 }
+// ---- v263: itens exclusivos (o jogo não consegue "se dar" eles) ----
+const EXCLUSIVOS = { bandeirao_wb: 'e:bandeirao_wb' };
+const TESTE_FIM = Date.parse(envLimpo('TESTE_FIM') || '2027-03-01T03:00:00Z') || Date.parse('2027-03-01T03:00:00Z'),
+  TESTE_DIAS = Math.max(1, Math.min(14, +envLimpo('TESTE_DIAS') || 3));
+function exclusivosTira(r, perfil) {
+  const tira = [];
+  if (!perfil || !Array.isArray(perfil.owned)) return tira;
+  const pagos = arr(r.itens_pagos);
+  for (const id in EXCLUSIVOS) if (perfil.owned.includes(id) && !pagos.includes(EXCLUSIVOS[id])) tira.push(id);
+  if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
+  return tira;
+}
+// ---- v263: PROVA DE PARTIDA ----
+// O jogo avisa o servidor na hora que a partida começa (uma "ficha"). Partidas, abates, vitórias e
+// moedas de partida só sobem se tiver ficha, e cada ficha vale no máximo o que dá pra ganhar naquele
+// tempo de jogo. Sem ficha (servidor reiniciou, internet caiu) tem uma folga: 1 partida a cada 20 min.
+// Moedas que não são de partida (missões, baú, passe, eventos) têm um teto por dia.
+const PT = new Map(); // uid -> { tk: [{ t0, t1, m, k, c, w }], fo: { t, m, k, c, w } }
+const PT_JANELA = 3 * 3600e3,
+  PT_ENTRE = 35e3, // uma partida nova no máximo a cada 35 s
+  PT_FOLGA = { m: 1, k: 25, c: 1200, w: 1 }, // uma partida "sem ficha" a cada 20 min (guarda até 2)
+  PT_EXTRA_DIA = 30000, // moedas que não são de partida, por dia
+  PT_PARTIDA_DIA = 60000; // moedas de partida, por dia (ninguém joga tanto assim)
+const diaBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+function ptDe(uid) {
+  let p = PT.get(uid);
+  if (!p) PT.set(uid, (p = { tk: [], fo: { t: Date.now(), m: 2, k: 2, c: 2, w: 2 } }));
+  return p;
+}
+function ptCap(x, now) {
+  const dur = Math.min(900, ((x.t1 || now) - x.t0) / 1000);
+  return { m: 1, k: Math.min(40, 3 + Math.floor(dur / 5)), c: Math.min(2000, 100 + Math.floor(dur * 4)), w: dur >= 45 ? 1 : 0 };
+}
+function ptFicha(uid) {
+  const p = ptDe(uid),
+    now = Date.now(),
+    ult = p.tk[p.tk.length - 1];
+  if (ult && now - ult.t0 < PT_ENTRE) return false;
+  if (ult && !ult.t1) ult.t1 = now;
+  p.tk.push({ t0: now, t1: 0, m: 0, k: 0, c: 0, w: 0 });
+  p.tk = p.tk.filter((x) => now - x.t0 < PT_JANELA).slice(-40);
+  if (PT.size > 20000) PT.delete(PT.keys().next().value);
+  return true;
+}
+// gasta "quer" do campo f: primeiro das fichas, depois da folga. Devolve o que sobrou sem cobertura.
+function ptGasta(uid, f, quer, mult) {
+  if (!(quer > 0)) return 0;
+  const p = ptDe(uid),
+    now = Date.now();
+  for (const x of p.tk) {
+    if (now - x.t0 >= PT_JANELA) continue;
+    const livre = ptCap(x, now)[f] * mult - x[f];
+    if (livre <= 0) continue;
+    const tira = Math.min(livre, quer);
+    x[f] += tira;
+    quer -= tira;
+    if (quer <= 0) return 0;
+  }
+  const fo = p.fo;
+  if (fo.t !== now) {
+    const add = (now - fo.t) / 1200e3;
+    for (const k of ['m', 'k', 'c', 'w']) fo[k] = Math.min(2, fo[k] + add);
+    fo.t = now;
+  }
+  const un = PT_FOLGA[f] * mult,
+    tira = Math.min(quer, Math.floor(fo[f] * un));
+  fo[f] -= tira / un;
+  return quer - tira;
+}
+function ptConfere(o, n, uid, presente) {
+  const sus = [],
+    fator = fatorMoedas();
+  const sobe = (k) => n0(n[k]) - n0(o[k]);
+  // partidas (as do ranqueado e do 4v4 estão dentro delas)
+  const dm = sobe('matches'),
+    semM = ptGasta(uid, 'm', dm, 1);
+  if (semM > 0) {
+    n.matches = n0(o.matches) + (dm - semM);
+    sus.push('partidas sem prova');
+  }
+  const okM = Math.max(0, n0(n.matches) - n0(o.matches)),
+    rkO = obj(o.rk),
+    r4O = obj(o.rk4);
+  if (n0(n.rk.m) - n0(rkO.m) > okM) n.rk.m = n0(rkO.m) + okM;
+  if (n0(n.rk4.m) - n0(r4O.m) > okM) n.rk4.m = n0(r4O.m) + okM;
+  // abates e vitórias
+  const dk = sobe('kills'),
+    semK = ptGasta(uid, 'k', dk, 1);
+  if (semK > 0) {
+    n.kills = n0(o.kills) + (dk - semK);
+    sus.push('abates sem prova');
+  }
+  const dw = sobe('wins'),
+    semW = ptGasta(uid, 'w', dw, 1);
+  if (semW > 0) {
+    n.wins = n0(o.wins) + (dw - semW);
+    sus.push('vitórias sem prova');
+  }
+  // moedas: presente do Criador > moedas de partida (fichas) > teto do dia pras outras
+  const hoje = diaBR(),
+    bd = Array.isArray(o._bd) && o._bd[0] === hoje ? [hoje, n0(o._bd[1]), n0(o._bd[2])] : [hoje, 0, 0];
+  let dc = sobe('coins') - presente;
+  if (dc > 0) {
+    const tetoP = Math.max(0, PT_PARTIDA_DIA * fator - bd[2]),
+      queroP = Math.min(dc, tetoP),
+      semP = ptGasta(uid, 'c', queroP, fator),
+      deP = queroP - semP;
+    bd[2] += deP;
+    dc -= deP;
+    const deX = Math.min(dc, Math.max(0, PT_EXTRA_DIA * fator - bd[1]));
+    bd[1] += deX;
+    dc -= deX;
+    if (dc > 0) {
+      n.coins = n0(n.coins) - dc;
+      sus.push('moedas demais');
+    }
+  }
+  n._bd = bd;
+  if (n0(n.wins) > n0(n.matches)) n.wins = n0(n.matches);
+  return sus;
+}
+
 // conta nova que já traz progresso de convidado: números precisam bater com as partidas jogadas
 function confereNovo(st) {
   st.rk = obj(st.rk);
   st.rk4 = obj(st.rk4);
-  const m = n0(st.matches);
+  const m = Math.min(n0(st.matches), 300); // v263: progresso de convidado tem limite
+  st.matches = m;
   if (n0(st.rk.m) > m) st.rk.m = m;
   if (n0(st.rk4.m) > m) st.rk4.m = m;
   st.rp = Math.min(n0(st.rp), n0(st.rk.m) * 100);
   st.st4 = Math.min(n0(st.st4), n0(st.rk4.m) * 4);
   st.kills = Math.min(n0(st.kills), m * 40);
   st.wins = Math.min(n0(st.wins), m);
-  st.coins = Math.min(n0(st.coins), 20000 + m * 2500);
+  st.coins = Math.min(n0(st.coins), 10000 + m * 300);
   st._sus = 0;
+  st._bd = [diaBR(), 0, 0];
   return st;
 }
 
@@ -1850,8 +2068,53 @@ const API = {
     b.perfil.name = r.nome; // v151: o nick só muda pela troca oficial
     const seg = (Date.now() - (Date.parse(r.visto) || 0)) / 1000,
       cortou = r.admin ? [] : confereStats(r.stats, b.stats, seg, r.uid); // v233: o Criador ajusta o próprio progresso no painel
-    await DB.update(r.uid, { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), visto: agora() });
-    return { ok: true, ajuste: cortou.length ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null };
+    // v263: itens exclusivos só ficam com quem tem direito (o servidor confere)
+    const tira = r.admin ? [] : exclusivosTira(r, b.perfil);
+    const patchSv = { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), visto: agora() };
+    let volta = 0;
+    if (tira.includes('bandeirao_wb') && arr(obj(r.perfil).owned).includes('bandeirao_wb') && !arr(r.eventos).includes('bdw_volta')) {
+      patchSv.eventos = arr(r.eventos).concat('bdw_volta'); // comprou antes de virar exclusivo: as moedas voltam
+      volta = 4500;
+    }
+    const rSv = (await DB.update(r.uid, patchSv)) || r;
+    if (volta)
+      await daPresente(rSv, { tipo: 'moedas', n: volta, msg: '🏴 O Bandeirão WB virou prêmio exclusivo de quem testa o app da Play Store. Aqui estão de volta as suas 4500 moedas!' }, 'WorldBullet').catch(() => {});
+    if (cortou.length) console.warn('anti-trapaça (salvar)', r.uid, r.nome, cortou.join(', '));
+    return { ok: true, ajuste: cortou.length ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null, tira: tira.length ? tira : undefined };
+  },
+  // v263: a partida começou (ficha da prova de partida)
+  async partida(b) {
+    const r = await quem(b);
+    if (estourou('pt:' + r.uid, 12, 600e3)) throw new Erro(429, 'Calma.');
+    return { ok: ptFicha(r.uid) };
+  },
+  // v263: quem joga pelo app da Play em 3 dias diferentes (durante o teste) ganha o Bandeirão WB
+  async testador(b) {
+    const r = await quem(b);
+    if (estourou('tst:' + r.uid, 15, 600e3)) throw new Erro(429, 'Calma.');
+    const precisa = TESTE_DIAS;
+    if (r.admin || arr(r.itens_pagos).includes('e:bandeirao_wb')) return { ok: true, ja: true, dias: precisa, precisa };
+    if (Date.now() > TESTE_FIM) return { ok: true, acabou: true, dias: 0, precisa };
+    const ev = arr(r.eventos),
+      hoje = diaBR(),
+      dias = ev.filter((x) => String(x).startsWith('tst|')).map((x) => String(x).slice(4));
+    const patch = {};
+    let novo = false;
+    if (!dias.includes(hoje)) {
+      dias.push(hoje);
+      patch.eventos = ev.concat('tst|' + hoje);
+      novo = true;
+    }
+    if (dias.length < precisa) {
+      if (novo) await DB.update(r.uid, patch);
+      return { ok: true, novo, dias: dias.length, precisa };
+    }
+    patch.eventos = (patch.eventos || ev).concat('testador');
+    patch.itens_pagos = arr(r.itens_pagos).concat('e:bandeirao_wb');
+    const r2 = (await DB.update(r.uid, patch)) || Object.assign({}, r, patch);
+    await daPresente(r2, { tipo: 'msg', msg: '🏴 Valeu por testar o WorldBullet na Play Store! O Bandeirão WB, feito pelo criador do jogo, agora é seu pra sempre. Ele está no Cofre.' }, 'WorldBullet').catch(() => {});
+    console.log('🏴 testador ganhou o Bandeirão WB', r.uid, r.nome);
+    return { ok: true, ganhou: true, novo, dias: dias.length, precisa, itensPagos: arr(r2.itens_pagos || patch.itens_pagos) };
   },
   // v151: trocar o nick (1 troca grátis por conta; o nick não pode ser de outra pessoa)
   async trocarNome(b) {
@@ -2562,6 +2825,15 @@ const API = {
   async admin(b, ip, req) {
     const r = await quem(b);
     if (!r.admin) throw new Erro(403, 'Só o Criador pode usar isso.');
+    if (b.acao === 'suspeitos') {
+      // v263: quem o anti-trapaça pegou nas partidas online
+      if (!AC.susp.length) AC.susp = arr(await XB.c.get('suspeitos').catch(() => null));
+      if (b.limpar) {
+        AC.susp = [];
+        await XB.c.set('suspeitos', []).catch(() => {});
+      }
+      return { lista: AC.susp.slice(0, 100) };
+    }
     if (b.acao === 'denuncias') {
       const L = await XB.d.list('aberta'),
         P = await DB.many([...new Set(L.flatMap((d) => [d.alvo, d.autor]))]),
@@ -3054,6 +3326,7 @@ async function wsAuth(c, tk) {
   sai();
   c.uid = r.uid;
   c.vf = r.vf | 0;
+  c.bdw = !!(r.admin || arr(r.itens_pagos).includes('e:bandeirao_wb')); // v263
   if (!porConta.has(r.uid)) porConta.set(r.uid, new Set());
   porConta.get(r.uid).add(c);
   send(c, { t: 'auth', ok: true, vf: c.vf });
