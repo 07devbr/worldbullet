@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v268', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v274', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -273,8 +273,10 @@ const lightKey = (pr) => (pr ? [pr.n, pr.s, pr.u, pr.vf, pr.cr, JSON.stringify(s
 // Cada tiro que alguém diz que acertou passa por aqui antes de chegar nos outros:
 // dano maior que a arma dá, tiro rápido demais ou de longe demais é jogado fora.
 // Quem insiste fica sem tiro até o fim da partida e aparece na lista de suspeitos do Criador.
-const AC_ARMA = { ar1: [70, 1, 0.1], ar2: [56, 1, 0.085], ar3: [60, 1, 0.09], smg1: [38, 1, 0.055], smg2: [52, 1, 0.08], smg3: [46, 1, 0.067], smg4: [48, 1, 0.075], smg5: [42, 1, 0.065], pt1: [58, 1, 0.2], pt2: [50, 1, 0.16], pt3: [84, 1, 0.32], rv1: [88, 1, 0.4], rv2: [104, 1, 0.45], sg1: [24, 8, 0.9], sg2: [22, 9, 0.8], sg3: [28, 8, 0.35], sr1: [175, 1, 1.2], sr2: [200, 1, 1.5] };
-const AC = { longe: 240, dps: 1100, bloq: 8, susp: [], salvaT: 0 };
+// v274: limite = o dano de um tiro na cabeça sem capacete (vida 200), por chumbinho na escopeta. Antes os números eram da vida 100
+// e um tiro de capa de AK ou de sniper era marcado como 'dano impossível' (quem acertava muito ficava sem tiro).
+const AC_ARMA = { ar1: [290, 1, 0.1], ar2: [200, 1, 0.085], ar3: [230, 1, 0.09], ar4: [215, 1, 0.088], ar5: [285, 1, 0.098], ar6: [250, 1, 0.1], ar7: [190, 1, 0.078], smg1: [90, 1, 0.055], smg2: [130, 1, 0.08], smg3: [100, 1, 0.067], smg4: [95, 1, 0.075], smg5: [110, 1, 0.06], smg6: [88, 1, 0.045], smg7: [140, 1, 0.09], pt1: [110, 1, 0.2], pt2: [135, 1, 0.15], pt3: [272, 1, 0.32], rv1: [210, 1, 0.4], rv2: [250, 1, 0.45], sg1: [42, 8, 0.8], sg2: [38, 9, 0.7], sg3: [48, 8, 0.35], sr1: [520, 1, 1.2], sr2: [1150, 1, 1.5], sr3: [330, 1, 0.45] };
+const AC = { longe: 240, dps: 1700, bloq: 8, susp: [], salvaT: 0 };
 function acMarca(c, motivo, pts) {
   const A = c.ac;
   A.sus += pts;
