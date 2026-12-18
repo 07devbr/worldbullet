@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v263', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v266', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1237,6 +1237,128 @@ function confereStats(old, n, seg, uid) {
   if (sus.length) console.warn('anti-trapaça', uid, sus.join(', '));
   return sus;
 }
+// ---- v266: LOJA SEGURA ----
+// Item da loja que aparece na conta sem as moedas terem saído é tirado de volta.
+// (Itens do Royale, passe, eventos e presentes do Criador não entram nessa conta.)
+const PRECO = {"artico": 400, "av_aguia": 1600, "av_airdrop": 1500, "av_alien": 800, "av_arara": 700, "av_armas": 1800, "av_as": 850, "av_bala": 1600, "av_booyah": 3000, "av_boto": 1600, "av_caveira": 1400, "av_cobra": 750, "av_coroa": 2800, "av_coroa_fogo": 3000, "av_corvo": 900, "av_curupira": 3000, "av_cyberskull": 3200, "av_diabo": 1500, "av_diamante": 3200, "av_encapuzado": 1500, "av_fantasma": 1400, "av_fenix": 3200, "av_fogo": 1400, "av_futebol": 400, "av_gas": 1600, "av_granada": 850, "av_leao": 2800, "av_lobo": 800, "av_luneta": 1500, "av_mascara": 900, "av_mecha": 1700, "av_militar": 900, "av_mira": 300, "av_molotov": 1600, "av_ninja": 1500, "av_onca": 1500, "av_paraquedas": 900, "av_pororoca": 900, "av_raio": 700, "av_robo": 750, "av_tigre": 1500, "av_tubarao": 800, "av_uivo": 1700, "av_unicornio": 2800, "bandeirao": 3500, "bn_airdrop": 1500, "bn_amazonia": 800, "bn_aurora": 1600, "bn_campeao": 3000, "bn_camuflado": 500, "bn_carbono": 500, "bn_carnaval": 1600, "bn_ceu": 1500, "bn_circuito": 800, "bn_codigo": 1500, "bn_cyber": 3200, "bn_diamante": 3500, "bn_dragao": 3200, "bn_equador": 900, "bn_escudo": 1500, "bn_fogo": 1500, "bn_fortaleza": 1600, "bn_galaxia": 3000, "bn_gelo": 1500, "bn_grafismo": 900, "bn_gramado": 500, "bn_meteoros": 1700, "bn_mira": 3000, "bn_morro": 900, "bn_neon": 1500, "bn_onca": 900, "bn_ouro": 3000, "bn_por_do_sol": 800, "bn_pororoca": 1600, "bn_praia": 800, "bn_relampago": 3000, "bn_samauma": 900, "bn_vulcao": 1600, "bn_zona": 1600, "camo": 200, "carbono": 350, "cavalinho": 1500, "deserto": 350, "doce": 400, "elfo": 250, "hiphop": 1200, "lenda": 1500, "neon": 800, "neve": 300, "noel": 300, "ops": 500, "ouro": 1200, "pc_acai": 500, "pc_arara": 900, "pc_boto": 900, "pc_brasil": 300, "pc_camu": 400, "pc_ceu": 200, "pc_dragao": 1800, "pc_largada": 500, "pc_neon": 2200, "pc_noite": 350, "pc_onca": 700, "pc_raio": 1400, "pc_tucano": 700, "pet_arara": 4500, "pet_onca": 6000, "pet_tatu": 3500, "pg_boto": 5000, "pg_fortaleza": 5000, "pg_gelo": 5000, "pg_jaguar": 3000, "pg_lava": 5000, "pg_orbe": 3000, "pg_serpente": 3000, "pg_tech": 3000, "pgc_brasil": 2000, "pgc_camo": 900, "pgc_chiclete": 1000, "pgc_galaxia": 4000, "pgc_neon": 900, "pgc_ouro": 2500, "pgc_tigre": 1800, "rosa": 700};
+const PRESENTE_ITENS = new Map();
+const LOJA_FOLGA_DIA = 2500; // valor por dia que pode chegar "de graça" (prêmio de missão, baú etc.)
+function lojaConfere(r, perfil, n) {
+  const tira = [];
+  if (!perfil || typeof perfil !== 'object') return tira;
+  const o = obj(r.perfil),
+    velho = new Set(arr(o.owned).concat(arr(o.pets).map((x) => 'pet_' + x))),
+    novo = arr(perfil.owned).concat(arr(perfil.pets).map((x) => 'pet_' + x));
+  let ganhou = novo.filter((id) => !velho.has(id) && PRECO[id] > 0);
+  if (!ganhou.length) return tira;
+  const pres = PRESENTE_ITENS.get(r.uid) || [];
+  ganhou = ganhou.filter((id) => {
+    const i = pres.indexOf(id);
+    if (i < 0) return true;
+    pres.splice(i, 1);
+    return false;
+  });
+  if (!ganhou.length) return tira;
+  const gasto = Math.max(0, n0(obj(r.stats).coins) - n0(n.coins)),
+    valor = ganhou.reduce((t, id) => t + PRECO[id], 0);
+  let sobra = valor - gasto * 1.7 - 300; // pacote sai mais barato: folga de 70%
+  if (sobra <= 0) return tira;
+  const bd = Array.isArray(n._bd) ? n._bd : [diaBR(), 0, 0];
+  const livre = Math.max(0, LOJA_FOLGA_DIA - n0(bd[3]));
+  const usa = Math.min(livre, sobra);
+  bd[3] = n0(bd[3]) + usa;
+  n._bd = bd;
+  sobra -= usa;
+  if (sobra <= 0) return tira;
+  ganhou.sort((a, b) => PRECO[b] - PRECO[a]); // tira primeiro os mais caros
+  for (const id of ganhou) {
+    if (sobra <= 0) break;
+    tira.push(id);
+    sobra -= PRECO[id];
+  }
+  perfil.owned = arr(perfil.owned).filter((x) => !tira.includes(x));
+  if (Array.isArray(perfil.pets)) perfil.pets = perfil.pets.filter((x) => !tira.includes('pet_' + x));
+  if (perfil.pet && tira.includes('pet_' + perfil.pet)) perfil.pet = 'capivara';
+  return tira;
+}
+
+// ---- v266: TORNEIO SEMANAL ----
+// Pontos da semana (segunda 00h até domingo 23h59, horário de Brasília), só com progresso conferido:
+// vitória 30, abate 5, partida 2. Na virada da semana os 10 primeiros ganham moedas no correio.
+const TORNEIO_PREMIO = [5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
+const TOR = { sem: '', pts: {}, ult: [], carregou: false, salvaT: 0, virando: false };
+function semanaBR(t) {
+  const d = new Date((t || Date.now()) - 3 * 3600e3);
+  const dia = (d.getUTCDay() + 6) % 7; // segunda = 0
+  d.setUTCDate(d.getUTCDate() - dia);
+  return d.toISOString().slice(0, 10);
+}
+function torneioFim() {
+  const ini = Date.parse(semanaBR() + 'T03:00:00Z');
+  return ini + 7 * 864e5;
+}
+async function torneioCarrega() {
+  if (TOR.carregou) return;
+  TOR.carregou = true;
+  try {
+    const x = await XB.c.get('torneio');
+    if (x && typeof x === 'object') Object.assign(TOR, { sem: x.sem || '', pts: obj(x.pts), ult: arr(x.ult) });
+  } catch (e) {}
+  if (!TOR.sem) TOR.sem = semanaBR();
+}
+function torneioSalva(ja) {
+  clearTimeout(TOR.salvaT);
+  const vai = () => XB.c.set('torneio', { sem: TOR.sem, pts: TOR.pts, ult: TOR.ult }).catch(() => {});
+  if (ja) return vai();
+  TOR.salvaT = setTimeout(vai, 20000);
+}
+async function torneioVira() {
+  await torneioCarrega();
+  const agora = semanaBR();
+  if (TOR.sem === agora || TOR.virando) return;
+  TOR.virando = true;
+  try {
+    const top = Object.entries(TOR.pts)
+      .map(([uid, v]) => ({ uid, n: v[0], p: v[1] }))
+      .filter((x) => x.p > 0)
+      .sort((a, b) => b.p - a.p)
+      .slice(0, TORNEIO_PREMIO.length);
+    const ult = [];
+    for (let i = 0; i < top.length; i++) {
+      const x = top[i],
+        premio = TORNEIO_PREMIO[i];
+      ult.push({ n: x.n, p: x.p, premio });
+      try {
+        const r = await DB.get(x.uid);
+        if (r)
+          await daPresente(r, { tipo: 'moedas', n: premio, msg: '🏆 Torneio semanal: você ficou em ' + (i + 1) + 'º lugar com ' + x.p + ' pontos! Aqui está o seu prêmio.' }, 'WorldBullet');
+      } catch (e) {}
+    }
+    console.log('🏆 torneio da semana ' + TOR.sem + ' fechado:', ult.map((x) => x.n + ' ' + x.p).join(', '));
+    TOR.ult = ult;
+    TOR.sem = agora;
+    TOR.pts = {};
+    await torneioSalva(true);
+  } finally {
+    TOR.virando = false;
+  }
+}
+async function torneioSoma(r, o, n) {
+  if (r.admin) return;
+  await torneioVira();
+  const dk = Math.max(0, n0(n.kills) - n0(o.kills)),
+    dw = Math.max(0, n0(n.wins) - n0(o.wins)),
+    dm = Math.max(0, n0(n.matches) - n0(o.matches)),
+    p = dw * 30 + dk * 5 + dm * 2;
+  if (!p) return;
+  const v = TOR.pts[r.uid] || [r.nome, 0];
+  v[0] = r.nome;
+  v[1] += p;
+  TOR.pts[r.uid] = v;
+  torneioSalva();
+}
+setInterval(() => torneioVira().catch(() => {}), 10 * 60e3);
+
 // ---- v263: itens exclusivos (o jogo não consegue "se dar" eles) ----
 const EXCLUSIVOS = { bandeirao_wb: 'e:bandeirao_wb' };
 const TESTE_FIM = Date.parse(envLimpo('TESTE_FIM') || '2027-03-01T03:00:00Z') || Date.parse('2027-03-01T03:00:00Z'),
@@ -2070,6 +2192,16 @@ const API = {
       cortou = r.admin ? [] : confereStats(r.stats, b.stats, seg, r.uid); // v233: o Criador ajusta o próprio progresso no painel
     // v263: itens exclusivos só ficam com quem tem direito (o servidor confere)
     const tira = r.admin ? [] : exclusivosTira(r, b.perfil);
+    if (!r.admin) {
+      const tl = lojaConfere(r, b.perfil, b.stats); // v266: loja segura
+      if (tl.length) {
+        tira.push(...tl);
+        console.warn('anti-trapaça (loja)', r.uid, r.nome, tl.join(', '));
+      }
+    }
+    try {
+      await torneioSoma(r, obj(r.stats), b.stats); // v266: torneio semanal
+    } catch (e) {}
     const patchSv = { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), visto: agora() };
     let volta = 0;
     if (tira.includes('bandeirao_wb') && arr(obj(r.perfil).owned).includes('bandeirao_wb') && !arr(r.eventos).includes('bdw_volta')) {
@@ -2081,6 +2213,25 @@ const API = {
       await daPresente(rSv, { tipo: 'moedas', n: volta, msg: '🏴 O Bandeirão WB virou prêmio exclusivo de quem testa o app da Play Store. Aqui estão de volta as suas 4500 moedas!' }, 'WorldBullet').catch(() => {});
     if (cortou.length) console.warn('anti-trapaça (salvar)', r.uid, r.nome, cortou.join(', '));
     return { ok: true, ajuste: cortou.length ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null, tira: tira.length ? tira : undefined };
+  },
+  // v266: torneio semanal (ranking da semana)
+  async torneio(b) {
+    await torneioVira();
+    const uid = leToken(b.token),
+      L = Object.entries(TOR.pts)
+        .map(([u, v]) => ({ u, n: v[0], p: v[1] }))
+        .filter((x) => x.p > 0)
+        .sort((a, c) => c.p - a.p);
+    const pos = uid ? L.findIndex((x) => x.u === uid) + 1 : 0;
+    return {
+      sem: TOR.sem,
+      fim: torneioFim(),
+      premios: TORNEIO_PREMIO,
+      top: L.slice(0, 30).map((x) => ({ n: x.n, p: x.p, eu: x.u === uid })),
+      eu: uid ? { pos, p: pos ? L[pos - 1].p : 0 } : null,
+      total: L.length,
+      ult: TOR.ult,
+    };
   },
   // v263: a partida começou (ficha da prova de partida)
   async partida(b) {
@@ -2340,6 +2491,8 @@ const API = {
     await DB.update(r.uid, { caixa: cx.filter((x) => !pega.includes(x)) });
     const mo = pega.reduce((t, x) => t + (x.tipo === 'moedas' ? n0(x.n) : 0), 0);
     if (mo) PRESENTE_MOEDAS.set(r.uid, (PRESENTE_MOEDAS.get(r.uid) || 0) + mo);
+    const its = pega.filter((x) => x.tipo === 'item').map((x) => String(x.item)); // v266: item de presente não conta como "comprado"
+    if (its.length) PRESENTE_ITENS.set(r.uid, (PRESENTE_ITENS.get(r.uid) || []).concat(its).slice(-60));
     // v233: pontos do ranqueado e estrelas de presente
     const pr = pega.reduce((t, x) => t + (x.tipo === 'rp' ? n0(x.n) : 0), 0),
       ps = pega.reduce((t, x) => t + (x.tipo === 'st4' ? n0(x.n) : 0), 0);
