@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v266', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v268', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1242,6 +1242,7 @@ function confereStats(old, n, seg, uid) {
 // (Itens do Royale, passe, eventos e presentes do Criador não entram nessa conta.)
 const PRECO = {"artico": 400, "av_aguia": 1600, "av_airdrop": 1500, "av_alien": 800, "av_arara": 700, "av_armas": 1800, "av_as": 850, "av_bala": 1600, "av_booyah": 3000, "av_boto": 1600, "av_caveira": 1400, "av_cobra": 750, "av_coroa": 2800, "av_coroa_fogo": 3000, "av_corvo": 900, "av_curupira": 3000, "av_cyberskull": 3200, "av_diabo": 1500, "av_diamante": 3200, "av_encapuzado": 1500, "av_fantasma": 1400, "av_fenix": 3200, "av_fogo": 1400, "av_futebol": 400, "av_gas": 1600, "av_granada": 850, "av_leao": 2800, "av_lobo": 800, "av_luneta": 1500, "av_mascara": 900, "av_mecha": 1700, "av_militar": 900, "av_mira": 300, "av_molotov": 1600, "av_ninja": 1500, "av_onca": 1500, "av_paraquedas": 900, "av_pororoca": 900, "av_raio": 700, "av_robo": 750, "av_tigre": 1500, "av_tubarao": 800, "av_uivo": 1700, "av_unicornio": 2800, "bandeirao": 3500, "bn_airdrop": 1500, "bn_amazonia": 800, "bn_aurora": 1600, "bn_campeao": 3000, "bn_camuflado": 500, "bn_carbono": 500, "bn_carnaval": 1600, "bn_ceu": 1500, "bn_circuito": 800, "bn_codigo": 1500, "bn_cyber": 3200, "bn_diamante": 3500, "bn_dragao": 3200, "bn_equador": 900, "bn_escudo": 1500, "bn_fogo": 1500, "bn_fortaleza": 1600, "bn_galaxia": 3000, "bn_gelo": 1500, "bn_grafismo": 900, "bn_gramado": 500, "bn_meteoros": 1700, "bn_mira": 3000, "bn_morro": 900, "bn_neon": 1500, "bn_onca": 900, "bn_ouro": 3000, "bn_por_do_sol": 800, "bn_pororoca": 1600, "bn_praia": 800, "bn_relampago": 3000, "bn_samauma": 900, "bn_vulcao": 1600, "bn_zona": 1600, "camo": 200, "carbono": 350, "cavalinho": 1500, "deserto": 350, "doce": 400, "elfo": 250, "hiphop": 1200, "lenda": 1500, "neon": 800, "neve": 300, "noel": 300, "ops": 500, "ouro": 1200, "pc_acai": 500, "pc_arara": 900, "pc_boto": 900, "pc_brasil": 300, "pc_camu": 400, "pc_ceu": 200, "pc_dragao": 1800, "pc_largada": 500, "pc_neon": 2200, "pc_noite": 350, "pc_onca": 700, "pc_raio": 1400, "pc_tucano": 700, "pet_arara": 4500, "pet_onca": 6000, "pet_tatu": 3500, "pg_boto": 5000, "pg_fortaleza": 5000, "pg_gelo": 5000, "pg_jaguar": 3000, "pg_lava": 5000, "pg_orbe": 3000, "pg_serpente": 3000, "pg_tech": 3000, "pgc_brasil": 2000, "pgc_camo": 900, "pgc_chiclete": 1000, "pgc_galaxia": 4000, "pgc_neon": 900, "pgc_ouro": 2500, "pgc_tigre": 1800, "rosa": 700};
 const PRESENTE_ITENS = new Map();
+const GASTO_PRES = new Map(); // v268: quem acabou de presentear não pode "voltar" as moedas no próximo salvar
 const LOJA_FOLGA_DIA = 2500; // valor por dia que pode chegar "de graça" (prêmio de missão, baú etc.)
 function lojaConfere(r, perfil, n) {
   const tira = [];
@@ -1286,7 +1287,8 @@ function lojaConfere(r, perfil, n) {
 // Pontos da semana (segunda 00h até domingo 23h59, horário de Brasília), só com progresso conferido:
 // vitória 30, abate 5, partida 2. Na virada da semana os 10 primeiros ganham moedas no correio.
 const TORNEIO_PREMIO = [5000, 3000, 2000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
-const TOR = { sem: '', pts: {}, ult: [], carregou: false, salvaT: 0, virando: false };
+const TOR = { sem: '', pts: {}, ult: [], gp: {}, gult: [], carregou: false, salvaT: 0, virando: false };
+const GUERRA_PREMIO = [1500, 1000, 600]; // v268: cada membro das 3 melhores guildas ganha isso
 function semanaBR(t) {
   const d = new Date((t || Date.now()) - 3 * 3600e3);
   const dia = (d.getUTCDay() + 6) % 7; // segunda = 0
@@ -1302,13 +1304,13 @@ async function torneioCarrega() {
   TOR.carregou = true;
   try {
     const x = await XB.c.get('torneio');
-    if (x && typeof x === 'object') Object.assign(TOR, { sem: x.sem || '', pts: obj(x.pts), ult: arr(x.ult) });
+    if (x && typeof x === 'object') Object.assign(TOR, { sem: x.sem || '', pts: obj(x.pts), ult: arr(x.ult), gp: obj(x.gp), gult: arr(x.gult) });
   } catch (e) {}
   if (!TOR.sem) TOR.sem = semanaBR();
 }
 function torneioSalva(ja) {
   clearTimeout(TOR.salvaT);
-  const vai = () => XB.c.set('torneio', { sem: TOR.sem, pts: TOR.pts, ult: TOR.ult }).catch(() => {});
+  const vai = () => XB.c.set('torneio', { sem: TOR.sem, pts: TOR.pts, ult: TOR.ult, gp: TOR.gp, gult: TOR.gult }).catch(() => {});
   if (ja) return vai();
   TOR.salvaT = setTimeout(vai, 20000);
 }
@@ -1335,6 +1337,27 @@ async function torneioVira() {
       } catch (e) {}
     }
     console.log('🏆 torneio da semana ' + TOR.sem + ' fechado:', ult.map((x) => x.n + ' ' + x.p).join(', '));
+    // v268: guerra de guildas — todo membro das 3 melhores guildas ganha moedas
+    const gtop = Object.entries(TOR.gp)
+      .map(([id, v]) => ({ id, n: v[0], tag: v[1], p: v[2] }))
+      .filter((x) => x.p > 0)
+      .sort((a, b) => b.p - a.p)
+      .slice(0, GUERRA_PREMIO.length);
+    const gult = [];
+    for (let i = 0; i < gtop.length; i++) {
+      const G = gtop[i],
+        premio = GUERRA_PREMIO[i];
+      gult.push({ n: G.n, tag: G.tag, p: G.p, premio });
+      try {
+        const g = await XB.g.get(G.id);
+        for (const m of arr(g && g.membros)) {
+          const r = await DB.get(m.u).catch(() => null);
+          if (r) await daPresente(r, { tipo: 'moedas', n: premio, msg: '⚔️ Guerra de guildas: a sua guilda [' + G.tag + '] ficou em ' + (i + 1) + 'º lugar na semana! Prêmio pra todo mundo.' }, 'WorldBullet').catch(() => {});
+        }
+      } catch (e) {}
+    }
+    TOR.gult = gult;
+    TOR.gp = {};
     TOR.ult = ult;
     TOR.sem = agora;
     TOR.pts = {};
@@ -1355,6 +1378,20 @@ async function torneioSoma(r, o, n) {
   v[0] = r.nome;
   v[1] += p;
   TOR.pts[r.uid] = v;
+  if (r.guilda) {
+    // v268: os pontos também vão pra guilda
+    try {
+      await guildasCache();
+      const g = GC.by[r.guilda];
+      if (g && arr(g.membros).some((m) => m.u === r.uid)) {
+        const gv = TOR.gp[r.guilda] || [g.nome, g.tag, 0];
+        gv[0] = g.nome;
+        gv[1] = g.tag;
+        gv[2] += p;
+        TOR.gp[r.guilda] = gv;
+      }
+    } catch (e) {}
+  }
   torneioSalva();
 }
 setInterval(() => torneioVira().catch(() => {}), 10 * 60e3);
@@ -2188,6 +2225,14 @@ const API = {
     if (!objOk(b.perfil, 65536) || !objOk(b.stats, 65536)) throw new Erro(400, 'Progresso grande demais.');
     b.perfil.uid = r.uid;
     b.perfil.name = r.nome; // v151: o nick só muda pela troca oficial
+    let voltou = false;
+    {
+      const gp = GASTO_PRES.get(r.uid); // v268: logo depois de presentear, as moedas não sobem
+      if (gp && Date.now() < gp && b.stats && n0(b.stats.coins) > n0(obj(r.stats).coins)) {
+        b.stats.coins = n0(obj(r.stats).coins);
+        voltou = true;
+      }
+    }
     const seg = (Date.now() - (Date.parse(r.visto) || 0)) / 1000,
       cortou = r.admin ? [] : confereStats(r.stats, b.stats, seg, r.uid); // v233: o Criador ajusta o próprio progresso no painel
     // v263: itens exclusivos só ficam com quem tem direito (o servidor confere)
@@ -2212,7 +2257,29 @@ const API = {
     if (volta)
       await daPresente(rSv, { tipo: 'moedas', n: volta, msg: '🏴 O Bandeirão WB virou prêmio exclusivo de quem testa o app da Play Store. Aqui estão de volta as suas 4500 moedas!' }, 'WorldBullet').catch(() => {});
     if (cortou.length) console.warn('anti-trapaça (salvar)', r.uid, r.nome, cortou.join(', '));
-    return { ok: true, ajuste: cortou.length ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null, tira: tira.length ? tira : undefined };
+    return { ok: true, ajuste: cortou.length || voltou ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null, tira: tira.length ? tira : undefined };
+  },
+  // v268: mandar moedas pra um amigo (até 3 por dia, o servidor desconta na hora)
+  async presentear(b) {
+    const r = await quem(b);
+    if (estourou('pres:' + r.uid, 10, 600e3)) throw new Erro(429, 'Calma.');
+    const uid = String(b.uid || ''),
+      n = Math.floor(+b.n);
+    if (![100, 300, 500, 1000].includes(n)) throw new Erro(400, 'Valor inválido.');
+    if (!uid || uid === r.uid) throw new Erro(400, 'Amigo inválido.');
+    if (!arr(r.amigos).map(String).includes(uid)) throw new Erro(400, 'Só dá pra presentear quem é seu amigo.');
+    const hoje = diaBR(),
+      feitos = arr(r.eventos).filter((x) => String(x).startsWith('pres|' + hoje)).length;
+    if (feitos >= 3) throw new Erro(400, 'Hoje você já mandou 3 presentes. Amanhã tem mais!');
+    const st = obj(r.stats);
+    if (n0(st.coins) < n) throw new Erro(400, 'Você não tem moedas suficientes.');
+    const a = await DB.get(uid);
+    if (!a) throw new Erro(404, 'Amigo não encontrado.');
+    const novo = Object.assign({}, st, { coins: n0(st.coins) - n });
+    await DB.update(r.uid, { stats: novo, eventos: arr(r.eventos).concat('pres|' + hoje + '|' + uid).slice(-200) });
+    GASTO_PRES.set(r.uid, Date.now() + 90e3);
+    await daPresente(a, { tipo: 'moedas', n, msg: '🎁 ' + r.nome + ' te mandou ' + n + ' moedas!' }, r.nome);
+    return { ok: true, coins: novo.coins, hoje: feitos + 1 };
   },
   // v266: torneio semanal (ranking da semana)
   async torneio(b) {
@@ -2231,6 +2298,13 @@ const API = {
       eu: uid ? { pos, p: pos ? L[pos - 1].p : 0 } : null,
       total: L.length,
       ult: TOR.ult,
+      guildas: Object.entries(TOR.gp)
+        .map(([id, v]) => ({ n: v[0], tag: v[1], p: v[2], id }))
+        .filter((x) => x.p > 0)
+        .sort((a, c) => c.p - a.p)
+        .slice(0, 20),
+      gpremios: GUERRA_PREMIO,
+      gult: TOR.gult,
     };
   },
   // v263: a partida começou (ficha da prova de partida)
