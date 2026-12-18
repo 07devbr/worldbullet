@@ -15704,7 +15704,7 @@ body.kc5on .btn,body.kc5on #joystick,body.kc5on #joyZone,body.kc5on #wpnBar,body
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v266 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v267 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -24666,7 +24666,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 266;
+const WB_VER = 267;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -58539,6 +58539,7 @@ const FV_FRASES = ['Treinar é o segredo. Você consegue!', 'Pelas minhas contas
 function fvPetTick(t) {
   const B = document.getElementById('fvBalao');
   if (!B || !FF.pet || !camera) return;
+  if (typeof petAtual === 'function' && !petAtual()) return B.classList.remove('on'); // v266b: sem pet, sem balão
   const fase = (t % 16) / 16;
   if (fase < 0.02 && !FV.petMostrou) {
     FV.petMostrou = 1;
@@ -67875,9 +67876,44 @@ function petRecebe(peer, pr) {
   if (b) b._petId = pr && typeof pr.pt === 'string' && petDef(pr.pt) ? pr.pt : null;
 }
 
+// v266b: no lobby, o pet que você equipou aparece do seu lado (no lugar da capivara de enfeite)
+function petLobby() {
+  if (typeof FF !== 'object' || !FF.pet) return;
+  const P = FF.pet,
+    U = P.userData,
+    id = petAtual();
+  if (!U.wbOrig) U.wbOrig = P.children.slice();
+  if (U.wbPet !== id) {
+    U.wbPet = id;
+    if (U.wbMeu) P.remove(U.wbMeu);
+    U.wbMeu = null;
+    if (id) {
+      const g = petMonta(id);
+      g.scale.setScalar({ capivara: 0.95, tatu: 1.05, onca: 0.72, arara: 0.85 }[id] || 0.9);
+      if (id === 'arara') g.position.y = 0.6;
+      g.traverse((o) => o.layers.enable(1)); // o lobby desenha numa camada própria
+      P.add(g);
+      U.wbMeu = g;
+    }
+  }
+  U.wbOrig.forEach((c) => (c.visible = false));
+  const g = U.wbMeu;
+  if (!g) return;
+  const t = performance.now() / 1000,
+    u = g.userData;
+  if (u.voa) {
+    g.position.y = 0.6 + Math.sin(t * 2) * 0.05;
+    const bate = Math.sin(t * 9) * 0.8;
+    u.asas[0].rotation.z = bate;
+    u.asas[1].rotation.z = -bate;
+  } else u.corpo.position.y = Math.abs(Math.sin(t * 2.2)) * 0.02;
+}
 function petTick(dt) {
   if (!scene || !player) return;
   dt = Math.min(dt || 0.016, 0.1);
+  try {
+    if (inLobby) petLobby();
+  } catch (e) {}
   // o meu
   const meuId = petAtivo() ? petAtual() : null;
   if (PET.eu && PET.eu.id !== meuId) {
