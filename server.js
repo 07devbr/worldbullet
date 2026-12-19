@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v274', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v283', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1398,6 +1398,79 @@ async function torneioSoma(r, o, n) {
 }
 setInterval(() => torneioVira().catch(() => {}), 10 * 60e3);
 
+// ---- v283: RANKING SEMANAL DO MODO ZUMBI ----
+// Vale a onda mais alta da semana (empate: mais zumbis naquela partida). Só sobe junto com uma
+// partida conferida (o número de partidas tem que ter subido no mesmo salvamento).
+// Na virada da semana os 10 primeiros ganham moedas no correio.
+const ZB_PREMIO = [3000, 2000, 1500, 800, 800, 800, 500, 500, 500, 500];
+const ZBR = { sem: '', pts: {}, ult: [], carregou: false, salvaT: 0, virando: false };
+async function zbrCarrega() {
+  if (ZBR.carregou) return;
+  ZBR.carregou = true;
+  try {
+    const x = await XB.c.get('zumbi');
+    if (x && typeof x === 'object') Object.assign(ZBR, { sem: x.sem || '', pts: obj(x.pts), ult: arr(x.ult) });
+  } catch (e) {}
+  if (!ZBR.sem) ZBR.sem = semanaBR();
+}
+function zbrSalva(ja) {
+  clearTimeout(ZBR.salvaT);
+  const vai = () => XB.c.set('zumbi', { sem: ZBR.sem, pts: ZBR.pts, ult: ZBR.ult }).catch(() => {});
+  if (ja) return vai();
+  ZBR.salvaT = setTimeout(vai, 20000);
+}
+async function zbrVira() {
+  await zbrCarrega();
+  const agora = semanaBR();
+  if (ZBR.sem === agora || ZBR.virando) return;
+  ZBR.virando = true;
+  try {
+    const top = Object.entries(ZBR.pts)
+      .map(([uid, v]) => ({ uid, n: v[0], o: n0(v[1]), a: n0(v[2]) }))
+      .filter((x) => x.o > 0)
+      .sort((a, b) => b.o - a.o || b.a - a.a)
+      .slice(0, ZB_PREMIO.length);
+    const ult = [];
+    for (let i = 0; i < top.length; i++) {
+      const x = top[i],
+        premio = ZB_PREMIO[i];
+      ult.push({ n: x.n, o: x.o, a: x.a, premio });
+      try {
+        const r = await DB.get(x.uid);
+        if (r) await daPresente(r, { tipo: 'moedas', n: premio, msg: '🧟 Ranking Zumbi: você ficou em ' + (i + 1) + 'º lugar na semana (onda ' + x.o + ')! Aqui está o seu prêmio.' }, 'WorldBullet');
+      } catch (e) {}
+    }
+    console.log('🧟 ranking zumbi da semana ' + ZBR.sem + ' fechado:', ult.map((x) => x.n + ' onda ' + x.o).join(', '));
+    ZBR.ult = ult;
+    ZBR.sem = agora;
+    ZBR.pts = {};
+    await zbrSalva(true);
+  } finally {
+    ZBR.virando = false;
+  }
+}
+async function zbrSoma(r, o, n) {
+  if (r.admin) return;
+  await zbrVira();
+  const z = obj(n.zbSem);
+  if (z.sem !== ZBR.sem) return;
+  const onda = Math.min(60, Math.floor(n0(z.onda))),
+    ab = Math.min(4000, Math.floor(n0(z.ab)));
+  if (!onda) return;
+  const v = ZBR.pts[r.uid];
+  if (v && (onda < n0(v[1]) || (onda === n0(v[1]) && ab <= n0(v[2])))) {
+    if (v[0] !== r.nome) {
+      v[0] = r.nome;
+      zbrSalva();
+    }
+    return;
+  }
+  if (n0(n.matches) - n0(o.matches) <= 0) return; // recorde novo só junto com uma partida nova
+  ZBR.pts[r.uid] = [r.nome, onda, ab];
+  zbrSalva();
+}
+setInterval(() => zbrVira().catch(() => {}), 10 * 60e3);
+
 // ---- v263: itens exclusivos (o jogo não consegue "se dar" eles) ----
 const EXCLUSIVOS = { bandeirao_wb: 'e:bandeirao_wb' };
 const TESTE_FIM = Date.parse(envLimpo('TESTE_FIM') || '2027-03-01T03:00:00Z') || Date.parse('2027-03-01T03:00:00Z'),
@@ -2249,6 +2322,9 @@ const API = {
     try {
       await torneioSoma(r, obj(r.stats), b.stats); // v266: torneio semanal
     } catch (e) {}
+    try {
+      await zbrSoma(r, obj(r.stats), b.stats); // v283: ranking zumbi
+    } catch (e) {}
     const patchSv = { perfil: b.perfil, stats: Object.assign({}, b.stats, { likes: n0((r.stats || {}).likes) }), visto: agora() };
     let volta = 0;
     if (tira.includes('bandeirao_wb') && arr(obj(r.perfil).owned).includes('bandeirao_wb') && !arr(r.eventos).includes('bdw_volta')) {
@@ -2282,6 +2358,17 @@ const API = {
     GASTO_PRES.set(r.uid, Date.now() + 90e3);
     await daPresente(a, { tipo: 'moedas', n, msg: '🎁 ' + r.nome + ' te mandou ' + n + ' moedas!' }, r.nome);
     return { ok: true, coins: novo.coins, hoje: feitos + 1 };
+  },
+  // v283: ranking semanal do Modo Zumbi
+  async zumbi(b) {
+    await zbrVira();
+    const uid = leToken(b.token),
+      L = Object.entries(ZBR.pts)
+        .map(([u, v]) => ({ u, n: v[0], o: n0(v[1]), a: n0(v[2]) }))
+        .filter((x) => x.o > 0)
+        .sort((a, c) => c.o - a.o || c.a - a.a);
+    const pos = uid ? L.findIndex((x) => x.u === uid) + 1 : 0;
+    return { sem: ZBR.sem, fim: torneioFim(), premios: ZB_PREMIO, top: L.slice(0, 30).map((x) => ({ n: x.n, o: x.o, a: x.a, eu: x.u === uid })), eu: uid ? { pos, o: pos ? L[pos - 1].o : 0 } : null, total: L.length, ult: ZBR.ult };
   },
   // v266: torneio semanal (ranking da semana)
   async torneio(b) {
