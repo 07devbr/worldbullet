@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v283', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v285', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -277,6 +277,17 @@ const lightKey = (pr) => (pr ? [pr.n, pr.s, pr.u, pr.vf, pr.cr, JSON.stringify(s
 // e um tiro de capa de AK ou de sniper era marcado como 'dano impossível' (quem acertava muito ficava sem tiro).
 const AC_ARMA = { ar1: [290, 1, 0.1], ar2: [200, 1, 0.085], ar3: [230, 1, 0.09], ar4: [215, 1, 0.088], ar5: [285, 1, 0.098], ar6: [250, 1, 0.1], ar7: [190, 1, 0.078], smg1: [90, 1, 0.055], smg2: [130, 1, 0.08], smg3: [100, 1, 0.067], smg4: [95, 1, 0.075], smg5: [110, 1, 0.06], smg6: [88, 1, 0.045], smg7: [140, 1, 0.09], pt1: [110, 1, 0.2], pt2: [135, 1, 0.15], pt3: [272, 1, 0.32], rv1: [210, 1, 0.4], rv2: [250, 1, 0.45], sg1: [42, 8, 0.8], sg2: [38, 9, 0.7], sg3: [48, 8, 0.35], sr1: [520, 1, 1.2], sr2: [1150, 1, 1.5], sr3: [330, 1, 0.45] };
 const AC = { longe: 240, dps: 1700, bloq: 8, susp: [], salvaT: 0 };
+// v285: feedback e bugs que os jogadores mandam de dentro do jogo (só o Criador vê)
+const FB = { lista: null, salvaT: 0 };
+async function fbCarrega() {
+  if (FB.lista) return FB.lista;
+  FB.lista = arr(await XB.c.get('feedback').catch(() => null));
+  return FB.lista;
+}
+function fbSalva() {
+  clearTimeout(FB.salvaT);
+  FB.salvaT = setTimeout(() => XB.c.set('feedback', FB.lista || []).catch(() => {}), 2000);
+}
 function acMarca(c, motivo, pts) {
   const A = c.ac;
   A.sus += pts;
@@ -846,9 +857,69 @@ async function confereSenha(s, h) {
 const SENHA_FALSA = 's1$' + '0'.repeat(32) + '$' + '0'.repeat(64); // mesma demora quando o usuário não existe
 
 // ---- sessão: "crachá" assinado, vale 60 dias ----
-function fazToken(uid) {
-  const body = Buffer.from(JSON.stringify({ u: uid, e: Date.now() + 60 * 864e5 })).toString('base64url');
+function fazToken(uid, sess) {
+  const body = Buffer.from(JSON.stringify(sess ? { u: uid, e: Date.now() + 60 * 864e5, s: sess } : { u: uid, e: Date.now() + 60 * 864e5 })).toString('base64url');
   return body + '.' + crypto.createHmac('sha256', SEGREDO).update(body).digest('base64url');
+}
+// v285: UMA SESSÃO POR CONTA. Cada login cria uma sessão nova e a de antes para de valer
+// (o outro aparelho ou navegador é desconectado na hora). Fica guardado em XB.c 'sessoes'.
+const SESS = { m: null, p: null, salvaT: 0 };
+async function sessMapa() {
+  if (SESS.m) return SESS.m;
+  if (!SESS.p)
+    SESS.p = XB.c
+      .get('sessoes')
+      .catch(() => null)
+      .then((x) => (SESS.m = SESS.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
+  return SESS.p;
+}
+function sessSalva() {
+  clearTimeout(SESS.salvaT);
+  SESS.salvaT = setTimeout(() => XB.c.set('sessoes', Object.fromEntries(SESS.m || [])).catch(() => {}), 3000);
+}
+const sessId = () => crypto.randomBytes(6).toString('base64url');
+// login novo: sessão nova e quem estava conectado com essa conta cai na hora
+async function sessNova(uid) {
+  const M = await sessMapa(),
+    s = sessId();
+  M.set(uid, s);
+  sessSalva();
+  try {
+    for (const o of porConta.get(uid) || []) {
+      send(o, { t: 'outro', mesma: false });
+      porConta.get(uid).delete(o);
+      o.uid = null;
+      o.vf = 0;
+    }
+  } catch (e) {}
+  return s;
+}
+// 'ok' ou 'outro' (a conta entrou em outro lugar depois). Sem sessão guardada: quem chegar primeiro fica.
+async function sessConfere(uid, s) {
+  const M = await sessMapa(),
+    atual = M.get(uid);
+  if (!atual) {
+    M.set(uid, s);
+    sessSalva();
+    return 'ok';
+  }
+  return s === atual ? 'ok' : 'outro';
+}
+function leTokenS(t) {
+  if (typeof t !== 'string' || t.length > 400) return null;
+  const [body, sig] = t.split('.');
+  if (!body || !sig) return null;
+  const want = crypto.createHmac('sha256', SEGREDO).update(body).digest(),
+    got = Buffer.from(sig, 'base64url');
+  if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return null;
+  try {
+    const o = JSON.parse(Buffer.from(body, 'base64url').toString());
+    // crachá antigo (de antes da v285) não tem sessão: a sessão dele é o próprio crachá
+    const ss = typeof o.s === 'string' ? o.s : 'L' + crypto.createHash('sha256').update(t).digest('base64url').slice(0, 12);
+    return o && typeof o.u === 'string' && o.e > Date.now() ? { u: o.u, s: ss } : null;
+  } catch (e) {
+    return null;
+  }
 }
 function leToken(t) {
   if (typeof t !== 'string' || t.length > 400) return null;
@@ -1157,10 +1228,12 @@ async function banChk(r) {
   throw new Erro(403, B.ate ? 'Esta conta está suspensa temporariamente.' : 'Esta conta foi suspensa permanentemente.', { ban: B });
 }
 async function quem(b) {
-  const uid = leToken(b.token);
-  if (!uid) throw new Erro(401, 'Sua sessão expirou. Entre de novo.');
-  const r = await contaDoToken(uid);
+  const T = leTokenS(b.token);
+  if (!T) throw new Erro(401, 'Sua sessão expirou. Entre de novo.');
+  const r = await contaDoToken(T.u);
   if (!r) throw new Erro(401, 'Conta não encontrada. Entre de novo.');
+  const sc = await sessConfere(r.uid, T.s); // v285: uma sessão por conta
+  if (sc === 'outro') throw new Erro(401, 'Esta conta foi conectada em outro dispositivo.', { outro: true });
   return banChk(r);
 }
 async function alvo(uid) {
@@ -1472,7 +1545,7 @@ async function zbrSoma(r, o, n) {
 setInterval(() => zbrVira().catch(() => {}), 10 * 60e3);
 
 // ---- v263: itens exclusivos (o jogo não consegue "se dar" eles) ----
-const EXCLUSIVOS = { bandeirao_wb: 'e:bandeirao_wb' };
+const EXCLUSIVOS = { bandeirao_wb: 'e:bandeirao_wb', av_pioneiro: 'a:av_pioneiro', bn_pioneiro: 'b:bn_pioneiro' }; // v285: prêmios do Desafio do Testador
 const TESTE_FIM = Date.parse(envLimpo('TESTE_FIM') || '2027-03-01T03:00:00Z') || Date.parse('2027-03-01T03:00:00Z'),
   TESTE_DIAS = Math.max(1, Math.min(14, +envLimpo('TESTE_DIAS') || 3));
 function exclusivosTira(r, perfil) {
@@ -2259,7 +2332,7 @@ const API = {
       perfil.uid = uid;
       const row = contaNova({ uid, usuario, nome: nome0, senha: h, perfil, stats, vf: adm ? 2 : 0, admin: adm });
       const r = await DB.insert(row);
-      if (r) return { token: fazToken(uid), conta: await minha(r, true) };
+      if (r) return { token: fazToken(uid, await sessNova(uid)), conta: await minha(r, true) };
       if (await DB.byUser(usuario)) throw new Erro(409, 'Esse nome de usuário já existe.');
       uid = null;
     }
@@ -2282,7 +2355,7 @@ const API = {
     const patch = { visto: agora() };
     if (ADMIN && usuario === ADMIN && !r.admin) Object.assign(patch, { admin: true, vf: 2 });
     r = (await DB.update(r.uid, patch)) || r;
-    return { token: fazToken(r.uid), conta: await minha(r, true) };
+    return { token: fazToken(r.uid, await sessNova(r.uid)), conta: await minha(r, true) };
   },
   // v134: qual é a versão do jogo agora (o jogo aberto confere e mostra "atualização disponível")
   async versao() {
@@ -2291,7 +2364,7 @@ const API = {
   async eu(b) {
     const r = await quem(b),
       o = { conta: await minha(r, !!b.full) };
-    if (leToken(b.token) !== r.uid) o.token = fazToken(r.uid); // ID mudou: crachá novo
+    if (leToken(b.token) !== r.uid) o.token = fazToken(r.uid, (await sessMapa()).get(r.uid)); // ID mudou: crachá novo
     return o;
   },
   async salvar(b) {
@@ -2402,33 +2475,83 @@ const API = {
     if (estourou('pt:' + r.uid, 12, 600e3)) throw new Erro(429, 'Calma.');
     return { ok: ptFicha(r.uid) };
   },
-  // v263: quem joga pelo app da Play em 3 dias diferentes (durante o teste) ganha o Bandeirão WB
+  // v263/v285: DESAFIO DO TESTADOR. Cada dia diferente que a pessoa abre o jogo pelo app da Play
+  // (com conta) conta 1 dia. Dia 3: Bandeirão WB · dia 7: avatar Pioneiro + 1500 moedas ·
+  // dia 14: banner Pioneiro + 3000 moedas. O servidor guarda os dias e entrega os prêmios.
   async testador(b) {
     const r = await quem(b);
     if (estourou('tst:' + r.uid, 15, 600e3)) throw new Erro(429, 'Calma.');
-    const precisa = TESTE_DIAS;
-    if (r.admin || arr(r.itens_pagos).includes('e:bandeirao_wb')) return { ok: true, ja: true, dias: precisa, precisa };
-    if (Date.now() > TESTE_FIM) return { ok: true, acabou: true, dias: 0, precisa };
-    const ev = arr(r.eventos),
-      hoje = diaBR(),
+    const precisa = TESTE_DIAS,
+      ev = arr(r.eventos),
       dias = ev.filter((x) => String(x).startsWith('tst|')).map((x) => String(x).slice(4));
-    const patch = {};
+    const resp = (extra) => Object.assign({ ok: true, dias: dias.length, precisa, lista: dias.slice(-30), metas: [precisa, 7, 14], fim: TESTE_FIM }, extra);
+    if (Date.now() > TESTE_FIM) return resp({ acabou: true });
+    const hoje = diaBR(),
+      patch = {};
     let novo = false;
     if (!dias.includes(hoje)) {
       dias.push(hoje);
       patch.eventos = ev.concat('tst|' + hoje);
       novo = true;
     }
-    if (dias.length < precisa) {
-      if (novo) await DB.update(r.uid, patch);
-      return { ok: true, novo, dias: dias.length, precisa };
+    let pagos = arr(r.itens_pagos);
+    const ganhou = [],
+      moedas = [];
+    const da = (chave, item, marca) => {
+      if (marca && arr(patch.eventos || ev).includes(marca)) return false;
+      if (pagos.includes(item) && !marca) return false;
+      if (!pagos.includes(item)) pagos = pagos.concat(item);
+      patch.itens_pagos = pagos;
+      if (marca) patch.eventos = arr(patch.eventos || ev).concat(marca);
+      ganhou.push(chave);
+      return true;
+    };
+    if (dias.length >= precisa && !pagos.includes('e:bandeirao_wb')) {
+      da('bandeirao', 'e:bandeirao_wb', null);
+      patch.eventos = arr(patch.eventos || ev).concat('testador');
     }
-    patch.eventos = (patch.eventos || ev).concat('testador');
-    patch.itens_pagos = arr(r.itens_pagos).concat('e:bandeirao_wb');
+    if (dias.length >= 7 && da('dia7', 'a:av_pioneiro', 'tst7')) moedas.push(1500);
+    if (dias.length >= 14 && da('dia14', 'b:bn_pioneiro', 'tst14')) moedas.push(3000);
+    if (!novo && !ganhou.length) return resp({ novo: false });
     const r2 = (await DB.update(r.uid, patch)) || Object.assign({}, r, patch);
-    await daPresente(r2, { tipo: 'msg', msg: '🏴 Valeu por testar o WorldBullet na Play Store! O Bandeirão WB, feito pelo criador do jogo, agora é seu pra sempre. Ele está no Cofre.' }, 'WorldBullet').catch(() => {});
-    console.log('🏴 testador ganhou o Bandeirão WB', r.uid, r.nome);
-    return { ok: true, ganhou: true, novo, dias: dias.length, precisa, itensPagos: arr(r2.itens_pagos || patch.itens_pagos) };
+    if (ganhou.includes('bandeirao'))
+      await daPresente(r2, { tipo: 'msg', msg: '🏴 Valeu por testar o WorldBullet na Play Store! O Bandeirão WB, feito pelo criador do jogo, agora é seu pra sempre. Ele está no Cofre.' }, 'WorldBullet').catch(() => {});
+    if (ganhou.includes('dia7')) await daPresente(r2, { tipo: 'moedas', n: 1500, msg: '🧪 Desafio do Testador: 7 dias! Avatar Pioneiro liberado no Cofre e 1500 moedas pra você.' }, 'WorldBullet').catch(() => {});
+    if (ganhou.includes('dia14')) await daPresente(r2, { tipo: 'moedas', n: 3000, msg: '🏆 Desafio do Testador completo: 14 dias! Banner Pioneiro liberado no Cofre e 3000 moedas. Muito obrigado por testar o WorldBullet!' }, 'WorldBullet').catch(() => {});
+    if (ganhou.length) console.log('🧪 testador', r.uid, r.nome, ganhou.join(', '), dias.length + ' dias');
+    return resp({ novo, ganhou: ganhou.length ? ganhou : undefined, itensPagos: arr(r2.itens_pagos || pagos) });
+  },
+  // v285: feedback / bug mandado de dentro do jogo
+  async feedback(b, ip) {
+    const uid = leToken(b.token),
+      chave = 'fb:' + (uid || ip || '?');
+    if (estourou(chave, 4, 3600e3) || estourou('fbd:' + (uid || ip || '?'), 12, 864e5)) throw new Erro(429, 'Você já mandou bastante coisa. Valeu! Tente de novo mais tarde.');
+    if (estourou('fb:tudo', 300, 3600e3)) throw new Erro(429, 'Muita gente mandando agora. Tente daqui a pouco.');
+    const texto = limpaTxt(b.texto, 600);
+    if (texto.length < 5) throw new Erro(400, 'Escreva um pouquinho mais (o que aconteceu?).');
+    const tipo = ['bug', 'ideia', 'outro'].includes(b.tipo) ? b.tipo : 'outro',
+      i = obj(b.info);
+    const r = uid ? await DB.get(uid).catch(() => null) : null;
+    const L = await fbCarrega();
+    L.unshift({
+      id: novoId(),
+      q: Date.now(),
+      tipo,
+      texto,
+      uid: r ? r.uid : null,
+      nome: r ? r.nome : 'convidado',
+      v: limpaTxt(i.v, 12),
+      app: i.app ? 1 : 0,
+      g: limpaTxt(i.g, 12),
+      fps: n0(i.fps),
+      mapa: limpaTxt(i.mapa, 24),
+      modo: limpaTxt(i.modo, 24),
+      tela: limpaTxt(i.tela, 16),
+      ua: limpaTxt(i.ua, 140),
+    });
+    FB.lista = L.slice(0, 300);
+    fbSalva();
+    return { ok: true, msg: '✅ Recebido! Valeu por ajudar a melhorar o WorldBullet.' };
   },
   // v151: trocar o nick (1 troca grátis por conta; o nick não pode ser de outra pessoa)
   async trocarNome(b) {
@@ -2934,7 +3057,7 @@ const API = {
     }
     const r2 = await DB.update(r.uid, { senha: await hashSenha(nova), reset: null, visto: agora() });
     RL.delete('falha:' + usuario);
-    return { token: fazToken(r.uid), conta: await minha(r2 || r, true) };
+    return { token: fazToken(r.uid, await sessNova(r.uid)), conta: await minha(r2 || r, true) };
   },
   // ---------- eventos ----------
   async eventos(b) {
@@ -3149,6 +3272,14 @@ const API = {
         await XB.c.set('suspeitos', []).catch(() => {});
       }
       return { lista: AC.susp.slice(0, 100) };
+    }
+    if (b.acao === 'feedback') {
+      // v285: feedback e bugs dos jogadores
+      const L = await fbCarrega();
+      if (b.apagar) FB.lista = L.filter((x) => x.id !== b.apagar);
+      if (b.limpar) FB.lista = [];
+      if (b.apagar || b.limpar) fbSalva();
+      return { lista: (FB.lista || []).slice(0, 150), total: (FB.lista || []).length };
     }
     if (b.acao === 'denuncias') {
       const L = await XB.d.list('aberta'),
@@ -3622,11 +3753,23 @@ async function wsAuth(c, tk) {
     c.vf = 0;
   };
   if (!tk) return sai();
-  const uid = leToken(tk);
+  const T = leTokenS(tk),
+    uid = T && T.u;
   let r = null;
   try {
     r = uid ? await contaDoToken(uid) : null;
   } catch (e) {}
+  // v285: uma sessão por conta
+  let sc = 'ok';
+  if (r)
+    try {
+      sc = await sessConfere(r.uid, T.s);
+    } catch (e) {}
+  if (!c.alive) return;
+  if (sc === 'outro') {
+    sai();
+    return send(c, { t: 'auth', ok: false, outro: true });
+  }
   let B = null;
   if (r && r.banido)
     try {
@@ -3640,6 +3783,15 @@ async function wsAuth(c, tk) {
     return send(c, B ? { t: 'auth', ok: false, ban: B } : { t: 'auth', ok: false });
   }
   sai();
+  // v285: a mesma conta aberta em outra aba/janela/aparelho: a outra conexão cai
+  for (const o of porConta.get(r.uid) || []) {
+    if (o === c) continue;
+    send(o, { t: 'outro', mesma: o.sess === T.s });
+    porConta.get(r.uid).delete(o);
+    o.uid = null;
+    o.vf = 0;
+  }
+  c.sess = T.s;
   c.uid = r.uid;
   c.vf = r.vf | 0;
   c.bdw = !!(r.admin || arr(r.itens_pagos).includes('e:bandeirao_wb')); // v263
