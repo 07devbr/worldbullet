@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v286', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v288', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -420,7 +420,10 @@ function onMessage(c, text) {
   }
   if (!m || typeof m !== 'object') return;
   if (m.t === 'p') onPresence(c, m.pr);
-  else if (m.t === 'auth') wsAuth(c, typeof m.tk === 'string' ? m.tk : null);
+  else if (m.t === 'auth') {
+    c.cid = typeof m.cid === 'string' ? m.cid.slice(0, 24) : null; // v288: qual aba/página é
+    wsAuth(c, typeof m.tk === 'string' ? m.tk : null);
+  }
   else if (m.t === 'e' && typeof m.ev === 'string' && m.ev.length < 32 && m.ev !== 'verif') {
     const msg = pack({ t: 'e', id: c.id, ev: m.ev, d: m.d });
     for (const o of clients.values()) if (o !== c && (!c.code || o.code === c.code)) send(o, msg);
@@ -873,17 +876,48 @@ async function sessMapa() {
       .then((x) => (SESS.m = SESS.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
   return SESS.p;
 }
-function sessSalva() {
+// v288: grava juntando com o que está no banco (no deploy do Render roda um servidor novo junto
+// com o velho por alguns segundos; assim um não apaga a sessão que o outro acabou de criar)
+SESS.suja = new Set();
+SESS.lido = new Map();
+async function sessGrava() {
+  if (!SESS.m || !SESS.suja.size) return;
+  const muda = [...SESS.suja];
+  SESS.suja.clear();
+  try {
+    const x = await XB.c.get('sessoes').catch(() => null),
+      tudo = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+    for (const u of muda) if (SESS.m.has(u)) tudo[u] = SESS.m.get(u);
+    await XB.c.set('sessoes', tudo);
+  } catch (e) {
+    muda.forEach((u) => SESS.suja.add(u));
+  }
+}
+function sessSalva(uid) {
+  if (uid) SESS.suja.add(uid);
   clearTimeout(SESS.salvaT);
-  SESS.salvaT = setTimeout(() => XB.c.set('sessoes', Object.fromEntries(SESS.m || [])).catch(() => {}), 3000);
+  SESS.salvaT = setTimeout(sessGrava, 1500);
+}
+// lê de novo do banco a sessão dessa conta (no máximo 1 vez a cada 5 s por conta)
+async function sessRelê(uid) {
+  const ag = Date.now();
+  if ((SESS.lido.get(uid) || 0) > ag - 5000) return;
+  SESS.lido.set(uid, ag);
+  if (SESS.lido.size > 5000) SESS.lido.clear();
+  try {
+    const x = await XB.c.get('sessoes');
+    if (x && typeof x === 'object' && typeof x[uid] === 'string' && !SESS.suja.has(uid)) SESS.m.set(uid, x[uid]);
+  } catch (e) {}
 }
 const sessId = () => crypto.randomBytes(6).toString('base64url');
-// login novo: sessão nova e quem estava conectado com essa conta cai na hora
+// login novo: sessão nova (gravada na hora) e quem estava conectado com essa conta cai
 async function sessNova(uid) {
   const M = await sessMapa(),
     s = sessId();
   M.set(uid, s);
-  sessSalva();
+  SESS.suja.add(uid);
+  await sessGrava();
+  SESS.lido.set(uid, Date.now());
   try {
     for (const o of porConta.get(uid) || []) {
       send(o, { t: 'outro', mesma: false });
@@ -896,11 +930,12 @@ async function sessNova(uid) {
 }
 // 'ok' ou 'outro' (a conta entrou em outro lugar depois). Sem sessão guardada: quem chegar primeiro fica.
 async function sessConfere(uid, s) {
-  const M = await sessMapa(),
-    atual = M.get(uid);
+  const M = await sessMapa();
+  if (M.get(uid) && M.get(uid) !== s) await sessRelê(uid); // antes de derrubar, confere no banco
+  const atual = M.get(uid);
   if (!atual) {
     M.set(uid, s);
-    sessSalva();
+    sessSalva(uid);
     return 'ok';
   }
   return s === atual ? 'ok' : 'outro';
@@ -3892,7 +3927,10 @@ async function wsAuth(c, tk) {
   // v285: a mesma conta aberta em outra aba/janela/aparelho: a outra conexão cai
   for (const o of porConta.get(r.uid) || []) {
     if (o === c) continue;
-    send(o, { t: 'outro', mesma: o.sess === T.s });
+    // v288: a mesma página (conexão da sala + do lobby) não derruba ela mesma
+    const mesma = o.sess === T.s;
+    if (mesma && (!o.cid || !c.cid || o.cid === c.cid)) continue;
+    send(o, { t: 'outro', mesma });
     porConta.get(r.uid).delete(o);
     o.uid = null;
     o.vf = 0;
