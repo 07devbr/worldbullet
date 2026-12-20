@@ -16303,6 +16303,13 @@ body.pvOn #ffMais,body.telaOn #ffMais,body.rpOn #ffMais,body.ffPanel #ffMais{vis
 .ljOfBig{font-size:34px;margin:6px 0}
 .ljOfBig b{font:900 46px var(--ffF,sans-serif);color:#ffe27a;text-shadow:0 3px 0 #7a3a00}
 
+/* v292: nome, nível e moedas não quebram linha no topo do lobby (no celular o nome subia pra fora) */
+body.ffUI #lobby #lbProfile{overflow:hidden;align-items:center}
+body.ffUI #lobby #lbProfile .pi{min-width:0;max-width:210px;justify-content:center;overflow:hidden}
+body.ffUI #lobby #lbProfile .pi b,body.ffUI #lobby #lbProfile .pi small{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ffUI #lobby #lbProfile .pi small{display:flex;align-items:center;gap:3px}
+body.ffUI #lobby #lbProfile .pi small img,body.ffUI #lobby #lbProfile .pi small svg{flex:none;max-height:14px;width:auto}
+#lobby .ffTop > #lbCur{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -16316,7 +16323,7 @@ body.pvOn #ffMais,body.telaOn #ffMais,body.rpOn #ffMais,body.ffPanel #ffMais{vis
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v291 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v292 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -25280,7 +25287,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 291;
+const WB_VER = 292;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -59016,7 +59023,7 @@ function refreshLobbyHUD() {
   refreshStoreBadges();
   document.getElementById('armNames').textContent =
     'Ver as 18 armas';
-  document.getElementById('lbCur').textContent = '⭐ ' + STATS.coins + ' moedas · 🥇 ' + (STATS.wins || 0);
+  document.getElementById('lbCur').textContent = '⭐ ' + (STATS.coins | 0).toLocaleString('pt-BR') + ' moedas · 🥇 ' + (STATS.wins || 0); // v292: 101.380
   {
     const sk = OUTFITS.find((o) => o.id === PROF.outfit);
     document.getElementById('lbCharTxt').textContent = sk && sk.id !== 'none' ? sk.name : 'Recruta';
