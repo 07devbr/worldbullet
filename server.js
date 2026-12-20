@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v285', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v286', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -904,6 +904,47 @@ async function sessConfere(uid, s) {
     return 'ok';
   }
   return s === atual ? 'ok' : 'outro';
+}
+// ---- v286: ENTRAR COM GOOGLE ----
+// O jogo manda o "crachá" que o Google deu (ID token). O servidor pergunta pro Google se ele é de
+// verdade, se é pro WorldBullet (GOOGLE_CLIENT_ID no Render) e de qual conta Google é.
+// Fica guardado em XB.c 'google': conta Google (sub) -> { u: ID no jogo, e: e-mail }.
+const GOOGLE_IDS = (envLimpo('GOOGLE_CLIENT_ID') || '').split(/[\s,]+/).filter(Boolean);
+const GGL = { m: null, p: null };
+async function ggMapa() {
+  if (GGL.m) return GGL.m;
+  if (!GGL.p)
+    GGL.p = XB.c
+      .get('google')
+      .catch(() => null)
+      .then((x) => (GGL.m = GGL.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
+  return GGL.p;
+}
+const ggSalva = () => XB.c.set('google', Object.fromEntries(GGL.m || [])).catch((e) => console.warn('google: não salvou', e.message));
+const ggMascara = (e) => {
+  const [a, d] = String(e || '').split('@');
+  return a && d ? a.slice(0, 2) + '***@' + d : '';
+};
+async function ggConfere(cred) {
+  if (!GOOGLE_IDS.length) throw new Erro(400, 'O login com Google ainda não foi ligado no servidor.');
+  if (typeof cred !== 'string' || cred.length < 100 || cred.length > 4096) throw new Erro(400, 'Login do Google inválido.');
+  let j = null;
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred));
+    j = await r.json();
+    if (!r.ok) j = null;
+  } catch (e) {}
+  if (!j || !j.sub) throw new Erro(401, 'O Google não confirmou o login. Tente de novo.');
+  if (!GOOGLE_IDS.includes(j.aud)) throw new Erro(401, 'Esse login do Google não é do WorldBullet.');
+  if (j.iss !== 'accounts.google.com' && j.iss !== 'https://accounts.google.com') throw new Erro(401, 'Login do Google inválido.');
+  if (!(+j.exp * 1000 > Date.now())) throw new Erro(401, 'O login do Google expirou. Tente de novo.');
+  const ok = j.email_verified === true || j.email_verified === 'true';
+  return { sub: String(j.sub), email: ok ? String(j.email || '').slice(0, 120) : '', nome: String(j.given_name || j.name || '').slice(0, 40) };
+}
+async function ggDono(cred, uid) {
+  const G = await ggConfere(cred),
+    v = (await ggMapa()).get(G.sub);
+  return !!v && v.u === uid;
 }
 function leTokenS(t) {
   if (typeof t !== 'string' || t.length > 400) return null;
@@ -2475,6 +2516,64 @@ const API = {
     if (estourou('pt:' + r.uid, 12, 600e3)) throw new Erro(429, 'Calma.');
     return { ok: ptFicha(r.uid) };
   },
+  // v286: o jogo pergunta se o login com Google está ligado (e se esta conta já tem Google)
+  async googleCfg(b) {
+    const out = { id: GOOGLE_IDS[0] || '' };
+    const uid = leToken(b.token);
+    if (uid && out.id) {
+      const M = await ggMapa();
+      for (const [, v] of M)
+        if (v.u === uid) {
+          out.ligado = true;
+          out.email = ggMascara(v.e);
+          break;
+        }
+    }
+    return out;
+  },
+  // v286: entrar com Google (cria a conta na primeira vez) ou ligar o Google na conta que já existe
+  async google(b, ip) {
+    if (estourou('gg:' + ip, 20, 600e3)) throw new Erro(429, 'Muitas tentativas. Espere um pouco.');
+    const G = await ggConfere(b.cred),
+      M = await ggMapa();
+    if (b.modo === 'ligar') {
+      const r = await quem(b);
+      const ja = M.get(G.sub);
+      if (ja && ja.u !== r.uid) {
+        const outra = await DB.get(ja.u).catch(() => null);
+        if (outra) throw new Erro(409, 'Essa conta Google já está ligada a outra conta do jogo (@' + outra.usuario + ').');
+      }
+      for (const [k, v] of [...M]) if (v.u === r.uid && k !== G.sub) M.delete(k); // uma conta Google por conta
+      M.set(G.sub, { u: r.uid, e: G.email });
+      await ggSalva();
+      return { ok: true, email: ggMascara(G.email) };
+    }
+    const v = M.get(G.sub);
+    if (v) {
+      let r = await contaDoToken(v.u).catch(() => null);
+      if (r) {
+        r = await banChk(r);
+        r = (await DB.update(r.uid, { visto: agora() })) || r;
+        return { token: fazToken(r.uid, await sessNova(r.uid)), conta: await minha(r, true) };
+      }
+      M.delete(G.sub); // a conta do jogo foi excluída: cria outra
+    }
+    // primeira vez: conta nova com usuário tirado do e-mail (a senha é sorteada; entra sempre pelo Google)
+    let base = String(G.email.split('@')[0] || G.nome || 'jogador')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_.]/g, '')
+      .slice(0, 12);
+    if (base.length < 3) base = (base + 'wbjog').slice(0, 6);
+    let usuario = base;
+    for (let i = 0; i < 25 && (await DB.byUser(usuario)); i++) usuario = base + Math.floor(1000 + Math.random() * 9000);
+    const j = await API.registrar({ usuario, senha: crypto.randomBytes(18).toString('base64url'), nome: limpaTxt(b.nome, 14) || G.nome, perfil: b.perfil, stats: b.stats }, ip);
+    M.set(G.sub, { u: j.conta.uid, e: G.email });
+    await ggSalva();
+    console.log('🟢 conta criada com Google', j.conta.uid, usuario);
+    return Object.assign(j, { novo: true });
+  },
   // v263/v285: DESAFIO DO TESTADOR. Cada dia diferente que a pessoa abre o jogo pelo app da Play
   // (com conta) conta 1 dia. Dia 3: Bandeirão WB · dia 7: avatar Pioneiro + 1500 moedas ·
   // dia 14: banner Pioneiro + 3000 moedas. O servidor guarda os dias e entrega os prêmios.
@@ -3241,7 +3340,8 @@ const API = {
   async excluir(b, ip) {
     const r = await quem(b);
     if (estourou('ex:' + ip, 10, 3600e3)) throw new Erro(429, 'Muitas tentativas. Tente mais tarde.');
-    if (!(await confereSenha(String(b.senha || '').slice(0, 64), r.senha))) throw new Erro(401, 'Senha errada.');
+    const viaGoogle = b.cred ? await ggDono(b.cred, r.uid).catch(() => false) : false; // v286
+    if (!viaGoogle && !(await confereSenha(String(b.senha || '').slice(0, 64), r.senha))) throw new Erro(401, b.cred ? 'Essa conta Google não é a desta conta.' : 'Senha errada.');
     if (r.admin) throw new Erro(400, 'A conta do Criador não pode ser excluída pelo jogo (tire o ADMIN no Render antes).');
     const outros = new Set(arr(r.amigos).concat(arr(r.pedidos), arr(r.enviados)));
     for (const f of outros) {
@@ -3253,6 +3353,12 @@ const API = {
       if (g) await gTira(g, r.uid, r.nome + ' saiu da guilda').catch(() => {});
     }
     await DB.remove(r.uid);
+    try {
+      const M = await ggMapa(); // v286: tira o Google ligado a ela
+      let mudou = false;
+      for (const [k, v] of [...M]) if (v.u === r.uid) M.delete(k), (mudou = true);
+      if (mudou) await ggSalva();
+    } catch (e) {}
     await lapide(r.uid, r.nome, 'jogador'); // v158: pesquisando o ID aparece "Conta excluída pelo jogador"
     const S = porConta.get(r.uid);
     if (S) for (const c of S) (c.uid = null), (c.vf = 0);
