@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v290', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v291', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -2054,6 +2054,42 @@ async function gpConsome(prod, tok) {
     return false;
   }
 }
+// ---------------------------------------------------------------- v291: ofertas e bônus da loja do app
+// Oferta de R$ 0,99 (produto oferta099 na Play): aparece na 1ª vez que a pessoa abre a loja no app, dura 48 h,
+// pode ser comprada 1 vez, e volta 30 dias depois de ter aparecido.
+const OFERTA = { id: 'oferta099', d: 300, bonus: 0, preco: 0.99, dura: 48 * 3600e3, ciclo: 30 * 864e5 };
+const OFS = { m: null, p: null, salvaT: 0, trava: new Set() };
+async function ofMapa() {
+  if (OFS.m) return OFS.m;
+  if (!OFS.p)
+    OFS.p = XB.c
+      .get('ofertas')
+      .catch(() => null)
+      .then((x) => (OFS.m = OFS.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
+  return OFS.p;
+}
+function ofSalva() {
+  clearTimeout(OFS.salvaT);
+  OFS.salvaT = setTimeout(() => XB.c.set('ofertas', Object.fromEntries(OFS.m || [])).catch((e) => console.warn('ofertas: não salvou', e.message)), 1500);
+}
+async function ofEstado(uid, abrir) {
+  if (!GP_OK || !uid) return null;
+  const M = await ofMapa(),
+    agora_ = Date.now();
+  let e = M.get(uid);
+  if ((!e || agora_ >= e.ini + OFERTA.ciclo) && abrir) {
+    e = { ini: agora_, fim: agora_ + OFERTA.dura };
+    M.set(uid, e);
+    ofSalva();
+  }
+  if (!e || agora_ >= e.fim || (e.comprou && e.comprou >= e.ini)) return null;
+  return { id: OFERTA.id, d: OFERTA.d, preco: OFERTA.preco, fim: e.fim };
+}
+async function dmBonusPct() {
+  let p = 0;
+  for (const e of await eventosAtivos()) if (e.tipo === 'dmbonus') p = Math.max(p, e.pct | 0);
+  return Math.min(300, p);
+}
 async function creditaPlay(ped, ref) {
   if (!ped || ped.status === 'pago') return false;
   const marcou = await XB.p.marcaPago(ped.id, String(ref || 'play').slice(0, 80)); // só um "ganha" a corrida
@@ -2447,7 +2483,7 @@ async function entregaGlobais(r) {
 }
 const cgPub = (x) => ({ id: x.id, ini: x.ini, fim: x.fim, de: x.de, tipo: x.item.tipo, msg: x.item.msg || '', premio: x.item.tipo === 'moedas' ? (x.item.n | 0) + ' moedas' : x.item.tipo === 'item' ? x.item.nome || x.item.item : 'Mensagem' });
 const fatorMoedas = () => (EV.list.some((e) => e && e.tipo === 'moedas2x' && e.fim > Date.now() && e.ini <= Date.now()) ? 2 : 1);
-const evPub = (e) => ({ id: e.id, tipo: e.tipo, nome: e.nome, ini: e.ini, fim: e.fim, premio: e.tipo === 'presente' ? (e.item ? e.item.nome : (e.n | 0) + ' moedas') : null });
+const evPub = (e) => ({ id: e.id, tipo: e.tipo, nome: e.nome, ini: e.ini, fim: e.fim, pct: e.tipo === 'dmbonus' ? e.pct | 0 : undefined, premio: e.tipo === 'presente' ? (e.item ? e.item.nome : (e.n | 0) + ' moedas') : null });
 // ---------------- GUILDAS ----------------
 const EMBLEMAS = ['🛡️', '⚔️', '🔥', '🐊', '🦅', '💀', '👑', '⚡', '🌊', '🌴', '🐆', '🎯', '🐍', '🦈', '🌙', '⭐'];
 const GMAX = 30;
@@ -3044,7 +3080,12 @@ const API = {
   async loja(b) {
     const uid = leToken(b.token);
     const r = uid ? await contaDoToken(uid).catch(() => null) : null;
-    return { aviso: await avisoLobby(), ligada: MP_OK, play: GP_OK, conta: uid && r ? gpConta(uid) : '', pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
+    let jaComprou = [];
+    if (r && GP_OK)
+      try {
+        jaComprou = [...new Set((await XB.p.lista(uid)).filter((q) => q.status === 'pago').map((q) => q.pacote))];
+      } catch (e) {}
+    return { aviso: await avisoLobby(), ligada: MP_OK, play: GP_OK, conta: uid && r ? gpConta(uid) : '', bonusDm: GP_OK ? await dmBonusPct() : 0, jaComprou, oferta: r ? await ofEstado(uid, !!b.app) : null, agora: Date.now(), pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
   },
   async idade(b) {
     const r = await quem(b),
@@ -3112,7 +3153,9 @@ const API = {
   async playCompra(b) {
     const r = await quem(b);
     if (!GP_OK) throw new Erro(503, 'A loja do Google Play ainda não foi ligada no servidor.');
-    const pk = pacoteDe(String(b.produto || '')),
+    const prod = String(b.produto || ''),
+      ehOferta = prod === OFERTA.id,
+      pk = ehOferta ? OFERTA : pacoteDe(prod),
       tok = String(b.compra || ''); // o token da compra do Google (b.token é a sessão da conta)
     if (!pk) throw new Erro(400, 'Pacote inválido.');
     if (!/^[A-Za-z0-9._\-]{20,900}$/.test(tok)) throw new Erro(400, 'Compra inválida.');
@@ -3142,18 +3185,47 @@ const API = {
     if (c.consumptionState === 1 && !ped) throw new Erro(409, 'Essa compra já foi usada.');
     if (c.productId && c.productId !== pk.id) throw new Erro(400, 'Compra inválida.');
     const teste = c.purchaseType === 0; // compra de testador de licença (não cobra de verdade)
+    let extra = 0,
+      oferEnt = null;
+    if (!ped && ehOferta) {
+      // v291: a oferta só vale se estava liberada pra essa conta na hora da compra (e só 1 vez)
+      const e = (await ofMapa()).get(r.uid),
+        t = +c.purchaseTimeMillis || Date.now();
+      if (!e || t < e.ini - 60e3 || t > e.fim + 15 * 60e3) throw new Erro(403, 'Essa oferta não estava liberada pra sua conta. O Google devolve o dinheiro sozinho em até 3 dias.');
+      if (e.comprou && e.comprou >= e.ini) throw new Erro(409, 'Você já pegou essa oferta. O Google devolve o dinheiro dessa compra repetida em até 3 dias.');
+      if (OFS.trava.has(r.uid)) throw new Erro(429, 'Calma, já estamos entregando a oferta. Tente de novo em instantes.');
+      oferEnt = e;
+    } else if (!ped) {
+      // v291: dobro na 1ª compra de cada pacote, ou o bônus do evento (vale o maior)
+      let primeira = true;
+      try {
+        primeira = !(await XB.p.lista(r.uid)).some((q) => q.status === 'pago' && q.pacote === pk.id);
+      } catch (e) {}
+      const pct = Math.max(primeira ? 100 : 0, await dmBonusPct());
+      extra = Math.round((pk.d * pct) / 100);
+    }
+    if (oferEnt) OFS.trava.add(r.uid);
     if (!ped) {
       try {
-        ped = await XB.p.insert({ id, uid: r.uid, pacote: pk.id, diamantes: pk.d + pk.bonus, valor: teste ? 0 : pk.preco, metodo: teste ? 'play-teste' : 'play', status: 'aberto', criado: agora() });
+        ped = await XB.p.insert({ id, uid: r.uid, pacote: pk.id, diamantes: pk.d + pk.bonus + extra, valor: teste ? 0 : pk.preco, metodo: teste ? 'play-teste' : 'play', status: 'aberto', criado: agora() });
       } catch (e) {
         ped = await XB.p.get(id); // dois pedidos ao mesmo tempo: o outro já criou
       }
       if (!ped) ped = await XB.p.get(id);
     }
-    if (!ped || ped.uid !== r.uid) throw new Erro(409, 'Essa compra pertence a outra conta do jogo.');
-    const deu = await creditaPlay(ped, c.orderId || 'play');
+    let deu = false;
+    try {
+      if (!ped || ped.uid !== r.uid) throw new Erro(409, 'Essa compra pertence a outra conta do jogo.');
+      deu = await creditaPlay(ped, c.orderId || 'play');
+      if (deu && oferEnt) {
+        oferEnt.comprou = Date.now();
+        ofSalva();
+      }
+    } finally {
+      if (oferEnt) OFS.trava.delete(r.uid);
+    }
     await gpConsome(pk.id, tok);
-    return { ok: true, ja: !deu, n: deu ? pk.d + pk.bonus : 0, teste, diamantes: await saldo() };
+    return { ok: true, ja: !deu, n: deu ? n0(ped.diamantes) : 0, teste, oferta: ehOferta, diamantes: await saldo() };
   },
   async pedido(b) {
     const r = await quem(b);
@@ -3608,13 +3680,15 @@ const API = {
       const tot = L.reduce((t, q) => t + +q.valor, 0);
       return { vendas: L.map((q) => ({ id: q.id, nome: by[q.uid] || '?', uid: q.uid, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado, metodo: q.metodo })), total: Math.round(tot * 100) / 100, loja: MP_OK, play: GP_OK, playErro: GP_ERRO };
     }
-    if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente'] };
+    if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente', 'dmbonus'] };
     if (b.acao === 'evento_criar') {
       const tipo = String(b.tipo || '');
-      if (!['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente'].includes(tipo)) throw new Erro(400, 'Tipo de evento inválido.');
+      if (!['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente', 'dmbonus'].includes(tipo)) throw new Erro(400, 'Tipo de evento inválido.');
+      const pct = Math.max(10, Math.min(300, Math.round(+b.pct || 0))); // v291: bônus de diamantes na loja do app
       const h = Math.max(1, Math.min(720, +b.horas || 0)),
-        nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : tipo === 'pontos2x' ? 'Pontos de ranque em dobro' : tipo === 'estrelas2x' ? 'Estrelas do 4v4 em dobro' : 'Presente');
+        nome = limpaTxt(b.nome, 40) || (tipo === 'moedas2x' ? 'Moedas em dobro' : tipo === 'xp2x' ? 'XP em dobro' : tipo === 'pontos2x' ? 'Pontos de ranque em dobro' : tipo === 'estrelas2x' ? 'Estrelas do 4v4 em dobro' : tipo === 'dmbonus' ? 'Bônus de diamantes +' + pct + '%' : 'Presente');
       const e = { id: novoId(), tipo, nome, ini: Date.now(), fim: Date.now() + h * 3600e3 };
+      if (tipo === 'dmbonus') e.pct = pct;
       if (tipo === 'presente') {
         if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };
         else e.n = Math.max(1, Math.min(1e5, Math.floor(+b.n || 0)));
