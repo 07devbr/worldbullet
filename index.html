@@ -16278,6 +16278,7 @@ body.rpOn #lobbyUI, body.rpOn .ffBar, body.rpOn .ffSide, body.rpOn #lobby, body.
 #ffMais button.ffS .lbBadge,#ffMais button.ffS #lbMisBadge,#ffMais button.ffS .cqPonto,#ffMais button.ffS .fvDot{position:absolute;top:4px;right:6px}
 body.pvOn #ffMais,body.telaOn #ffMais,body.rpOn #ffMais,body.ffPanel #ffMais{visibility:hidden!important}
 
+.ggErro{margin:8px 4px 0;padding:8px 10px;border-radius:10px;background:#ff3d5722;border:1px solid #ff3d5766;color:#ffd0d6;font:600 12px/1.4 system-ui;word-break:break-word;text-align:left}
 </style>
 </head>
 <body>
@@ -16291,7 +16292,7 @@ body.pvOn #ffMais,body.telaOn #ffMais,body.rpOn #ffMais,body.ffPanel #ffMais{vis
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v288 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v289 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -25255,7 +25256,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 288;
+const WB_VER = 289;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -74982,10 +74983,13 @@ function ggBotao(onde, texto, faz) {
     b.onclick = async () => {
       if (b.disabled) return;
       b.disabled = true;
+      const er = w.querySelector('.ggErro');
+      if (er) er.textContent = '';
       try {
         await faz(await ggApp());
       } catch (e) {
         toast('😕 ' + e.message);
+        ggErroMostra(w, e.message); // v289: o erro fica escrito embaixo do botão
       }
       b.disabled = false;
     };
@@ -74999,6 +75003,7 @@ function ggBotao(onde, texto, faz) {
           await faz(cred);
         } catch (e) {
           toast('😕 ' + e.message);
+          ggErroMostra(w, e.message);
         }
       };
       alvo.innerHTML = '';
@@ -75006,6 +75011,15 @@ function ggBotao(onde, texto, faz) {
     })
     .catch(() => (alvo.innerHTML = '<span class="ggCarr">😕 Não deu pra carregar o login do Google. Confira a internet.</span>'));
   return w;
+}
+// v289: mostra o erro do Google embaixo do botão (o aviso rápido some e às vezes fica atrás do painel)
+function ggErroMostra(w, msg) {
+  let p = w.parentNode && w.parentNode.querySelector('.ggErro');
+  if (!p) {
+    p = ctEl('p', 'ggErro');
+    w.insertAdjacentElement('afterend', p);
+  }
+  p.textContent = '😕 ' + String(msg || 'Não deu certo.').slice(0, 300);
 }
 async function ggEntrar(cred) {
   const j = await contaApi('google', { cred, modo: 'entrar', perfil: PROF, stats: STATS, nome: PROF.name && PROF.name !== 'Jogador' ? PROF.name : '' });
