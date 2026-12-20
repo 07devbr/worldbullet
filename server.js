@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v288', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v290', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1979,6 +1979,124 @@ function filaDm(uid, fn) {
 }
 // v156: explica o erro do pagamento (pro Criador e no /status)
 let PAG_ERRO = null;
+// ---------------------------------------------------------------- v290: loja de diamantes pelo Google Play
+// GP_CONTA (só no Render, nunca no GitHub): o JSON da conta de serviço do Google Cloud com acesso ao Play Console.
+// O app só abre o pagamento do Google; aqui a gente pergunta pro Google se a compra é real, entrega os diamantes e "consome" a compra.
+const GP_PACOTE = process.env.GP_PACOTE || 'com.worldbullet.app';
+let GP_SA = null,
+  GP_ERRO = null;
+try {
+  const bruto = String(process.env.GP_CONTA || '').trim();
+  if (bruto) {
+    const j = JSON.parse(bruto.startsWith('{') ? bruto : Buffer.from(bruto, 'base64').toString('utf8'));
+    if (j.client_email && j.private_key) GP_SA = { email: String(j.client_email), chave: String(j.private_key).replace(/\\n/g, '\n') };
+    else console.warn('GP_CONTA sem client_email/private_key');
+  }
+} catch (e) {
+  console.warn('GP_CONTA inválida (cole o JSON inteiro da chave)');
+}
+const GP_OK = !!GP_SA;
+const GP_TK = { v: '', ate: 0 };
+async function gpToken() {
+  if (GP_TK.v && Date.now() < GP_TK.ate - 60e3) return GP_TK.v;
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'),
+    t = Math.floor(Date.now() / 1000),
+    corpo = b64({ alg: 'RS256', typ: 'JWT' }) + '.' + b64({ iss: GP_SA.email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3600 }),
+    sig = crypto.createSign('RSA-SHA256').update(corpo).sign(GP_SA.chave).toString('base64url');
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=' + enc('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + enc(corpo + '.' + sig),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || !j.access_token) {
+    const e = new Error('google token ' + r.status + ' ' + JSON.stringify(j).slice(0, 200));
+    e.status = r.status;
+    throw e;
+  }
+  GP_TK.v = j.access_token;
+  GP_TK.ate = Date.now() + (+j.expires_in || 3600) * 1000;
+  return GP_TK.v;
+}
+async function gp(method, caminho) {
+  const tk = await gpToken();
+  const r = await fetch('https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + enc(GP_PACOTE) + caminho, {
+    method,
+    headers: { Authorization: 'Bearer ' + tk, Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: method === 'POST' ? '' : undefined,
+  });
+  const t = await r.text();
+  let j = null;
+  try {
+    j = t ? JSON.parse(t) : null;
+  } catch (e) {}
+  if (!r.ok) {
+    const e = new Error('google play ' + r.status + ' ' + t.slice(0, 300));
+    e.status = r.status;
+    throw e;
+  }
+  return j;
+}
+const gpConta = (uid) => crypto.createHash('sha256').update('wbgp:' + uid).digest('hex').slice(0, 40); // vai junto na compra (o Google devolve) — liga a compra à conta do jogo
+const gpPedId = (tok) => 'g' + crypto.createHash('sha256').update(String(tok)).digest('hex').slice(0, 28);
+function gpMotivo(e) {
+  const s = e && e.status;
+  if (s === 401 || s === 403) return 'O Google recusou o acesso: confira se a conta de serviço foi convidada no Play Console com "Ver dados financeiros" e "Gerenciar pedidos" (pode levar até 24h pra valer). ' + String(e.message).slice(0, 160);
+  if (s === 400 && /token/i.test(e.message)) return 'A chave GP_CONTA não funcionou (JSON errado ou chave apagada). ' + String(e.message).slice(0, 160);
+  return String((e && e.message) || e).slice(0, 220);
+}
+async function gpConsome(prod, tok) {
+  try {
+    await gp('POST', '/purchases/products/' + enc(prod) + '/tokens/' + enc(tok) + ':consume');
+    return true;
+  } catch (e) {
+    console.warn('play consumir', e.message);
+    return false;
+  }
+}
+async function creditaPlay(ped, ref) {
+  if (!ped || ped.status === 'pago') return false;
+  const marcou = await XB.p.marcaPago(ped.id, String(ref || 'play').slice(0, 80)); // só um "ganha" a corrida
+  if (!marcou) return false;
+  const ok = await filaDm(ped.uid, async () => {
+    const r = await DB.get(ped.uid);
+    if (!r) return false;
+    await DB.update(ped.uid, { diamantes: n0(r.diamantes) + n0(ped.diamantes) });
+    return true;
+  });
+  if (!ok) return false;
+  avisa(ped.uid, { t: 'ct', dm: { n: n0(ped.diamantes) } });
+  console.log('💎 venda Play', ped.id, ped.uid, ped.diamantes, ped.metodo, 'R$', ped.valor);
+  return true;
+}
+// reembolsos/estornos feitos pelo Google: tira os diamantes de volta (o Google avisa pela lista de compras anuladas)
+async function gpEstornos() {
+  if (!GP_OK) return;
+  try {
+    const j = await gp('GET', '/purchases/voidedpurchases?maxResults=1000&startTime=' + (Date.now() - 29 * 864e5));
+    for (const v of (j && j.voidedPurchases) || []) {
+      if (!v || !v.purchaseToken) continue;
+      const id = gpPedId(v.purchaseToken),
+        ped = await XB.p.get(id);
+      if (!ped || ped.status !== 'pago') continue;
+      await XB.p.update(id, { status: 'estornado' });
+      await filaDm(ped.uid, async () => {
+        const r = await DB.get(ped.uid);
+        if (r) await DB.update(ped.uid, { diamantes: Math.max(0, n0(r.diamantes) - n0(ped.diamantes)) });
+        return true;
+      });
+      console.log('↩️ estorno Play', id, ped.uid, ped.diamantes);
+    }
+  } catch (e) {
+    GP_ERRO = { quando: agora(), motivo: 'estornos: ' + gpMotivo(e) };
+    console.warn('play estornos', e.message);
+  }
+}
+if (GP_OK) {
+  setTimeout(gpEstornos, 3 * 60e3);
+  const ti = setInterval(gpEstornos, 6 * 3600e3);
+  if (ti.unref) ti.unref();
+}
 function mpMotivo(e) {
   const t = String((e && e.message) || '').toLowerCase(),
     st = e && e.status;
@@ -2926,7 +3044,7 @@ const API = {
   async loja(b) {
     const uid = leToken(b.token);
     const r = uid ? await contaDoToken(uid).catch(() => null) : null;
-    return { aviso: await avisoLobby(), ligada: MP_OK, pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
+    return { aviso: await avisoLobby(), ligada: MP_OK, play: GP_OK, conta: uid && r ? gpConta(uid) : '', pacotes: PACOTES.map((p) => Object.assign({ total: p.d + p.bonus }, p)), itens: await lojaItens(), diamantes: r ? n0(r.diamantes) : 0, itensPagos: r ? arr(r.itens_pagos) : [], idade: r ? r.idade || null : null };
   },
   async idade(b) {
     const r = await quem(b),
@@ -2989,6 +3107,53 @@ const API = {
       PAG_ERRO = { quando: agora(), metodo, motivo };
       throw new Erro(503, r.admin ? '⚠️ (só você vê) ' + motivo : 'O pagamento não abriu agora. Tente de novo em instantes.');
     }
+  },
+  // v290: compra feita pelo Google Play no app → confere no Google, entrega os diamantes e consome a compra
+  async playCompra(b) {
+    const r = await quem(b);
+    if (!GP_OK) throw new Erro(503, 'A loja do Google Play ainda não foi ligada no servidor.');
+    const pk = pacoteDe(String(b.produto || '')),
+      tok = String(b.compra || ''); // o token da compra do Google (b.token é a sessão da conta)
+    if (!pk) throw new Erro(400, 'Pacote inválido.');
+    if (!/^[A-Za-z0-9._\-]{20,900}$/.test(tok)) throw new Erro(400, 'Compra inválida.');
+    if (estourou('gp:' + r.uid, 30, 600e3)) throw new Erro(429, 'Muitas tentativas seguidas. Espere uns minutos.');
+    const id = gpPedId(tok),
+      saldo = async () => n0(((await DB.get(r.uid)) || {}).diamantes);
+    let ped = await XB.p.get(id);
+    if (ped && ped.uid !== r.uid) throw new Erro(409, 'Essa compra pertence a outra conta do jogo.');
+    if (ped && ped.status === 'pago') {
+      gpConsome(pk.id, tok); // já entregou: só garante que foi consumida
+      return { ok: true, ja: true, n: 0, diamantes: await saldo() };
+    }
+    if (ped && ped.status === 'estornado') throw new Erro(409, 'Essa compra foi reembolsada.');
+    let c;
+    try {
+      c = await gp('GET', '/purchases/products/' + enc(pk.id) + '/tokens/' + enc(tok));
+    } catch (e) {
+      console.warn('play conferir', e.message);
+      if (e.status === 400 || e.status === 404 || e.status === 410) throw new Erro(400, 'O Google não reconheceu essa compra.');
+      GP_ERRO = { quando: agora(), motivo: gpMotivo(e) };
+      throw new Erro(503, r.admin ? '⚠️ (só você vê) ' + gpMotivo(e) : 'Não deu pra conferir a compra agora. Ela fica guardada no Google — abra a loja de novo daqui a pouco que os diamantes caem.');
+    }
+    if (!c) throw new Erro(503, 'O Google não respondeu. Tente de novo.');
+    if (c.purchaseState === 2) return { pendente: true };
+    if (c.purchaseState !== 0) throw new Erro(400, 'Essa compra foi cancelada.');
+    if (c.obfuscatedExternalAccountId && c.obfuscatedExternalAccountId !== gpConta(r.uid)) throw new Erro(403, 'Essa compra foi feita em outra conta do jogo. Entre nela para receber os diamantes.');
+    if (c.consumptionState === 1 && !ped) throw new Erro(409, 'Essa compra já foi usada.');
+    if (c.productId && c.productId !== pk.id) throw new Erro(400, 'Compra inválida.');
+    const teste = c.purchaseType === 0; // compra de testador de licença (não cobra de verdade)
+    if (!ped) {
+      try {
+        ped = await XB.p.insert({ id, uid: r.uid, pacote: pk.id, diamantes: pk.d + pk.bonus, valor: teste ? 0 : pk.preco, metodo: teste ? 'play-teste' : 'play', status: 'aberto', criado: agora() });
+      } catch (e) {
+        ped = await XB.p.get(id); // dois pedidos ao mesmo tempo: o outro já criou
+      }
+      if (!ped) ped = await XB.p.get(id);
+    }
+    if (!ped || ped.uid !== r.uid) throw new Erro(409, 'Essa compra pertence a outra conta do jogo.');
+    const deu = await creditaPlay(ped, c.orderId || 'play');
+    await gpConsome(pk.id, tok);
+    return { ok: true, ja: !deu, n: deu ? pk.d + pk.bonus : 0, teste, diamantes: await saldo() };
   },
   async pedido(b) {
     const r = await quem(b);
@@ -3441,7 +3606,7 @@ const API = {
         by = {};
       for (const p of P) by[p.uid] = p.nome;
       const tot = L.reduce((t, q) => t + +q.valor, 0);
-      return { vendas: L.map((q) => ({ id: q.id, nome: by[q.uid] || '?', uid: q.uid, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado, metodo: q.metodo })), total: Math.round(tot * 100) / 100, loja: MP_OK };
+      return { vendas: L.map((q) => ({ id: q.id, nome: by[q.uid] || '?', uid: q.uid, diamantes: q.diamantes, valor: q.valor, pago: q.pago || q.criado, metodo: q.metodo })), total: Math.round(tot * 100) / 100, loja: MP_OK, play: GP_OK, playErro: GP_ERRO };
     }
     if (b.acao === 'eventos') return { eventos: (await eventosAtivos(true)).map(evPub), tipos: ['moedas2x', 'xp2x', 'pontos2x', 'estrelas2x', 'presente'] };
     if (b.acao === 'evento_criar') {
