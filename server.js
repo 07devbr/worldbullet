@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v291', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v293', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -3149,6 +3149,11 @@ const API = {
       throw new Erro(503, r.admin ? '⚠️ (só você vê) ' + motivo : 'O pagamento não abriu agora. Tente de novo em instantes.');
     }
   },
+  // v293: links pra virar testador do app (o Criador cola o link do Grupo do Google no painel)
+  async testeLinks() {
+    const x = (await XB.c.get('testelinks').catch(() => null)) || {};
+    return { grupo: String(x.grupo || ''), teste: 'https://play.google.com/apps/testing/' + GP_PACOTE, loja: 'https://play.google.com/store/apps/details?id=' + GP_PACOTE };
+  },
   // v290: compra feita pelo Google Play no app → confere no Google, entrega os diamantes e consome a compra
   async playCompra(b) {
     const r = await quem(b);
@@ -3650,6 +3655,15 @@ const API = {
         await XB.c.set('suspeitos', []).catch(() => {});
       }
       return { lista: AC.susp.slice(0, 100) };
+    }
+    if (b.acao === 'testelinks') {
+      // v293: link do Grupo do Google dos testadores
+      if (b.grupo != null) {
+        const g = String(b.grupo).trim();
+        if (g && !/^https:\/\/groups\.google\.com\/[\w\-./?=&#%]+$/.test(g)) throw new Erro(400, 'O link precisa começar com https://groups.google.com/');
+        await XB.c.set('testelinks', { grupo: g });
+      }
+      return await API.testeLinks();
     }
     if (b.acao === 'feedback') {
       // v285: feedback e bugs dos jogadores
