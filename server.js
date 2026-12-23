@@ -171,7 +171,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v293', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v296', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1842,7 +1842,10 @@ const ITENS_D = {
   'w:pg_lava': [249, 'Lava do Dragão'],
   'w:pg_fortaleza': [249, 'Fortaleza Real'],
   'w:pg_boto': [249, 'Boto Rosa'],
+  // v296: personagem com habilidade (compra só no app da Play Store)
+  'ch:m_kaito': [399, 'Kaito'],
 };
+const SO_APP = new Set(['ch:m_kaito']);
 // v213: os personagens antigos (Quaternius) saíram do jogo: saem da loja, mas o preço fica guardado pra devolver
 const ITENS_D_VELHOS = {};
 for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k) || (/^e:/.test(k) && !['e:bandeirao', 'e:cavalinho', 'e:hiphop'].includes(k))) { // v214: emotes antigos também
@@ -3282,6 +3285,7 @@ const API = {
       k = String(b.cat || '') + ':' + String(b.id || ''),
       it = (await lojaItens())[k]; // v203: fixos + lançados pelo Criador
     if (!it) throw new Erro(400, 'Esse item não está à venda com diamantes.');
+    if (SO_APP.has(k) && !b.app) throw new Erro(403, 'Esse item só pode ser comprado no app do WorldBullet (Play Store).');
     if (estourou('gs:' + r0.uid, 30, 60e3)) throw new Erro(429, 'Calma, muitas compras seguidas.');
     return filaDm(r0.uid, async () => {
       const r = await DB.get(r0.uid); // lê de novo dentro da fila
