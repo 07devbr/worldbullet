@@ -46,6 +46,33 @@ function loadGame() {
   GAME_VER = mv ? +mv[1] : 0;
 }
 loadGame();
+// ---------------- v299: dados pesados do jogo (modelos, sons, imagens) num arquivo à parte ----------------
+// dados-XXXXXXXX.js fica guardado no celular de quem joga por 1 ano: só baixa de novo quando os dados mudam
+// (o nome muda junto). Assim cada atualização do jogo gasta ~1 MB de internet por jogador, não ~6,5 MB.
+const DADOS_JS = new Map();
+function dadosArq(nome) {
+  if (DADOS_JS.has(nome)) return DADOS_JS.get(nome);
+  let raw;
+  try {
+    raw = fs.readFileSync(path.join(__dirname, nome));
+  } catch (e) {
+    return null;
+  }
+  const d = { raw, gz: zlib.gzipSync(raw, { level: 9 }), br: null, tag: '"' + crypto.createHash('md5').update(raw).digest('hex') + '"' };
+  try {
+    zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, (err, out) => {
+      if (!err) d.br = out;
+    });
+  } catch (e) {}
+  DADOS_JS.set(nome, d);
+  return d;
+}
+{
+  const m = /<script src="(dados-[0-9a-f]{8}\.js)">/.exec(gameHtml.toString('utf8'));
+  if (m) dadosArq(m[1]); // já deixa pronto (compactado) na subida do servidor
+}
+// robôs que só conferem se o site está no ar (UptimeRobot, cron-job…) não precisam baixar o jogo inteiro
+const ROBO_PING = /uptimerobot|cron-job|uptime|pingdom|statuscake|betteruptime|hetrixtools|freshping|monitor|healthcheck|render\/|go-http-client|python-requests|curl\//i;
 // ---------------- v196: APP (PWA) — dá pra instalar no celular e virar APK (PWABuilder) ----------------
 // ícones do app (PNG dentro do próprio server.js: não precisa subir arquivo a mais)
 const PWA_BIN = {
@@ -143,6 +170,10 @@ function pwaRota(res, url) {
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/' || url === '/index.html') {
+    if (req.method === 'HEAD' || ROBO_PING.test(req.headers['user-agent'] || '')) {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(req.method === 'HEAD' ? undefined : 'ok');
+    }
     // quem já baixou e o jogo não mudou: não baixa de novo
     if (req.headers['if-none-match'] === gameTag) {
       res.writeHead(304, { ETag: gameTag });
@@ -153,6 +184,25 @@ const server = http.createServer((req, res) => {
       gz = !br && /\bgzip\b/.test(ae);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: gameTag, Vary: 'Accept-Encoding', ...(br ? { 'Content-Encoding': 'br' } : gz ? { 'Content-Encoding': 'gzip' } : {}) });
     return res.end(br ? gameBr : gz ? gameGz : gameHtml);
+  }
+  {
+    const md = /^\/(dados-[0-9a-f]{8}\.js)$/.exec(url);
+    if (md) {
+      const d = dadosArq(md[1]);
+      if (!d) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        return res.end('arquivo de dados não encontrado: suba o ' + md[1] + ' junto do index.html');
+      }
+      const ae = req.headers['accept-encoding'] || '',
+        br = d.br && /\bbr\b/.test(ae),
+        gz = !br && /\bgzip\b/.test(ae);
+      if (req.headers['if-none-match'] === d.tag) {
+        res.writeHead(304, { ETag: d.tag, 'Cache-Control': 'public, max-age=31536000, immutable' });
+        return res.end();
+      }
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', ETag: d.tag, Vary: 'Accept-Encoding', ...(br ? { 'Content-Encoding': 'br' } : gz ? { 'Content-Encoding': 'gzip' } : {}) });
+      return res.end(br ? d.br : gz ? d.gz : d.raw);
+    }
   }
   if (pwaRota(res, url)) return; // v196: ícones, manifesto e service worker do app
   if (url.startsWith('/api/')) return apiHttp(req, res, url);
@@ -171,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v296', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v299', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
