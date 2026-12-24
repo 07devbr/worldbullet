@@ -16381,6 +16381,8 @@ body.hpOn #holsBtn small{position:absolute;bottom:-15px;left:50%;transform:trans
 body.hpOn.inflight #holsBtn,body.hpOn.driving #holsBtn{display:none}
 body.hudedit #habBt,body.hudedit #holsBtn{outline:2px dashed #ffd54f;outline-offset:2px;cursor:move;touch-action:none;opacity:1 !important}
 
+#habVin{background:radial-gradient(ellipse at center,#0a001500 22%,#0d0020c8 72%,#06000ff2 100%) !important}
+
 </style>
 </head>
 <body>
@@ -16394,7 +16396,7 @@ body.hudedit #habBt,body.hudedit #holsBtn{outline:2px dashed #ffd54f;outline-off
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v297 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v298 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -25360,7 +25362,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 297;
+const WB_VER = 298;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -31498,7 +31500,7 @@ const NOVIDADES = [
     itens: [
       'Personagem novo com habilidade: toque no botão 🌑 na partida',
       'Ele faz um sinal com a mão e prende os inimigos perto numa cúpula',
-      'Quem fica preso leva dano e fica quase parado por 5 segundos',
+      'Quem fica preso leva dano e fica quase parado por 9 segundos',
       'Recarga de 60 s · 399 💎 · só no app da Play Store',
     ],
   },
@@ -43264,7 +43266,7 @@ function genCharParts(sp = {}) {
 const CHAR_DEF = [
   { id: 'm_ch36', n: 'Manequim', d: 'O corpo base do jogo: liso, com o esqueleto completo do Mixamo. Já vem com você.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0xc68e62, pants: 0xc68e62, vest: 0x2d3326, cap: 0, preco: 0 },
   { id: 'm_ch24', n: 'Ninja', d: 'Roupa escura e máscara: entra e sai sem ninguém ver. Grátis pra todo mundo.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0x14161a, pants: 0x080706, vest: 0x2d3326, cap: 0, preco: 0 },
-  { id: 'm_kaito', n: 'Kaito', d: 'Estudante misterioso de uniforme escuro. HABILIDADE 🌑 Domínio do Eclipse: faz um sinal com a mão e prende os inimigos perto numa cúpula por 5 s — eles levam 20 de dano por segundo e ficam quase parados. Recarga: 60 s. Só no app da Play Store.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0x14161a, pants: 0x080706, vest: 0x2d3326, cap: 0, preco: 399, dm: 1, hab: 'eclipse' },
+  { id: 'm_kaito', n: 'Kaito', d: 'Estudante misterioso de uniforme escuro. HABILIDADE 🌑 Domínio do Eclipse: faz um sinal com a mão e prende os inimigos perto numa cúpula escura por 9 s — eles levam 15 de dano por segundo e ficam quase parados. Recarga: 60 s. Só no app da Play Store.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0x14161a, pants: 0x080706, vest: 0x2d3326, cap: 0, preco: 399, dm: 1, hab: 'eclipse' },
   { id: 'm_ch20', n: 'Piloto', d: 'Macacão vermelho de corrida e capacete fechado: chega primeiro em qualquer zona.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0x14161a, pants: 0x080706, vest: 0x2d3326, cap: 0, preco: 1500 },
   { id: 'm_ch15', n: 'Comando', d: 'Colete blindado, farda camuflada e máscara: tropa de elite pronta pro fogo cruzado.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0x14161a, pants: 0x080706, vest: 0x2d3326, cap: 0, preco: 2500 },
   { id: 'm_ch49', n: 'Soldado', d: 'Farda verde, capacete e mochila: pronto pra guerra. Grátis pra todo mundo.', f: 0, cabelo: 'curto', hair: 0x1c120b, skin: 0xc68e62, shirt: 0x14161a, pants: 0x080706, vest: 0x2d3326, cap: 0, preco: 0 },
@@ -76421,6 +76423,72 @@ function habBotao() {
     B.classList.toggle('pronto', !txt);
   }
   B.style.setProperty('--hbP', (p * 360).toFixed(1) + 'deg');
+}
+
+/* ======================================================================
+   v298 — Domínio do Eclipse mais forte e mais escuro
+   - dura 9 s (antes 5), dano 15 por segundo (135 no total)
+   - por dentro a cúpula fica quase preta, com estrelas roxas: de dentro só se vê o que está no domínio
+   - de fora também não dá pra ver quem está lá dentro
+   ====================================================================== */
+HAB_DEF.eclipse.dur = 9;
+HAB_DEF.eclipse.dps = 15;
+function habMats() {
+  if (HAB.mat) return HAB.mat;
+  const dome = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 }, a: { value: 0 }, dn: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: [
+      'uniform float t; uniform float a; uniform float dn; varying vec3 vN; varying vec3 vW;',
+      'float h(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+      'void main(){',
+      '  vec3 V = normalize(cameraPosition - vW);',
+      '  float f = pow(1.0 - abs(dot(normalize(vN), V)), 2.0);',
+      '  float ang = atan(vW.z, vW.x);',
+      '  float s = 0.5 + 0.5 * sin(vW.y * 1.4 - t * 2.5) * sin(ang * 9.0 + t * 0.8);',
+      '  vec3 c = mix(vec3(0.02, 0.0, 0.06), vec3(0.62, 0.22, 1.0), f) + vec3(0.45, 0.12, 0.9) * s * 0.22;',
+      '  vec3 cel = floor(vW * 1.6);',
+      '  float st = step(0.985, h(cel)) * (0.6 + 0.4 * sin(t * 3.0 + h(cel + 7.0) * 30.0));',
+      '  vec3 dentro = vec3(0.012, 0.0, 0.03) + vec3(0.35, 0.12, 0.75) * s * 0.12 + vec3(0.85, 0.7, 1.0) * st;',
+      '  c = mix(c, dentro, dn);',
+      '  float al = mix(0.62 + f * 0.38, 0.97, dn);',
+      '  gl_FragColor = vec4(c, a * al);',
+      '}',
+    ].join('\n'),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+  const chao = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 }, a: { value: 0 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader:
+      'uniform float t; uniform float a; varying vec2 vU; void main(){ vec2 p = vU * 2.0 - 1.0; float r = length(p); float ang = atan(p.y, p.x); float sw = 0.5 + 0.5 * sin(ang * 6.0 + r * 14.0 - t * 4.0); float anel = smoothstep(0.86, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r)); vec3 c = mix(vec3(0.03, 0.0, 0.08), vec3(0.55, 0.15, 0.95), sw * 0.3 + anel); gl_FragColor = vec4(c, a * (0.6 * (1.0 - r * 0.35) + anel * 0.8)); }',
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+  });
+  const anel = new THREE.MeshBasicMaterial({ color: 0xd8b0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const sol = new THREE.MeshBasicMaterial({ color: 0x050008, fog: false, transparent: true, opacity: 0 });
+  return (HAB.mat = { dome, chao, anel, sol });
+}
+// a cada quadro: diz pro material se a câmera está dentro (fica escuro) e escurece a tela
+{
+  const o = lb2Render;
+  lb2Render = function () {
+    try {
+      const D = HAB.dom,
+        M = HAB.mat;
+      if (D && M) {
+        const cp = camera.position,
+          dentro = Math.hypot(cp.x - D.c.x, cp.z - D.c.z) < D.H.raio * D.g.scale.x - 0.3 ? 1 : 0,
+          u = M.dome.uniforms.dn;
+        u.value += (dentro - u.value) * 0.25;
+      } else if (M) M.dome.uniforms.dn.value = 0;
+    } catch (e) {}
+    return o.apply(this, arguments);
+  };
 }
 
 /* ############################## PARTE 3 — INÍCIO DO JOGO ################ */
