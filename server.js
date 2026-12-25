@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v302', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v303', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1326,11 +1326,40 @@ async function trocaEmotes(r) {
     return r;
   }
 }
+// v303: o Bandeirão (bandeira do Brasil) saiu do jogo. Uma vez por conta: quem comprou com diamante recebe os
+// 199 💎 de volta; quem tinha de outro jeito (moedas, passe, troca) recebe 3500 moedas no correio.
+async function trocaBandeirao(r) {
+  if (!r || arr(r.eventos).includes('mig303')) return r;
+  try {
+    return await filaDm(r.uid, async () => {
+      const a = await DB.get(r.uid);
+      if (!a || arr(a.eventos).includes('mig303')) return a || r;
+      const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
+        pagou = arr(a.itens_pagos).includes('e:bandeirao'),
+        tinha = pagou || arr(pf.owned).includes('bandeirao'),
+        patch = { eventos: arr(a.eventos).concat('mig303').slice(-200) };
+      if (tinha) {
+        if (pagou) {
+          patch.diamantes = n0(a.diamantes) + 199;
+          patch.itens_pagos = arr(a.itens_pagos).filter((k) => k !== 'e:bandeirao');
+        }
+        const msg = '🔄 O emote Bandeirão saiu do jogo (ficou só o Bandeirão WB). ' + (pagou ? 'Os 199 💎 que você pagou já voltaram pra sua conta.' : 'Aqui estão 3500 moedas pra você trocar por outra coisa.') + ' Tem 5 danças novas na loja de diamantes!';
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, pagou ? { tipo: 'msg', msg } : { tipo: 'moedas', n: 3500, msg })).slice(-50);
+      }
+      const a2 = await DB.update(a.uid, patch);
+      if (tinha) console.log('🔄 Bandeirão devolvido', a.uid, pagou ? '199 dm' : '3500 moedas');
+      return a2 || Object.assign(a, patch);
+    });
+  } catch (e) {
+    console.warn('trocaBandeirao', e.message);
+    return r;
+  }
+}
 // a conta ganhou ID novo (6 números)? a sessão com o ID antigo ainda acha ela
 async function contaDoToken(uid) {
   let r = await DB.get(uid);
   if (!r && !ID6.test(uid)) r = await DB.byOld(uid);
-  return entregaGlobais(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r)))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
+  return entregaGlobais(await trocaBandeirao(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r))))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
 }
 // ---------------- SUSPENSÃO DA CONTA (v139) ----------------
 // Fica guardada em "eventos" como 'ban|<até quando>|<motivo>' (até = 0: permanente). Não precisa mudar o banco.
@@ -2019,11 +2048,17 @@ const ITENS_D = {
   'w:pg_boto': [249, 'Boto Rosa'],
   // v296: personagem com habilidade (compra só no app da Play Store)
   'ch:m_kaito': [399, 'Kaito'],
+  // v303: danças novas do Mixamo (só na loja de diamantes)
+  'e:uprock': [299, 'Uprock'],
+  'e:flair': [299, 'Giro de Break'],
+  'e:silly': [299, 'Dança Maluca'],
+  'e:silly2': [299, 'Requebra Maluco'],
+  'e:zumbi': [299, 'Dança Zumbi'],
 };
 const SO_APP = new Set(['ch:m_kaito']);
 // v213: os personagens antigos (Quaternius) saíram do jogo: saem da loja, mas o preço fica guardado pra devolver
 const ITENS_D_VELHOS = {};
-for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k) || (/^e:/.test(k) && !['e:bandeirao', 'e:cavalinho', 'e:hiphop'].includes(k))) { // v214: emotes antigos também
+for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k) || (/^e:/.test(k) && !['e:cavalinho', 'e:hiphop', 'e:uprock', 'e:flair', 'e:silly', 'e:silly2', 'e:zumbi'].includes(k))) { // v214: emotes antigos também (v303: + Bandeirão)
   ITENS_D_VELHOS[k] = ITENS_D[k];
   delete ITENS_D[k];
 }
