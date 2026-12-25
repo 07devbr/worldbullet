@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v306', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v307', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1355,11 +1355,35 @@ async function trocaBandeirao(r) {
     return r;
   }
 }
+// v307: os pets antigos saíram (ficou só o Caramelo, de graça). Uma vez por conta: moedas de volta no correio
+const PETS_VELHOS = { tatu: 3500, arara: 4500, onca: 6000 };
+async function trocaPets(r) {
+  if (!r || arr(r.eventos).includes('mig307')) return r;
+  try {
+    return await filaDm(r.uid, async () => {
+      const a = await DB.get(r.uid);
+      if (!a || arr(a.eventos).includes('mig307')) return a || r;
+      const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
+        moedas = arr(pf.pets).reduce((t, id) => t + (PETS_VELHOS[id] || 0), 0),
+        patch = { eventos: arr(a.eventos).concat('mig307').slice(-200) };
+      if (moedas) {
+        const msg = '🐕 Os pets mudaram: agora o pet do jogo é o Caramelo, de graça pra todo mundo. Aqui estão de volta as ' + moedas + ' moedas dos pets que você tinha comprado.';
+        patch.caixa = arr(a.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: moedas, msg }).slice(-50);
+      }
+      const a2 = await DB.update(a.uid, patch);
+      if (moedas) console.log('🐕 pets devolvidos', a.uid, moedas);
+      return a2 || Object.assign(a, patch);
+    });
+  } catch (e) {
+    console.warn('trocaPets', e.message);
+    return r;
+  }
+}
 // a conta ganhou ID novo (6 números)? a sessão com o ID antigo ainda acha ela
 async function contaDoToken(uid) {
   let r = await DB.get(uid);
   if (!r && !ID6.test(uid)) r = await DB.byOld(uid);
-  return entregaGlobais(await trocaBandeirao(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r))))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
+  return entregaGlobais(await trocaPets(await trocaBandeirao(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r)))))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
 }
 // ---------------- SUSPENSÃO DA CONTA (v139) ----------------
 // Fica guardada em "eventos" como 'ban|<até quando>|<motivo>' (até = 0: permanente). Não precisa mudar o banco.
