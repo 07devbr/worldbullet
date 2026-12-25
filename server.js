@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v301', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v302', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1460,6 +1460,22 @@ async function convPagaSeDer(r, matches) {
   } catch (e) {
     console.warn('convite', e.message);
   }
+}
+// v302: presente de Natal — o servidor confere a hora (meia-noite do dia 25 em Brasília/Belém = 03:00 UTC)
+const NATAL = { ini: +process.env.NATAL_INI || Date.UTC(2026, 11, 25, 3), fim: Date.UTC(2027, 0, 7, 3), dm: 100, moedas: 3000 };
+const NTS = { m: null, p: null, q: Promise.resolve(), tr: new Set() };
+async function ntMapa() {
+  if (NTS.m) return NTS.m;
+  if (!NTS.p)
+    NTS.p = XB.c
+      .get('natal26')
+      .catch(() => null)
+      .then((x) => (NTS.m = NTS.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
+  return NTS.p;
+}
+function ntSalva() {
+  NTS.q = NTS.q.then(() => XB.c.set('natal26', Object.fromEntries(NTS.m || [])).catch((e) => console.warn('natal: não salvou', e.message)));
+  return NTS.q;
 }
 async function quem(b) {
   const T = leTokenS(b.token);
@@ -3345,12 +3361,57 @@ const API = {
       podeUsar: !meu && idade < 7 * 864e5 && n0(obj(r.stats).matches) < 10,
     };
   },
+  async natal(b) {
+    let pegou = false;
+    if (b.token)
+      try {
+        const r = await quem(b);
+        pegou = !!(await ntMapa()).get(r.uid);
+      } catch (e) {}
+    return { agora: Date.now(), ini: NATAL.ini, fim: NATAL.fim, pegou, dm: NATAL.dm, moedas: NATAL.moedas };
+  },
+  async natalPegar(b) {
+    const r = await quem(b),
+      ag = Date.now();
+    if (ag < NATAL.ini) throw new Erro(409, 'O presente só abre à meia-noite do dia 25! 🎄');
+    if (ag >= NATAL.fim) throw new Erro(409, 'O evento de Natal já acabou.');
+    if (estourou('nt:' + r.uid, 8, 600e3)) throw new Erro(429, 'Calma: muitas tentativas.');
+    if (NTS.tr.has(r.uid)) throw new Erro(409, 'Já estou abrindo o seu presente…');
+    const M = await ntMapa();
+    if (M.get(r.uid)) throw new Erro(409, 'Você já abriu o seu presente de Natal 🎁');
+    NTS.tr.add(r.uid);
+    try {
+      M.set(r.uid, ag);
+      await ntSalva();
+      await filaDm(r.uid, async () => {
+        const x = await DB.get(r.uid);
+        if (x) await DB.update(r.uid, { diamantes: n0(x.diamantes) + NATAL.dm });
+        return true;
+      });
+      const x = await DB.get(r.uid),
+        de = 'Papai Noel 🎅',
+        t = Date.now();
+      const caixa = arr(x.caixa)
+        .concat(
+          { id: novoId(), de, t, tipo: 'moedas', n: NATAL.moedas, msg: '🎄 Feliz Natal! Presente do WorldBullet.' },
+          { id: novoId(), de, t, tipo: 'item', cat: 'a', item: 'av_gorro26', nome: 'Gorro de Natal 2026' },
+          { id: novoId(), de, t, tipo: 'item', cat: 'b', item: 'bn_feliz_natal26', nome: 'Feliz Natal 2026' },
+        )
+        .slice(-50);
+      await DB.update(r.uid, { caixa });
+      avisa(r.uid, { t: 'ct' });
+      console.log('🎄 presente de Natal', r.uid);
+      return { ok: true, dm: NATAL.dm, moedas: NATAL.moedas, diamantes: n0(((await DB.get(r.uid)) || {}).diamantes) };
+    } finally {
+      NTS.tr.delete(r.uid);
+    }
+  },
   async convUsar(b) {
     const r = await quem(b);
     if (estourou('cv:' + r.uid, 8, 600e3)) throw new Erro(429, 'Calma: muitas tentativas.');
     const M = await convMapa();
     if (M.get(r.uid)) throw new Erro(409, 'Você já usou um código de convite.');
-    if (Date.now() - (Date.parse(r.criado) || 0) > 7 * 864e5 || n0(obj(r.stats).matches) >= 10) throw new Erro(403, 'O código de convite é só pra quem acabou de chegar no jogo.');
+    if (Date.now() - (Date.parse(r.criado) || 0) > 7 * 864e5 || n0(obj(r.stats).matches) >= 10) throw new Erro(409, 'O código de convite é só pra quem acabou de chegar no jogo.');
     const cod = limpaTxt(b.codigo, 24).replace(/^@/, '');
     if (!cod) throw new Erro(400, 'Digite o código do seu amigo.');
     let de = null;
