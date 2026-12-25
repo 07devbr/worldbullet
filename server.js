@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v307', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v308', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1379,11 +1379,41 @@ async function trocaPets(r) {
     return r;
   }
 }
+// v308: ficou só o Luel (de graça, com a habilidade). Uma vez por conta: moedas de volta pelos personagens
+// comprados com moedas e os 399 💎 de quem tinha comprado o Kaito/Luel
+const PERS_V308 = { m_ch20: 1500, m_ch15: 2500, m_ch18: 3000 };
+async function trocaPers308(r) {
+  if (!r || arr(r.eventos).includes('mig308')) return r;
+  try {
+    return await filaDm(r.uid, async () => {
+      const a = await DB.get(r.uid);
+      if (!a || arr(a.eventos).includes('mig308')) return a || r;
+      const pf = a.perfil && typeof a.perfil === 'object' ? a.perfil : {},
+        moedas = arr(pf.chars).reduce((t, id) => t + (PERS_V308[id] || 0), 0),
+        pagouLuel = arr(a.itens_pagos).includes('ch:m_kaito'),
+        patch = { eventos: arr(a.eventos).concat('mig308').slice(-200) };
+      if (pagouLuel) {
+        patch.diamantes = n0(a.diamantes) + 399;
+        patch.itens_pagos = arr(a.itens_pagos).filter((k) => k !== 'ch:m_kaito');
+      }
+      if (moedas || pagouLuel) {
+        const msg = '🌑 Agora só tem o Luel no jogo, de graça pra todo mundo, com a habilidade Domínio do Eclipse. Personagens novos vão chegar!' + (moedas ? ' Aqui estão de volta as ' + moedas + ' moedas dos personagens que você tinha comprado.' : '') + (pagouLuel ? ' Os 399 💎 que você pagou no Luel já voltaram pra sua conta.' : '');
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg })).slice(-50);
+      }
+      const a2 = await DB.update(a.uid, patch);
+      if (moedas || pagouLuel) console.log('🌑 personagens devolvidos', a.uid, moedas, pagouLuel ? '399 dm' : '');
+      return a2 || Object.assign(a, patch);
+    });
+  } catch (e) {
+    console.warn('trocaPers308', e.message);
+    return r;
+  }
+}
 // a conta ganhou ID novo (6 números)? a sessão com o ID antigo ainda acha ela
 async function contaDoToken(uid) {
   let r = await DB.get(uid);
   if (!r && !ID6.test(uid)) r = await DB.byOld(uid);
-  return entregaGlobais(await trocaPets(await trocaBandeirao(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r)))))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
+  return entregaGlobais(await trocaPers308(await trocaPets(await trocaBandeirao(await trocaEmotes(await trocaPersonagens(await devolveRoupas(r))))))); // v132: correio para todos (v213: troca de personagens; v214: troca de emotes)
 }
 // ---------------- SUSPENSÃO DA CONTA (v139) ----------------
 // Fica guardada em "eventos" como 'ban|<até quando>|<motivo>' (até = 0: permanente). Não precisa mudar o banco.
@@ -2071,7 +2101,6 @@ const ITENS_D = {
   'w:pg_fortaleza': [249, 'Fortaleza Real'],
   'w:pg_boto': [249, 'Boto Rosa'],
   // v296: personagem com habilidade (compra só no app da Play Store)
-  'ch:m_kaito': [399, 'Luel'], // v306: o corpo agora é o Luel (personagem do criador)
   // v303: danças novas do Mixamo (só na loja de diamantes)
   'e:uprock': [299, 'Uprock'],
   'e:flair': [299, 'Giro de Break'],
