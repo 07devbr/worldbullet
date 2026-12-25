@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v299', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v301', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1353,6 +1353,114 @@ async function banChk(r) {
   }
   throw new Erro(403, B.ate ? 'Esta conta está suspensa temporariamente.' : 'Esta conta foi suspensa permanentemente.', { ban: B });
 }
+// ---------------------------------------------------------------- v301: NÚMEROS DO JOGO (painel do Criador)
+// por dia: contas novas (quem), quem jogou (ativos), partidas, vendas. Guarda 40 dias.
+const MTR = { m: null, p: null, salvaT: 0 };
+const mtrDia = (t) => new Date((t || Date.now()) - 3 * 3600e3).toISOString().slice(0, 10); // horário de Brasília
+async function mtrMapa() {
+  if (MTR.m) return MTR.m;
+  if (!MTR.p)
+    MTR.p = XB.c
+      .get('metricas')
+      .catch(() => null)
+      .then((x) => {
+        const o = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+        const M = {};
+        for (const [d, v] of Object.entries(o)) M[d] = { novos: new Set(arr(v.novos)), ativos: new Set(arr(v.ativos)), partidas: n0(v.partidas), vendas: n0(v.vendas), reais: +v.reais || 0 };
+        return (MTR.m = MTR.m || M);
+      });
+  return MTR.p;
+}
+function mtrSalva() {
+  if (MTR.salvaT) return;
+  MTR.salvaT = setTimeout(() => {
+    MTR.salvaT = 0;
+    const o = {},
+      dias = Object.keys(MTR.m || {}).sort().slice(-40);
+    for (const d of dias) {
+      const v = MTR.m[d];
+      o[d] = { novos: [...v.novos], ativos: [...v.ativos], partidas: v.partidas, vendas: v.vendas, reais: Math.round(v.reais * 100) / 100 };
+    }
+    XB.c.set('metricas', o).catch((e) => console.warn('métricas: não salvou', e.message));
+  }, 20e3);
+}
+async function mtr(campo, uid, n) {
+  try {
+    const M = await mtrMapa(),
+      d = mtrDia(),
+      v = M[d] || (M[d] = { novos: new Set(), ativos: new Set(), partidas: 0, vendas: 0, reais: 0 });
+    if (campo === 'novo') {
+      v.novos.add(uid);
+      v.ativos.add(uid);
+    } else if (campo === 'ativo') {
+      if (v.ativos.has(uid)) return;
+      v.ativos.add(uid);
+    } else if (campo === 'partidas') v.partidas += n0(n);
+    else if (campo === 'venda') {
+      v.vendas++;
+      v.reais += +n || 0;
+    }
+    mtrSalva();
+  } catch (e) {}
+}
+async function mtrResumo(nd) {
+  const M = await mtrMapa(),
+    out = [];
+  for (let i = 0; i < nd; i++) {
+    const d = mtrDia(Date.now() - i * 864e5),
+      v = M[d],
+      dm = mtrDia(Date.now() - (i - 1) * 864e5),
+      vm = i > 0 ? M[dm] : null;
+    let voltou = null;
+    if (v && v.novos.size && vm) {
+      let k = 0;
+      for (const u of v.novos) if (vm.ativos.has(u)) k++;
+      voltou = Math.round((k / v.novos.size) * 100);
+    }
+    out.push({ dia: d, novos: v ? v.novos.size : 0, ativos: v ? v.ativos.size : 0, partidas: v ? v.partidas : 0, vendas: v ? v.vendas : 0, reais: v ? Math.round(v.reais * 100) / 100 : 0, voltou });
+  }
+  return out;
+}
+// ---------------------------------------------------------------- v301: CONVITE COM RECOMPENSA
+// quem entra com o código de um amigo ganha 2000 moedas na hora; o amigo ganha 50 💎 quando o novato joga 3 partidas.
+// só conta nova (até 7 dias e menos de 10 partidas) pode usar código, 1 vez. Quem convida ganha no máximo 20 vezes.
+const CONV = { m: null, p: null, salvaT: 0, PREMIO_NOVO: 2000, PREMIO_DM: 50, MAX: 20, PARTIDAS: 3 };
+async function convMapa() {
+  if (CONV.m) return CONV.m;
+  if (!CONV.p)
+    CONV.p = XB.c
+      .get('convites')
+      .catch(() => null)
+      .then((x) => (CONV.m = CONV.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
+  return CONV.p;
+}
+function convSalva() {
+  clearTimeout(CONV.salvaT);
+  CONV.salvaT = setTimeout(() => XB.c.set('convites', Object.fromEntries(CONV.m || [])).catch((e) => console.warn('convites: não salvou', e.message)), 1500);
+}
+async function convPagaSeDer(r, matches) {
+  try {
+    if (n0(matches) < CONV.PARTIDAS) return;
+    const M = await convMapa(),
+      c = M.get(r.uid);
+    if (!c || c.pago) return;
+    c.pago = Date.now();
+    convSalva();
+    const de = await DB.get(c.de);
+    if (!de) return;
+    await filaDm(de.uid, async () => {
+      const x = await DB.get(de.uid);
+      if (x) await DB.update(de.uid, { diamantes: n0(x.diamantes) + CONV.PREMIO_DM });
+      return true;
+    });
+    const de2 = await DB.get(de.uid);
+    if (de2) await daPresente(de2, { tipo: 'msg', msg: '🤝 ' + r.nome + ' jogou ' + CONV.PARTIDAS + ' partidas com o seu convite! Você ganhou ' + CONV.PREMIO_DM + ' 💎.' }, 'WorldBullet').catch(() => {});
+    avisa(de.uid, { t: 'ct', dm: { n: CONV.PREMIO_DM } });
+    console.log('🤝 convite pago', de.uid, '←', r.uid);
+  } catch (e) {
+    console.warn('convite', e.message);
+  }
+}
 async function quem(b) {
   const T = leTokenS(b.token);
   if (!T) throw new Erro(401, 'Sua sessão expirou. Entre de novo.');
@@ -1360,6 +1468,7 @@ async function quem(b) {
   if (!r) throw new Erro(401, 'Conta não encontrada. Entre de novo.');
   const sc = await sessConfere(r.uid, T.s); // v285: uma sessão por conta
   if (sc === 'outro') throw new Erro(401, 'Esta conta foi conectada em outro dispositivo.', { outro: true });
+  mtr('ativo', r.uid); // v301: números do jogo
   return banChk(r);
 }
 async function alvo(uid) {
@@ -2156,6 +2265,7 @@ async function creditaPlay(ped, ref) {
   if (!ok) return false;
   avisa(ped.uid, { t: 'ct', dm: { n: n0(ped.diamantes) } });
   console.log('💎 venda Play', ped.id, ped.uid, ped.diamantes, ped.metodo, 'R$', ped.valor);
+  mtr('venda', ped.uid, ped.valor); // v301
   return true;
 }
 // reembolsos/estornos feitos pelo Google: tira os diamantes de volta (o Google avisa pela lista de compras anuladas)
@@ -2256,6 +2366,7 @@ async function creditaPedido(ped, pg) {
   if (!ok) return false;
   avisa(ped.uid, { t: 'ct', dm: { n: n0(ped.diamantes) } });
   console.log('💎 venda', ped.id, ped.uid, ped.diamantes, 'R$', ped.valor);
+  mtr('venda', ped.uid, ped.valor); // v301
   return true;
 }
 async function confereNoMP(ped) {
@@ -2615,7 +2726,10 @@ const API = {
       perfil.uid = uid;
       const row = contaNova({ uid, usuario, nome: nome0, senha: h, perfil, stats, vf: adm ? 2 : 0, admin: adm });
       const r = await DB.insert(row);
-      if (r) return { token: fazToken(uid, await sessNova(uid)), conta: await minha(r, true) };
+      if (r) {
+        mtr('novo', uid); // v301
+        return { token: fazToken(uid, await sessNova(uid)), conta: await minha(r, true) };
+      }
       if (await DB.byUser(usuario)) throw new Erro(409, 'Esse nome de usuário já existe.');
       uid = null;
     }
@@ -2688,6 +2802,11 @@ const API = {
       volta = 4500;
     }
     const rSv = (await DB.update(r.uid, patchSv)) || r;
+    {
+      const dm = n0(b.stats && b.stats.matches) - n0(obj(r.stats).matches); // v301
+      if (dm > 0 && dm < 50) mtr('partidas', r.uid, dm);
+      convPagaSeDer(rSv, b.stats && b.stats.matches);
+    }
     if (volta)
       await daPresente(rSv, { tipo: 'moedas', n: volta, msg: '🏴 O Bandeirão WB virou prêmio exclusivo de quem testa o app da Play Store. Aqui estão de volta as suas 4500 moedas!' }, 'WorldBullet').catch(() => {});
     if (cortou.length) console.warn('anti-trapaça (salvar)', r.uid, r.nome, cortou.join(', '));
@@ -3202,6 +3321,59 @@ const API = {
       throw new Erro(503, r.admin ? '⚠️ (só você vê) ' + motivo : 'O pagamento não abriu agora. Tente de novo em instantes.');
     }
   },
+  // v301: convite com recompensa
+  async convInfo(b) {
+    const r = await quem(b),
+      M = await convMapa();
+    let feitos = 0,
+      pagos = 0;
+    for (const c of M.values()) if (c.de === r.uid) {
+      feitos++;
+      if (c.pago) pagos++;
+    }
+    const meu = M.get(r.uid),
+      idade = Date.now() - (Date.parse(r.criado) || 0);
+    return {
+      codigo: r.nome,
+      feitos,
+      pagos,
+      max: CONV.MAX,
+      premioNovo: CONV.PREMIO_NOVO,
+      premioDm: CONV.PREMIO_DM,
+      partidas: CONV.PARTIDAS,
+      usei: meu ? { de: meu.deNome || '', pago: !!meu.pago } : null,
+      podeUsar: !meu && idade < 7 * 864e5 && n0(obj(r.stats).matches) < 10,
+    };
+  },
+  async convUsar(b) {
+    const r = await quem(b);
+    if (estourou('cv:' + r.uid, 8, 600e3)) throw new Erro(429, 'Calma: muitas tentativas.');
+    const M = await convMapa();
+    if (M.get(r.uid)) throw new Erro(409, 'Você já usou um código de convite.');
+    if (Date.now() - (Date.parse(r.criado) || 0) > 7 * 864e5 || n0(obj(r.stats).matches) >= 10) throw new Erro(403, 'O código de convite é só pra quem acabou de chegar no jogo.');
+    const cod = limpaTxt(b.codigo, 24).replace(/^@/, '');
+    if (!cod) throw new Erro(400, 'Digite o código do seu amigo.');
+    let de = null;
+    {
+      const L = arr(await DB.byNome(cod).catch(() => [])),
+        x = L.find((q) => String(q.nome || '').toLowerCase() === cod.toLowerCase()) || null;
+      if (x) de = await DB.get(x.uid);
+      if (!de) de = await DB.byUser(cod.toLowerCase()).catch(() => null);
+      if (!de && /^\d{6}$/.test(cod)) de = await DB.get(cod).catch(() => null); // o ID de 6 números também vale
+    }
+    if (!de) throw new Erro(404, 'Não achei ninguém com esse código. Confira com o seu amigo.');
+    if (de.uid === r.uid) throw new Erro(400, 'Esse é o seu próprio código 😅');
+    let n = 0;
+    for (const c of M.values()) if (c.de === de.uid) n++;
+    if (n >= CONV.MAX) throw new Erro(409, 'Esse amigo já chegou no limite de convites.');
+    M.set(r.uid, { de: de.uid, deNome: de.nome, t: Date.now(), pago: 0 });
+    convSalva();
+    await daPresente(r, { tipo: 'moedas', n: CONV.PREMIO_NOVO, msg: '🤝 Bem-vindo! Presente por entrar com o convite de ' + de.nome + '.' }, 'WorldBullet');
+    const de2 = await DB.get(de.uid);
+    if (de2) await daPresente(de2, { tipo: 'msg', msg: '🤝 ' + r.nome + ' entrou com o seu convite! Quando jogar ' + CONV.PARTIDAS + ' partidas, você ganha ' + CONV.PREMIO_DM + ' 💎.' }, 'WorldBullet').catch(() => {});
+    convPagaSeDer(r, obj(r.stats).matches);
+    return { ok: true, de: de.nome, premio: CONV.PREMIO_NOVO };
+  },
   // v293: links pra virar testador do app (o Criador cola o link do Grupo do Google no painel)
   async testeLinks() {
     const x = (await XB.c.get('testelinks').catch(() => null)) || {};
@@ -3709,6 +3881,17 @@ const API = {
         await XB.c.set('suspeitos', []).catch(() => {});
       }
       return { lista: AC.susp.slice(0, 100) };
+    }
+    if (b.acao === 'metricas') {
+      // v301: números do jogo
+      const dias = await mtrResumo(14);
+      let cv = 0,
+        cvp = 0;
+      for (const c of (await convMapa()).values()) {
+        cv++;
+        if (c.pago) cvp++;
+      }
+      return { dias, convites: cv, convitesPagos: cvp };
     }
     if (b.acao === 'testelinks') {
       // v293: link do Grupo do Google dos testadores
