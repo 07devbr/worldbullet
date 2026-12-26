@@ -1668,6 +1668,7 @@ function confereStats(old, n, seg, uid) {
 // Item da loja que aparece na conta sem as moedas terem saído é tirado de volta.
 // (Itens do Royale, passe, eventos e presentes do Criador não entram nessa conta.)
 const PRECO = {"artico": 400, "av_aguia": 1600, "av_airdrop": 1500, "av_alien": 800, "av_arara": 700, "av_armas": 1800, "av_as": 850, "av_bala": 1600, "av_booyah": 3000, "av_boto": 1600, "av_caveira": 1400, "av_cobra": 750, "av_coroa": 2800, "av_coroa_fogo": 3000, "av_corvo": 900, "av_curupira": 3000, "av_cyberskull": 3200, "av_diabo": 1500, "av_diamante": 3200, "av_encapuzado": 1500, "av_fantasma": 1400, "av_fenix": 3200, "av_fogo": 1400, "av_futebol": 400, "av_gas": 1600, "av_granada": 850, "av_leao": 2800, "av_lobo": 800, "av_luneta": 1500, "av_mascara": 900, "av_mecha": 1700, "av_militar": 900, "av_mira": 300, "av_molotov": 1600, "av_ninja": 1500, "av_onca": 1500, "av_paraquedas": 900, "av_pororoca": 900, "av_raio": 700, "av_robo": 750, "av_tigre": 1500, "av_tubarao": 800, "av_uivo": 1700, "av_unicornio": 2800, "bandeirao": 3500, "bn_airdrop": 1500, "bn_amazonia": 800, "bn_aurora": 1600, "bn_campeao": 3000, "bn_camuflado": 500, "bn_carbono": 500, "bn_carnaval": 1600, "bn_ceu": 1500, "bn_circuito": 800, "bn_codigo": 1500, "bn_cyber": 3200, "bn_diamante": 3500, "bn_dragao": 3200, "bn_equador": 900, "bn_escudo": 1500, "bn_fogo": 1500, "bn_fortaleza": 1600, "bn_galaxia": 3000, "bn_gelo": 1500, "bn_grafismo": 900, "bn_gramado": 500, "bn_meteoros": 1700, "bn_mira": 3000, "bn_morro": 900, "bn_neon": 1500, "bn_onca": 900, "bn_ouro": 3000, "bn_por_do_sol": 800, "bn_pororoca": 1600, "bn_praia": 800, "bn_relampago": 3000, "bn_samauma": 900, "bn_vulcao": 1600, "bn_zona": 1600, "camo": 200, "carbono": 350, "cavalinho": 1500, "deserto": 350, "doce": 400, "elfo": 250, "hiphop": 1200, "lenda": 1500, "neon": 800, "neve": 300, "noel": 300, "ops": 500, "ouro": 1200, "pc_acai": 500, "pc_arara": 900, "pc_boto": 900, "pc_brasil": 300, "pc_camu": 400, "pc_ceu": 200, "pc_dragao": 1800, "pc_largada": 500, "pc_neon": 2200, "pc_noite": 350, "pc_onca": 700, "pc_raio": 1400, "pc_tucano": 700, "pet_arara": 4500, "pet_onca": 6000, "pet_tatu": 3500, "pg_boto": 5000, "pg_fortaleza": 5000, "pg_gelo": 5000, "pg_jaguar": 3000, "pg_lava": 5000, "pg_orbe": 3000, "pg_serpente": 3000, "pg_tech": 3000, "pgc_brasil": 2000, "pgc_camo": 900, "pgc_chiclete": 1000, "pgc_galaxia": 4000, "pgc_neon": 900, "pgc_ouro": 2500, "pgc_tigre": 1800, "rosa": 700};
+Object.assign(PRECO, { r_demonio: 3000, r_peste: 3500, r_oculos: 1500, r_tapa: 1200, r_pirata: 2500, r_bruxa: 2500, r_chifre: 1800, r_aureola: 1800, r_moicano: 1500 }); // v310: roupas por moedas
 const PRESENTE_ITENS = new Map();
 const GASTO_PRES = new Map(); // v268: quem acabou de presentear não pode "voltar" as moedas no próximo salvar
 const LOJA_FOLGA_DIA = 2500; // valor por dia que pode chegar "de graça" (prêmio de missão, baú etc.)
@@ -2125,6 +2126,10 @@ const ITENS_D = {
   'e:silly': [299, 'Dança Maluca'],
   'e:silly2': [299, 'Requebra Maluco'],
   'e:zumbi': [299, 'Dança Zumbi'],
+  // v310: roupas (máscaras que tampam a cabeça e a de LED)
+  'r:r_abobora': [199, 'Abóbora Assustadora'],
+  'r:r_led': [249, 'Máscara de LED'],
+  'r:r_alpaca': [299, 'Cabeça de Alpaca'],
 };
 const SO_APP = new Set(['ch:m_kaito']);
 // v213: os personagens antigos (Quaternius) saíram do jogo: saem da loja, mas o preço fica guardado pra devolver
