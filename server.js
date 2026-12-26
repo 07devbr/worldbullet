@@ -1026,6 +1026,24 @@ async function ggConfere(cred) {
   const ok = j.email_verified === true || j.email_verified === 'true';
   return { sub: String(j.sub), email: ok ? String(j.email || '').slice(0, 120) : '', nome: String(j.given_name || j.name || '').slice(0, 40) };
 }
+// v310: conta criada sem querer pelo Google (nova, nunca jogou, nada comprado): o Google pode sair dela
+function ggVazia(o) {
+  if (!o || o.admin) return false;
+  if (n0((o.stats || {}).matches) > 0 || arr(o.itens_pagos).length || n0(o.diamantes) > 100) return false;
+  return Date.now() - (Date.parse(o.criado || 0) || 0) < 7 * 864e5;
+}
+// v310: põe o Google na conta uid (se estava numa conta vazia criada sem querer, muda pra cá)
+async function ggPoe(G, M, uid) {
+  const ja = M.get(G.sub);
+  if (ja && ja.u !== uid) {
+    const outra = await DB.get(ja.u).catch(() => null);
+    if (outra && !ggVazia(outra)) throw new Erro(409, 'Essa conta Google já está ligada a outra conta do jogo (@' + outra.usuario + '). Entre nela e exclua (Perfil → Excluir conta) se não usa mais.');
+    if (outra) console.log('🔁 Google saiu da conta vazia', outra.uid, '→', uid);
+  }
+  for (const [k, v] of [...M]) if (v.u === uid && k !== G.sub) M.delete(k); // uma conta Google por conta
+  M.set(G.sub, { u: uid, e: G.email });
+  await ggSalva();
+}
 async function ggDono(cred, uid) {
   const G = await ggConfere(cred),
     v = (await ggMapa()).get(G.sub);
@@ -3003,15 +3021,26 @@ const API = {
       M = await ggMapa();
     if (b.modo === 'ligar') {
       const r = await quem(b);
-      const ja = M.get(G.sub);
-      if (ja && ja.u !== r.uid) {
-        const outra = await DB.get(ja.u).catch(() => null);
-        if (outra) throw new Erro(409, 'Essa conta Google já está ligada a outra conta do jogo (@' + outra.usuario + ').');
-      }
-      for (const [k, v] of [...M]) if (v.u === r.uid && k !== G.sub) M.delete(k); // uma conta Google por conta
-      M.set(G.sub, { u: r.uid, e: G.email });
-      await ggSalva();
+      await ggPoe(G, M, r.uid);
       return { ok: true, email: ggMascara(G.email) };
+    }
+    // v310: "Já tenho conta": confere usuário e senha e já liga o Google nela
+    if (b.modo === 'entrarLigar') {
+      const usuario = String(b.usuario || '').toLowerCase().trim(),
+        senha = String(b.senha || '').slice(0, 64);
+      if (RL.has('falha:' + usuario) && RL.get('falha:' + usuario)[1] >= 8 && Date.now() - RL.get('falha:' + usuario)[0] < 900e3)
+        throw new Erro(429, 'Muitas senhas erradas nessa conta. Espere 15 minutos.');
+      let r = okUser(usuario) ? await DB.byUser(usuario) : null;
+      const ok = await confereSenha(senha, r ? r.senha : SENHA_FALSA);
+      if (!r || !ok) {
+        estourou('falha:' + usuario, 1e9, 900e3);
+        throw new Erro(401, 'Usuário ou senha errados.');
+      }
+      RL.delete('falha:' + usuario);
+      r = await banChk(r);
+      await ggPoe(G, M, r.uid);
+      r = (await DB.update(r.uid, { visto: agora() })) || r;
+      return { token: fazToken(r.uid, await sessNova(r.uid)), conta: await minha(r, true), ligou: true };
     }
     const v = M.get(G.sub);
     if (v) {
@@ -3023,6 +3052,8 @@ const API = {
       }
       M.delete(G.sub); // a conta do jogo foi excluída: cria outra
     }
+    // v310: o jogo novo pergunta antes de criar ("criar conta nova" ou "já tenho conta")
+    if (b.pergunta && !b.criar) return { semConta: true, email: ggMascara(G.email) };
     // primeira vez: conta nova com usuário tirado do e-mail (a senha é sorteada; entra sempre pelo Google)
     let base = String(G.email.split('@')[0] || G.nome || 'jogador')
       .toLowerCase()
