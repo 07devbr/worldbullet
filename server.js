@@ -221,7 +221,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v308', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v310', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -3116,6 +3116,20 @@ const API = {
     FB.lista = L.slice(0, 300);
     fbSalva();
     return { ok: true, msg: '✅ Recebido! Valeu por ajudar a melhorar o WorldBullet.' };
+  },
+  // v310: apelido da tela "Seja bem-vindo" (só conta nova, 1 vez, não gasta a troca grátis de nick)
+  async nickInicial(b) {
+    const r = await quem(b);
+    if (estourou('ni:' + r.uid, 8, 600e3)) throw new Erro(429, 'Calma: tente de novo daqui a pouco.');
+    const ev = arr(r.eventos);
+    if (ev.includes('cria')) throw new Erro(403, 'O apelido inicial já foi escolhido. Use a troca de nick no perfil.');
+    if (Date.now() - (Date.parse(r.criado || 0) || 0) > 86400e3) throw new Erro(403, 'Essa escolha é só pra conta nova. Use a troca de nick no perfil.');
+    const novo = limpaTxt(b.nome, 14);
+    if (novo.length < 3) throw new Erro(400, 'O nick precisa ter pelo menos 3 letras.');
+    if (novo !== r.nome && !(await nomeLivre(novo, r.uid))) throw new Erro(409, 'Esse nick já é de outro jogador. Escolha outro.');
+    const perfil = Object.assign({}, r.perfil || {}, { name: novo });
+    await DB.update(r.uid, { nome: novo, perfil, eventos: ev.concat('cria') });
+    return { ok: true, nome: novo };
   },
   // v151: trocar o nick (1 troca grátis por conta; o nick não pode ser de outra pessoa)
   async trocarNome(b) {
