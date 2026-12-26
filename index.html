@@ -16448,7 +16448,7 @@ body:not(.ffUI) #ntConta{top:8px}
 .dmCard .pv img.dmCh{height:100%;width:auto;max-width:100%;object-fit:contain}
 .dmVazio{text-align:center;padding:14px}
 
-#criaP{position:fixed;inset:0;z-index:7000;background:radial-gradient(70% 90% at 66% 45%,#2b1d55 0%,#0d0a1f 60%,#05040b 100%);color:#fff;display:block;transition:opacity .3s}
+#criaP{position:fixed;inset:0;z-index:99990;background:radial-gradient(70% 90% at 66% 45%,#2b1d55 0%,#0d0a1f 60%,#05040b 100%);color:#fff;display:block;transition:opacity .3s}
 #criaP.sai{opacity:0}
 #criaP .crEsq{position:absolute;left:0;top:0;bottom:0;width:34%;min-width:240px;max-width:380px;padding:14px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;background:linear-gradient(90deg,#000a,#0000);overflow:auto}
 #criaP .crLogo{font:900 italic 22px var(--ffF,'Arial Black',sans-serif);letter-spacing:1px}
@@ -31363,7 +31363,7 @@ function ttMoldura(el, tt) {
 // tava no meio da partida quando virou a temporada: o aviso aparece quando voltar pro lobby
 function rkTempAvisoLobby() {
   setTimeout(() => {
-    if (!inLobby || document.getElementById('dailyPanel').classList.contains('open')) return;
+    if (!inLobby || (typeof splashAberta === 'function' && splashAberta()) || document.getElementById('criaP') || document.getElementById('dailyPanel').classList.contains('open')) return rkTempAvisoLobby(); // v309: só no lobby de verdade
     if (STATS.tmpPop) seasonPopup(STATS.tmpPop);
     else if (STATS.devPop) rkDevPopup(); // v204
   }, 2500);
@@ -68993,6 +68993,7 @@ async function splashPronto() {
     entrou = sessionStorage.getItem('wb_entrou') === '1';
     sessionStorage.removeItem('wb_entrou');
   } catch (e) {}
+  if (typeof criaNovo === 'function' && criaNovo()) await criaAbreP(); // v309
   if (contaPode() && !CONTA.tk) splashPorta('entrar');
   else if (entrou && contaLogada()) splashSai(); // acabou de entrar na conta: vai direto
   else splashToque();
@@ -78474,8 +78475,8 @@ const CRIA_PAISES = [
   ['MX', '🇲🇽', 'México'], ['US', '🇺🇸', 'Estados Unidos'], ['ES', '🇪🇸', 'Espanha'], ['XX', '🌎', 'Outro país'],
 ];
 const CRIA = { ch: 'm_kaito' };
-function criaAbre() {
-  if (document.getElementById('criaP')) return;
+function criaAbre(fim) {
+  if (document.getElementById('criaP')) return fim && fim();
   const P = document.createElement('div');
   P.id = 'criaP';
   const logado = typeof CONTA === 'object' && CONTA.tk && CONTA.d;
@@ -78530,6 +78531,7 @@ function criaAbre() {
     } catch (e) {}
     P.classList.add('sai');
     setTimeout(() => P.remove(), 350);
+    if (fim) setTimeout(fim, 200);
     try {
       makePlayer();
       refreshLobbyHUD();
@@ -78539,13 +78541,21 @@ function criaAbre() {
   };
   setTimeout(mostra, 50);
 }
-setInterval(() => {
-  try {
-    if (PROF.cria309 || typeof inLobby === 'undefined' || !inLobby) return;
-    if (splashAberta() || document.getElementById('criaP') || document.getElementById('ntFesta') || document.querySelector('.ctBg.open') || document.querySelector('#charSel.open,#shop.open,#vault.open')) return;
-    criaAbre();
-  } catch (e) {}
-}, 1200);
+// só pra quem está chegando agora (nunca jogou e não tem conta): aparece depois da logo, antes do "toque pra jogar"
+function criaNovo() {
+  if (PROF.cria309) return false;
+  const marca = () => {
+    PROF.cria309 = 1;
+    try {
+      saveProf();
+    } catch (e) {}
+    return false;
+  };
+  if (typeof CONTA === 'object' && CONTA.tk) return marca(); // conta que já existe
+  if ((STATS.matches | 0) > 0) return marca(); // já jogou antes
+  return true;
+}
+const criaAbreP = () => new Promise((ok) => criaAbre(ok));
 
 /* ############################## PARTE 3 — INÍCIO DO JOGO ################ */
 // no navegador: mostra a splash primeiro e monta o jogo logo depois (assim ela aparece na hora)
@@ -78569,13 +78579,17 @@ if (typeof location !== 'undefined' && document.getElementById('splash')) {
   animate();
 }
 // temporada nova? baú do dia? (um pouquinho depois de abrir o jogo)
-setTimeout(() => {
-  try {
-    const r = seasonCheck();
-    if (r) seasonPopup(r);
-    else dailyCheck();
-    refreshLobbyHUD();
-  } catch (e) {}
+setTimeout(function avisosDoLobby() {
+  // v309: espera sair da splash e da tela de criar personagem
+  if ((typeof splashAberta === 'function' && splashAberta()) || document.getElementById('criaP') || !inLobby) return setTimeout(avisosDoLobby, 700);
+  setTimeout(() => {
+    try {
+      const r = seasonCheck();
+      if (r) seasonPopup(r);
+      else dailyCheck();
+      refreshLobbyHUD();
+    } catch (e) {}
+  }, 900);
 }, 1200);
 </script>
 </body>
