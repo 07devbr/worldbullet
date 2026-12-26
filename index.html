@@ -28881,6 +28881,8 @@ function pjDesenha(a) {
     PJ.aba,
     (k) => ((PJ.aba = k), pjDesenha(a)),
   );
+  PJ.vendo = 1; // v310: o boneco do palco veste as roupas dele
+  PJ.rp = Array.isArray(a.roupas) ? a.roupas.filter((x) => typeof x === 'string').slice(0, 6) : [];
   pjBoneco(a.ch); // v172: o personagem dele aparece no palco, no meio da tela
   const M = P.appendChild(fvEl('div', 'fvPfMain')),
     card = M.appendChild(fvEl('div', 'fvCard'));
@@ -29001,6 +29003,8 @@ function pjBoneco(ch) {
   } catch (e) {}
 }
 function pjFechou() {
+  PJ.vendo = 0; // v310
+  PJ.rp = null;
   (PJ.esc || []).forEach((e) => e.classList.remove('pjEsc')); // a tela de trás volta
   PJ.esc = null;
   PJ.a = null;
@@ -79319,6 +79323,11 @@ function rpAplica(F, ids) {
   F._rpG = G;
 }
 function rpIdsDe(u) {
+  // vendo o perfil de outro jogador: o boneco do lobby é ELE, com as roupas dele
+  if (typeof player !== 'undefined' && player && u === player.userData && typeof PJ === 'object' && PJ.vendo) {
+    const sx = rpSexoDe(typeof chPrev !== 'undefined' && chPrev ? chPrev : PROF.ch);
+    return (PJ.rp || []).filter((id) => RP_BY[id] && rpCabe(RP_BY[id], sx));
+  }
   if ((typeof player !== 'undefined' && player && u === player.userData) || u._pv) {
     let ids = rpMeus();
     if (u._pv && RPV.prev && RP_BY[RPV.prev]) {

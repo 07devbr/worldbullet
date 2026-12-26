@@ -3258,7 +3258,16 @@ const API = {
       await guildasCache();
       if (a.guilda && GC.by[a.guilda]) gd = { tag: GC.by[a.guilda].tag, nome: GC.by[a.guilda].nome };
     } catch (e) {}
-    return { jogador: Object.assign(publico(a), { ficha, sig, guilda: gd, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
+    // v310: roupas que a pessoa está usando (só o que ela tem de verdade)
+    let roupas = [];
+    try {
+      const tem = new Set(arr(pf.owned).map(String).concat(arr(a.itens_pagos).filter((x) => typeof x === 'string' && x.startsWith('r:')).map((x) => x.slice(2))));
+      const R = pf.roupa && typeof pf.roupa === 'object' && !Array.isArray(pf.roupa) ? pf.roupa : {};
+      roupas = Object.values(R)
+        .filter((x) => typeof x === 'string' && /^[a-z]_[a-z0-9_]{1,20}$/.test(x) && (tem.has(x) || !(x in PRECO || ('r:' + x) in ITENS_D)))
+        .slice(0, 6);
+    } catch (e) {}
+    return { jogador: Object.assign(publico(a), { ficha, sig, roupas, guilda: gd, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
   },
   // v143: curtir o perfil de alguém (1 vez por dia cada um)
   async curtir(b) {
