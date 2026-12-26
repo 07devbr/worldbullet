@@ -2127,9 +2127,9 @@ const ITENS_D = {
   'e:silly2': [299, 'Requebra Maluco'],
   'e:zumbi': [299, 'Dança Zumbi'],
   // v310: roupas (máscaras que tampam a cabeça e a de LED)
-  'r:r_abobora': [199, 'Abóbora Assustadora'],
-  'r:r_led': [249, 'Máscara de LED'],
-  'r:r_alpaca': [299, 'Cabeça de Alpaca'],
+  'r:r_abobora': [99, 'Abóbora Assustadora'],
+  'r:r_led': [99, 'Máscara de LED'],
+  'r:r_alpaca': [99, 'Cabeça de Alpaca'],
 };
 const SO_APP = new Set(['ch:m_kaito']);
 // v213: os personagens antigos (Quaternius) saíram do jogo: saem da loja, mas o preço fica guardado pra devolver
