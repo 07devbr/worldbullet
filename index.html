@@ -16509,7 +16509,7 @@ body:not(.ffUI) #ntConta{top:8px}
 /* ===== v311: ARTE NOVA (logo, carregamento, lobby) — peças recortadas da arte do Lucas =====
    --u = 1 pixel da arte (feita em 2576x1449) na tela do jogador */
 body.wbArt {
-  --u: min(calc(100vh / 1449), calc(100vw / 2350));
+  --u: min(calc(100vh / 1449), calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 2800));
   --wbOuro: linear-gradient(180deg, #fffbe2 0%, #ffe07a 38%, #ffc21f 62%, #e58f0c 100%);
 }
 /* texto dourado com contorno (igual da arte) */
@@ -16578,7 +16578,7 @@ body.wbArt #lobby .ffTop {
   left: calc(22 * var(--u) + env(safe-area-inset-left, 0px)) !important;
   right: calc(30 * var(--u) + env(safe-area-inset-right, 0px)) !important;
   height: calc(215 * var(--u)) !important;
-  gap: calc(24 * var(--u)) !important;
+  gap: calc(30 * var(--u)) !important;
   align-items: flex-start !important;
 }
 body.wbArt.ffUI #lobby #lbProfile,
@@ -16595,6 +16595,7 @@ body.wbArt #lobby .ffTop > #lbProfile {
   background: var(--a-l-perfil) center / 100% 100% no-repeat !important;
   overflow: visible !important;
   top: 0 !important;
+  margin: 0 calc(12 * var(--u)) 0 0 !important;
 }
 body.wbArt #lobby #lbProfile::before,
 body.wbArt #lobby #lbProfile::after {
@@ -17125,7 +17126,7 @@ body.wbArt #lobby #crtBtn {
 
 /* ---------- LOBBY: faixa da temporada, eventos, amigos, notícia ---------- */
 body.wbArt #lobby .fvFaixa {
-  right: calc(240 * var(--u) + env(safe-area-inset-right, 0px)) !important;
+  right: calc(310 * var(--u) + env(safe-area-inset-right, 0px)) !important;
   top: calc(356 * var(--u) + env(safe-area-inset-top, 0px)) !important;
   left: auto !important;
   width: calc(610 * var(--u)) !important;
@@ -17153,7 +17154,7 @@ body.wbArt #lobby .fvFaixa .uiI {
   color: #ffc93a !important;
 }
 body.wbArt #lobby .fvEvIc {
-  right: calc(250 * var(--u) + env(safe-area-inset-right, 0px)) !important;
+  right: calc(320 * var(--u) + env(safe-area-inset-right, 0px)) !important;
   top: calc(192 * var(--u) + env(safe-area-inset-top, 0px)) !important;
   gap: calc(18 * var(--u)) !important;
 }
@@ -17199,15 +17200,50 @@ body.wbArt #lobby .fvAmg {
 }
 body.wbArt #lobby .ffBan {
   top: auto !important;
-  left: calc(470 * var(--u) + env(safe-area-inset-left, 0px)) !important;
-  bottom: calc(205 * var(--u) + env(safe-area-inset-bottom, 0px)) !important;
-  width: calc(560 * var(--u)) !important;
-  height: calc(240 * var(--u)) !important;
+  left: calc(520 * var(--u) + env(safe-area-inset-left, 0px)) !important;
+  bottom: calc(320 * var(--u) + env(safe-area-inset-bottom, 0px)) !important;
+  width: calc(600 * var(--u)) !important;
+  height: calc(215 * var(--u)) !important;
   border-radius: calc(14 * var(--u)) !important;
   border: calc(4 * var(--u)) solid #e9c14a !important;
   box-shadow: 0 calc(6 * var(--u)) 0 #0006, 0 0 0 calc(2 * var(--u)) #4a2e00 !important;
-  transform: rotate(-3deg) !important;
+  transform: rotate(-2deg) !important;
   transform-origin: left bottom;
+}
+body.wbArt #lobby .ffBan b {
+  left: calc(26 * var(--u)) !important;
+  bottom: calc(62 * var(--u)) !important;
+  max-width: calc(560 * var(--u)) !important;
+  font-size: calc(46 * var(--u)) !important;
+}
+body.wbArt #lobby .ffBan small {
+  left: calc(26 * var(--u)) !important;
+  bottom: calc(20 * var(--u)) !important;
+  max-width: calc(400 * var(--u)) !important;
+  font-size: calc(34 * var(--u)) !important;
+}
+body.wbArt #lobby .ffBan .dots {
+  right: calc(18 * var(--u)) !important;
+  bottom: calc(20 * var(--u)) !important;
+}
+body.wbArt #lobby .ffBan .dots em {
+  font-size: calc(32 * var(--u)) !important;
+}
+body.wbArt #lobby .ffBan.novo::after {
+  top: calc(16 * var(--u)) !important;
+  left: calc(20 * var(--u)) !important;
+  font-size: calc(32 * var(--u)) !important;
+  padding: calc(4 * var(--u)) calc(16 * var(--u)) !important;
+}
+body.wbArt #lobby .fvChat {
+  max-width: calc(1150 * var(--u)) !important;
+}
+body.wbArt #lobby #fvChT {
+  max-width: calc(880 * var(--u));
+  font-size: calc(36 * var(--u)) !important;
+  padding: calc(14 * var(--u)) calc(24 * var(--u)) !important;
+  border-radius: calc(10 * var(--u));
+  background: #0c1220b8 !important;
 }
 body.wbArt #lobby .fvChat {
   left: calc(40 * var(--u) + env(safe-area-inset-left, 0px)) !important;
@@ -17227,6 +17263,22 @@ body.wbArt #lobby .fvChat .fvChB {
 body.wbArt #lobby .fvChat .fvChB .uiI {
   width: calc(50 * var(--u)) !important;
   height: calc(50 * var(--u)) !important;
+}
+
+/* v311: em telas mais estreitas o jogo escondia os nomes — com a arte nova eles sempre aparecem (tudo cresce junto com --u) */
+body.wbArt #lobby .ffBar button.ffB > b,
+body.wbArt #lobby #lbCtrl b,
+body.wbArt #lobby .ffSide button.ffS b {
+  display: block !important;
+}
+body.wbArt #lobby #lbModeBtn b,
+body.wbArt #lobby #lbModeBtn small {
+  max-width: calc(440 * var(--u)) !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+body.wbArt #lobby .ffTop > .ffLogo {
+  display: block !important;
 }
 /* ===== v311: COFRE COM A ARTE NOVA ===== */
 body.wbArt #vault,
@@ -17595,7 +17647,7 @@ body.wbArt #vault .vRow.pvSel {
 }
 /* sub-abas (Roupa: Conjuntos, Cabelos...) */
 body.wbArt #vault #vBody .shTabs button,
-body.wbArt #vault #vBody .rpSubs button,
+body.wbArt #vault #vBody .rpSub button,
 body.wbArt #vault #vBody .rpAbas button {
   min-height: calc(70 * var(--u));
   padding: 0 calc(24 * var(--u)) !important;
@@ -17607,7 +17659,7 @@ body.wbArt #vault #vBody .rpAbas button {
   box-shadow: none !important;
 }
 body.wbArt #vault #vBody .shTabs button.on,
-body.wbArt #vault #vBody .rpSubs button.on,
+body.wbArt #vault #vBody .rpSub button.on,
 body.wbArt #vault #vBody .rpAbas button.on {
   background-image: var(--a-k-subOn) !important;
   color: #fff !important;
@@ -17734,14 +17786,14 @@ body.wbArt #fvPerfil .fvScrT {
   -webkit-text-stroke: calc(3 * var(--u)) #2b1700;
   paint-order: stroke fill;
   filter: drop-shadow(0 calc(4 * var(--u)) 0 #000a);
-  margin-right: calc(250 * var(--u));
+  margin-right: calc(170 * var(--u));
 }
 body.wbArt #fvPerfil .fvScrX {
   position: fixed !important;
   right: env(safe-area-inset-right, 0px);
   top: 0;
-  width: calc(246 * var(--u)) !important;
-  height: calc(192 * var(--u)) !important;
+  width: calc(150 * var(--u)) !important;
+  height: calc(117 * var(--u)) !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: var(--a-k-fecha) center / 100% 100% no-repeat !important;
@@ -17912,6 +17964,30 @@ body.wbArt #shop .shCard {
 body.wbArt #shop .shCard > small {
   width: 100% !important;
   margin-top: calc(8 * var(--u)) !important;
+}
+body.wbArt #vault #vBody .rpSub {
+  gap: calc(16 * var(--u)) !important;
+  margin: 0 0 calc(16 * var(--u)) !important;
+}
+body.wbArt #vault #vBody .rpSub button {
+  width: calc(246 * var(--u));
+  height: calc(70 * var(--u));
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  position: relative;
+}
+body.wbArt #vault #vBody .rpSub button span {
+  font-size: calc(34 * var(--u));
+}
+body.wbArt #vault #vBody .rpSub button b {
+  font: inherit;
+  white-space: nowrap;
+}
+body.wbArt #vault #vBody .rpSub button.on b {
+  color: #fff8dc;
+  text-shadow: 0 calc(2 * var(--u)) 0 #5a3500;
 }
 
 </style>
