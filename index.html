@@ -18096,6 +18096,8 @@ body.hpOn #swapBtn{width:56px;height:56px;background:#0007 !important;border:2px
   body.limpo:not(.inlobby):not(.hudedit) :is(#joystick, #shootBtn, #fireL, #jumpBtn, #stanceBtn, #nadeBtn, #gelBtn, #runBtn, #adsBtn, #wpnBar, #healBtn, #emoBtn, #invBtn, #swapBtn, #holsBtn, #habBt, #hpTop, #hpArma, #hpVagas, #carCtl, #gearBtn) { opacity: 0 !important; }
   /* o que é só informação some de vez */
   body.limpo:not(.inlobby):not(.hudedit) :is(#minimap, #hp, #hpAg, #hpDe, #alive, #kills, #score, #vmDin, #feed, #zoneBox, #zoneWarn, #pingHud, #fps, #hud, #flight, #sqHud, #espHud, #mataHud, #tmHud, #trHud, #trDsf, #spdo, #mmFound, #petBalao, #petMarca, #fvSlotB, #toast) { visibility: hidden !important; }
+  /* botão vazio (sem arma, granada, gel ou kit) também obedece a opacidade escolhida */
+  body:not(.hudedit) :is(#swapBtn, #nadeBtn, #gelBtn, #healBtn, #habBt, #holsBtn, #adsBtn, #emoBtn, #invBtn, #runBtn, #jumpBtn, #stanceBtn).empty { opacity: calc(var(--hudo, 1) * 0.45) !important; }
 
 </style>
 </head>
