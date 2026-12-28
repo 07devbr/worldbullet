@@ -54326,6 +54326,7 @@ function startMatchNow() {
     vmMonta(); // v214: máquinas de loja nos lugares do mapa
   }
   kills = 0;
+  fbMeu = false;
   firstBlood = false;
   score = 0;
   VM.din = 0; // v214: dinheiro da partida (máquinas)
@@ -59562,7 +59563,7 @@ function feed(k, v, w, verb) {
 }
 
 // Locutor: abates seguidos (até 12 s entre um e outro) viram Double, Triple, Quadra, Penta Kill;
-// do 6º em diante é General Crushing. O primeiro abate da partida (de qualquer um) é o First Blood.
+// do 6º em diante é General Crushing. O SEU primeiro abate da partida é o First Blood.
 const ANN = ['', 'FIRST BLOOD', 'DOUBLE KILL', 'TRIPLE KILL', 'QUADRA KILL', 'PENTA KILL'];
 let annVoice = null;
 function pickVoice() {
@@ -59613,7 +59614,11 @@ function showKnock(name) {
   el.classList.add('show');
   vib(20);
 }
+let fbMeu = false; // já fiz meu primeiro abate nesta partida?
 function showKill(name, fb) {
+  fb = !fbMeu;
+  fbMeu = true;
+  if (fb) lastKillT = -99; // o primeiro nunca emenda em Double Kill da partida anterior
   mis3Abate(); // v254: abate por tipo de arma / de longe
   document.getElementById('knockIcon').classList.remove('show');
   document.getElementById('killIcon')._t = performance.now();
@@ -60426,6 +60431,7 @@ function trReset() {
   if (!TR) return;
   Object.assign(TR, { shots: 0, hitShots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, sum: 0, lastHit: -1 });
   kills = 0;
+  fbMeu = false;
   document.getElementById('kills').textContent = '🎯 0';
   trHud(true);
   toast('🔄 Placar zerado');
