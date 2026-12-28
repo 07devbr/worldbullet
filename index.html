@@ -54328,6 +54328,7 @@ function startMatchNow() {
   kills = 0;
   fbMeu = false;
   firstBlood = false;
+  trAtu = trAnt = -1; // troca rápida começa do zero
   score = 0;
   VM.din = 0; // v214: dinheiro da partida (máquinas)
   miraZera(); // v214: começa sem mira (1x)
@@ -82877,31 +82878,42 @@ function radarTick(dt) {
     return r;
   };
 }
-/* ---------- v317: TROCA RÁPIDA de arma no lugar do Sacar/Guardar ----------
-   O botão alterna entre as DUAS últimas armas que você usou (tocou uma vez: vai pra outra,
-   tocou de novo: volta). Mostra o nome da arma que vai pegar. Editável no Editar HUD. */
-let ultSlot = 0; // a vaga da arma que estava na mão antes da atual
-{
-  const o = equipSlot;
-  equipSlot = function (n) {
-    const antes = slot,
-      tinha = !holstered && loadout['w' + antes];
-    const r = o.apply(this, arguments);
-    if (tinha && slot !== antes) ultSlot = antes;
-    return r;
-  };
+/* ---------- v318: TROCA RÁPIDA ----------
+   Alterna sempre entre as DUAS últimas coisas que você selecionou, e o punho conta como uma delas:
+   M1014 e depois punho = o botão fica M1014 <-> punho; G18 e depois M1887 = fica G18 <-> M1887.
+   Não importa como selecionou (cartão, mochila, teclado ou pegando do chão): vale o que está na mão. */
+var trAtu = -1, // na mão agora: 0 = punho, 1 a 3 = vaga da arma, -1 = ainda não sei
+  trAnt = -1; // o que estava na mão antes
+const naMao = () => (holstered || !loadout['w' + slot] ? 0 : slot);
+function trocaOlha() {
+  const m = naMao();
+  if (m === trAtu) return;
+  trAnt = trAtu;
+  trAtu = m;
 }
+// pra onde o botão vai: 0 = punho, 1 a 3 = arma, -1 = não tem nenhuma arma
 const trocaAlvo = () => {
-  if (holstered) return loadout['w' + slot] ? slot : proxVaga(slot);
-  if (ultSlot && ultSlot !== slot && loadout['w' + ultSlot]) return ultSlot;
+  trocaOlha();
+  if (trAnt === 0 && trAtu > 0) return 0;
+  if (trAnt > 0 && trAnt !== trAtu && loadout['w' + trAnt]) return trAnt;
+  if (!trAtu && loadout['w' + slot]) return slot; // a de antes foi largada: usa outra que tiver
   const o = proxVaga(slot);
-  return o && o !== slot ? o : 0;
+  if (o && o !== trAtu && loadout['w' + o]) return o;
+  return trAtu > 0 ? 0 : -1;
 };
+{
+  const eS = equipSlot,
+    sH = setHolster;
+  equipSlot = function () { trocaOlha(); const r = eS.apply(this, arguments); trocaOlha(); return r; };
+  setHolster = function () { trocaOlha(); const r = sH.apply(this, arguments); trocaOlha(); return r; };
+}
 quickSwap = function () {
   if (dead || knock) return;
   const n = trocaAlvo();
-  if (!n) return toast('🔄 Você só tem uma arma');
-  equipSlot(n);
+  if (n < 0) return toast('👊 Sem arma aí — procure uma no chão');
+  if (n) equipSlot(n);
+  else setHolster(true);
+  trocaOlha();
 };
 {
   const o = quickBtnsUpd;
@@ -82909,10 +82921,10 @@ quickSwap = function () {
     const r = o.apply(this, arguments);
     try {
       const n = trocaAlvo(),
-        id = n ? loadout['w' + n] : null,
+        id = n > 0 ? loadout['w' + n] : null,
         sb = document.getElementById('swapBtn');
-      setTxt(document.getElementById('swapTxt'), id && WEAPONS[id] ? WEAPONS[id].name.split(' ')[0] : 'Trocar');
-      if (sb) sb.classList.toggle('empty', !id);
+      setTxt(document.getElementById('swapTxt'), n === 0 ? 'Punho' : id && WEAPONS[id] ? WEAPONS[id].name.split(' ')[0] : 'Trocar');
+      if (sb) sb.classList.toggle('empty', n < 0);
     } catch (e) {}
     return r;
   };
