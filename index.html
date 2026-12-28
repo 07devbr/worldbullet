@@ -46136,7 +46136,9 @@ function fitThumbHTML(it, fallback) {
   return '<span class="ftw" data-ft="' + k + '" data-r="' + (it.rar || 'c') + '">' + fallback + '</span>';
 }
 function fitThumbTop0(ch) {
-  const P = mxGeometry(ch).attributes.position.array;
+  const mid = MX_DATA[ch] ? ch : ch === 'm_kaito' && MX_DATA.m_luel ? 'm_luel' : null; // v317: o Luel usa o corpo m_luel
+  if (!mid) return 1.85;
+  const P = mxGeometry(mid).attributes.position.array;
   let t = 1.2;
   for (let i = 1; i < P.length; i += 3) t = Math.max(t, P[i]);
   return Math.min(1.85, t);
@@ -78253,7 +78255,7 @@ function habAbre(H) {
   habNomeMostra(H); // nome na tela (v317: com o nome de quem usou)
   try {
     sfx('head', 1);
-    shake && shake(0.35);
+    if (typeof shake === 'function') shake(0.35);
   } catch (e) {}
 }
 function habFecha() {
