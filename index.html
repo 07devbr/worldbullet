@@ -33390,7 +33390,6 @@ const NOVIDADES = [
     t: 'FELIZ NATAL!', s: 'Abra o seu presente de Natal', bt: 'ABRIR', go: () => ntAbre(),
     itens: [
       '🎁 Presente de Natal: 100 💎 + 3000 moedas + avatar e banner exclusivos',
-      '🎅 Todo mundo de gorro de Papai Noel nas partidas',
       '❄️ Neve caindo no lobby e nos mapas',
       '🎁 Presentes espalhados pelo mapa: passe por cima e ganhe armas e itens',
       '🎯 Mira honesta: a bala vai só onde a mira está, e a mira fica vermelha só quando acerta',
@@ -79483,7 +79482,7 @@ function ntGorroMonta(L) {
 }
 function ntGorros() {
   if (typeof scene === 'undefined' || !scene) return;
-  const on = ntOn() && S.ntGorro !== false;
+  const on = false; // v318: saiu, ninguém conseguia tirar
   for (const o of scene.children) {
     const F = o.userData && o.userData.mxf;
     if (!F || !F.B || !F.B.length) continue;
