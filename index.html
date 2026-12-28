@@ -83759,7 +83759,7 @@ function somQuadro(dt) {
   victoryMusic = function () { if (!SOM.ok) return oV.apply(this, arguments); if (SOM.fan) SOM.fan.para(0.1); SOM.fan = somToca('vitoria'); };
   stopBooyah = function () { if (SOM.fan) { SOM.fan.para(0.5); SOM.fan = null; } return oF.apply(this, arguments); };
   playTune = function (seq, bpm, wave) { if (!SOM.ok) return oT.apply(this, arguments); somToca(seq === JINGLE ? 'lendario' : wave === 'sawtooth' ? 'rebaixa' : 'promo'); };
-  if (oN) ntMusica = function () { if (!SOM.ok || !somToca('natal')) return oN.apply(this, arguments); };
+  if (oN) ntMusica = function () {}; // a festa de Natal abre no lobby, que já tem música: duas juntas embolam
   const VOZ = [[/first/i, 'first', 1], [/double/i, 'double', 1], [/triple/i, 'triple', 2], [/quadra/i, 'quadra', 2], [/penta/i, 'penta', 3], [/general/i, 'general', 3], [/victory|vit[oó]ria/i, 'victory', 0]];
   announce = function (text) {
     if (!SOM.ok) return oA.apply(this, arguments);
