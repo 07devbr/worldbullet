@@ -223,7 +223,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v318', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v319', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1579,6 +1579,53 @@ async function ntMapa() {
 function ntSalva() {
   NTS.q = NTS.q.then(() => XB.c.set('natal26', Object.fromEntries(NTS.m || [])).catch((e) => console.warn('natal: não salvou', e.message)));
   return NTS.q;
+}
+// v319: presente da VIRADA — meia-noite do dia 1º em Brasília/Belém = 03:00 UTC; o servidor confere a hora
+const VIRADA = { ini: +process.env.VIRADA_INI || Date.UTC(2027, 0, 1, 3), dura: 2 * 864e5, naHora: 30 * 60e3, dm: 27, moedas: 2027 };
+VIRADA.fim = VIRADA.ini + VIRADA.dura;
+const VRS = { m: null, p: null, q: Promise.resolve(), tr: new Set() };
+async function vrMapa() {
+  if (VRS.m) return VRS.m;
+  if (!VRS.p)
+    VRS.p = XB.c
+      .get('virada27')
+      .catch(() => null)
+      .then((x) => (VRS.m = VRS.m || new Map(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}))));
+  return VRS.p;
+}
+function vrSalva() {
+  VRS.q = VRS.q.then(() => XB.c.set('virada27', Object.fromEntries(VRS.m || [])).catch((e) => console.warn('virada: não salvou', e.message)));
+  return VRS.q;
+}
+// v319: SAÚDE DO JOGO — erros e quedas que os aparelhos mandam sozinhos, já somados
+// (não guarda conta, nome nem IP: só o erro, o modelo do aparelho e quantas vezes aconteceu)
+const ERR = { m: null, p: null, t: null };
+const ERR_TP = { erro: 1, queda: 1, grafico: 1 };
+async function errMapa() {
+  if (ERR.m) return ERR.m;
+  if (!ERR.p)
+    ERR.p = XB.c
+      .get('erros')
+      .catch(() => null)
+      .then((x) => {
+        const o = obj(x);
+        return (ERR.m = ERR.m || { d: obj(o.d), l: new Map(Object.entries(obj(o.l))) });
+      });
+  return ERR.p;
+}
+function errSalva() {
+  if (ERR.t) return;
+  ERR.t = setTimeout(() => {
+    ERR.t = null;
+    XB.c.set('erros', { d: ERR.m.d, l: Object.fromEntries(ERR.m.l) }).catch((e) => console.warn('erros: não salvou', e.message));
+  }, 20e3);
+  ERR.t.unref && ERR.t.unref();
+}
+function errSoma(o, k, max) {
+  k = '' + (k || '?');
+  const tem = Object.prototype.hasOwnProperty.call(o, k);
+  if (k === '__proto__' || (!tem && Object.keys(o).length >= max)) return;
+  o[k] = (tem ? n0(o[k]) : 0) + 1;
 }
 async function quem(b) {
   const T = leTokenS(b.token);
@@ -3514,6 +3561,90 @@ const API = {
       podeUsar: !meu && idade < 7 * 864e5 && n0(obj(r.stats).matches) < 10,
     };
   },
+  async erro(b, ip) {
+    // sem conta: qualquer aparelho pode avisar que o jogo deu erro ou fechou
+    if (estourou('er:' + ip, 14, 600e3)) return { ok: true };
+    const M = await errMapa(),
+      dia = diaBR(),
+      D = (M.d[dia] = M.d[dia] || { abriu: 0, erro: 0, queda: 0, grafico: 0 });
+    const dias = Object.keys(M.d).sort();
+    while (dias.length > 21) delete M.d[dias.shift()];
+    if (b.tp === 'abriu') {
+      D.abriu++;
+      errSalva();
+      return { ok: true };
+    }
+    if (!Object.prototype.hasOwnProperty.call(ERR_TP, b.tp)) throw new Erro(400, 'Tipo inválido.');
+    D[b.tp] = (D[b.tp] || 0) + 1;
+    const msg = limpaTxt(b.msg, 180) || '?',
+      onde = limpaTxt(b.onde, 120),
+      k = b.tp + '|' + msg + '|' + onde;
+    let x = M.l.get(k);
+    if (!x) {
+      if (M.l.size >= 160) {
+        // cheio: sai o que aconteceu menos vezes (e há mais tempo)
+        let pior = null;
+        for (const [kk, v] of M.l) if (!pior || v.n < pior[1].n || (v.n === pior[1].n && v.t2 < pior[1].t2)) pior = [kk, v];
+        if (pior) M.l.delete(pior[0]);
+      }
+      x = { tp: b.tp, msg, onde, n: 0, t1: Date.now(), ap: {}, fase: {}, q: {} };
+      M.l.set(k, x);
+    }
+    x.n++;
+    x.t2 = Date.now();
+    x.v = Math.min(9999, n0(b.v));
+    errSoma(x.ap, limpaTxt(b.ap, 60), 12);
+    errSoma(x.fase, limpaTxt(b.fase, 16), 8);
+    errSoma(x.q, limpaTxt(b.q, 12), 6);
+    errSalva();
+    return { ok: true };
+  },
+  async virada(b) {
+    let pegou = false;
+    if (b.token)
+      try {
+        const r = await quem(b);
+        pegou = !!(await vrMapa()).get(r.uid);
+      } catch (e) {}
+    return { agora: Date.now(), ini: VIRADA.ini, fim: VIRADA.fim, naHora: VIRADA.naHora, pegou, dm: VIRADA.dm, moedas: VIRADA.moedas };
+  },
+  async viradaPegar(b) {
+    const r = await quem(b),
+      ag = Date.now();
+    if (ag < VIRADA.ini) throw new Erro(409, 'O presente só abre à meia-noite do dia 1º! 🎆');
+    if (ag >= VIRADA.fim) throw new Erro(409, 'O presente da virada já acabou.');
+    if (estourou('vr:' + r.uid, 8, 600e3)) throw new Erro(429, 'Calma: muitas tentativas.');
+    if (VRS.tr.has(r.uid)) throw new Erro(409, 'Já estou abrindo o seu presente…');
+    const M = await vrMapa();
+    if (M.get(r.uid)) throw new Erro(409, 'Você já abriu o seu presente da virada 🎁');
+    VRS.tr.add(r.uid);
+    try {
+      const naHora = ag < VIRADA.ini + VIRADA.naHora; // abriu na primeira meia hora: ganha o banner "Eu tava lá"
+      M.set(r.uid, ag);
+      await vrSalva();
+      await filaDm(r.uid, async () => {
+        const x = await DB.get(r.uid);
+        if (x) await DB.update(r.uid, { diamantes: n0(x.diamantes) + VIRADA.dm });
+        return true;
+      });
+      const x = await DB.get(r.uid),
+        de = 'WorldBullet 🎆',
+        t = Date.now();
+      const caixa = arr(x.caixa)
+        .concat(
+          { id: novoId(), de, t, tipo: 'moedas', n: VIRADA.moedas, msg: '🎆 Feliz 2027! Valeu por virar o ano com a gente.' },
+          { id: novoId(), de, t, tipo: 'item', cat: 'a', item: 'av_brinde27', nome: 'Brinde 2027' },
+          naHora ? { id: novoId(), de, t, tipo: 'item', cat: 'b', item: 'bn_tavala27', nome: 'Eu tava lá 2027' } : [],
+        )
+        .slice(-50);
+      await DB.update(r.uid, { caixa });
+      avisa(r.uid, { t: 'ct' });
+      console.log('🎆 presente da virada', r.uid, naHora ? '(na hora)' : '');
+      return { ok: true, dm: VIRADA.dm, moedas: VIRADA.moedas, naHora, diamantes: n0(((await DB.get(r.uid)) || {}).diamantes) };
+    } finally {
+      VRS.tr.delete(r.uid);
+    }
+  },
   async natal(b) {
     let pegou = false;
     if (b.token)
@@ -4096,6 +4227,17 @@ const API = {
       }
       return { lista: AC.susp.slice(0, 100) };
     }
+    if (b.acao === 'erros') {
+      // v319: saúde do jogo
+      const M = await errMapa();
+      if (b.apagar) M.l.delete(String(b.apagar));
+      if (b.limpar) M.l.clear();
+      if (b.apagar || b.limpar) errSalva();
+      return {
+        dias: Object.entries(M.d).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 7).map(([dia, d]) => Object.assign({ dia }, d)),
+        lista: [...M.l].map(([k, x]) => Object.assign({ k }, x)).sort((x, y) => y.n - x.n || y.t2 - x.t2).slice(0, 60),
+      };
+    }
     if (b.acao === 'metricas') {
       // v301: números do jogo
       const dias = await mtrResumo(14);
@@ -4465,15 +4607,16 @@ h1{color:#ffc928;font-style:italic}h2{color:#ffc928;margin-top:28px;font-size:19
 <li><b>Amigos, pedidos de amizade e presentes</b> recebidos.</li>
 <li>Datas de criação da conta e do último acesso.</li>
 <li><b>E-mail (opcional)</b> — só se você colocar, e só é usado para mandar o código de trocar a senha (o envio é feito pelo serviço de e-mail Brevo).</li>
-<li><b>Compras de diamantes</b>: número do pedido, pacote, valor e data. O pagamento é feito no <b>Mercado Pago</b>: dados de cartão e Pix ficam lá, nunca passam pelo jogo.</li>
+<li><b>Compras de diamantes</b>: número do pedido, pacote, valor e data. O pagamento é feito no <b>Google Play</b> (no app) ou no <b>Mercado Pago</b>: dados de cartão e Pix ficam lá, nunca passam pelo jogo.</li>
 <li><b>Guilda</b> e mensagens do chat da guilda (os membros veem). <b>Denúncias</b> que você fizer (só o Criador vê).</li><li><b>Chat do Mundo e com amigos</b>: as últimas mensagens ficam só na memória do servidor (somem quando ele reinicia). Links, e-mails, telefones e palavrões são bloqueados automaticamente. Você pode denunciar e bloquear qualquer jogador.</li><li><b>Partidas online</b>: sua posição, vida e ações na partida são enviadas aos outros jogadores da mesma sala enquanto vocês jogam (não ficam guardadas).</li></ul>
+<p><b>Erros do jogo (sem precisar de conta)</b>: quando o jogo dá erro, trava ou fecha sozinho, o aparelho avisa o servidor com a mensagem do erro, a versão do jogo, a qualidade dos gráficos e o modelo do aparelho (nome, placa de vídeo e memória). Isso é guardado somado, <b>sem o seu nome, a sua conta ou o seu endereço de internet</b>, e serve só pra consertar o jogo.</p>
 <p>Não pedimos telefone, nome verdadeiro, localização nem fotos (o e-mail é opcional). Não tem anúncios nem rastreamento de terceiros. Sem conta, o progresso fica só no seu aparelho.</p>
 <h2>Para que usamos</h2><ul><li>Salvar seu progresso e deixar você entrar em qualquer aparelho.</li><li>Mostrar o ranking, os amigos online e os convites para sala.</li><li>Evitar trapaça (o servidor confere se os números do jogo são possíveis).</li></ul>
 <p>Seus dados <b>não são vendidos nem passados</b> para ninguém. Eles ficam guardados nos serviços que hospedam o jogo (Render, servidor do jogo, e Supabase, banco de dados).</p>
 <h2>Menores de idade</h2><p>Se você tem menos de 12 anos, crie a conta junto com seu pai, mãe ou responsável. Nunca use seu nome completo, endereço ou telefone como nome de usuário ou apelido.</p>
 <h2>Excluir sua conta</h2><p>No jogo: toque no seu nome lá em cima → <b>Perfil</b> → <b>Excluir conta</b> → digite sua senha. A conta, o progresso e as amizades são apagados <b>na hora e para sempre</b>. Se não conseguir entrar, fale com ${ct} informando seu nome de usuário.</p>
 <h2>Seus direitos (LGPD)</h2><p>Você pode pedir para ver, corrigir ou apagar seus dados a qualquer momento: fale com ${ct}.</p>
-<h2>Compras</h2><p>No app da Google Play não há compras com dinheiro. Diamantes compram só itens escolhidos (você vê o item antes). Não existe caixa ou roleta paga com dinheiro. Menores de 18 anos só compram com autorização do pai, mãe ou responsável. Problema com uma compra? Fale com ${ct} informando o número do pedido.</p>
+<h2>Compras</h2><p>No app da Google Play, as compras de diamantes são feitas e cobradas pelo próprio Google. Diamantes compram só itens escolhidos (você vê o item antes). Não existe caixa ou roleta paga com dinheiro. Menores de 18 anos só compram com autorização do pai, mãe ou responsável. Problema com uma compra? Fale com ${ct} informando o número do pedido.</p>
 <h2>Regras do jogo</h2><ul><li>Proibido usar trapaça, programas ou alterar o jogo para ganhar moedas, pontos ou vantagem.</li><li>Respeite os outros jogadores: nada de apelidos ofensivos, preconceito ou ameaças.</li><li>Não compartilhe sua senha. Não tente entrar na conta dos outros.</li><li>Quem quebrar as regras pode ter os pontos cortados ou a conta <b>banida</b>.</li></ul>
 <h2>Contato</h2><p>${ct}</p></body></html>`;
 }
