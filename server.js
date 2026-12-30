@@ -21,17 +21,40 @@ const MAX_PLAYERS = 300; // jogadores ao mesmo tempo no servidor
 
 // ---------------- site: entrega o jogo ----------------
 let gameHtml = null,
+  gameBase = '', // v323: o index.html do jeito que está no GitHub
+  CDN_OK = '', // v323: endereço de fora (Cloudflare) já conferido
   gameGz = null,
   gameBr = null, // v232
   gameTag = '',
   GAME_VER = 0; // v134: número da versão do jogo (lido do index.html)
 const REIN = { ate: 0 }; // v134: aviso de atualização (o servidor vai reiniciar)
 function loadGame() {
+  let cod = null;
   try {
-    gameHtml = fs.readFileSync(GAME);
+    gameBase = fs.readFileSync(GAME, 'utf8');
+    const mj = /<script src="(jogo-[0-9a-f]{8}\.js)">/.exec(gameBase);
+    cod = mj ? fs.readFileSync(path.join(__dirname, mj[1]), 'utf8') : gameBase; // v323: o código do jogo fica num arquivo à parte
   } catch (e) {
-    gameHtml = Buffer.from('<h1>Coloque o index.html do jogo na mesma pasta do server.js</h1>');
+    const f = /jogo-[0-9a-f]{8}\.js/.exec(String(e.message));
+    gameBase = '<meta charset="utf-8"><body style="background:#0b1020;color:#fff;font:18px sans-serif;text-align:center;padding:20vh 20px"><h2>Voltamos já!</h2><p>O jogo está sendo atualizado.</p><small style="opacity:.6">Falta no GitHub: ' + (f ? f[0] : 'index.html') + '</small>';
   }
+  const mv = /const WB_VER = (\d+);/.exec(cod || '');
+  GAME_VER = mv ? +mv[1] : 0;
+  const ms = /SND_URL = '(dados-[0-9a-f]{8}\.js)'/.exec(cod || '');
+  SND_NOME = ms ? ms[1] : '';
+  montaGame();
+}
+let SND_NOME = '';
+// v323: arquivos pesados que podem vir de fora
+const pesados = () => [...gameBase.matchAll(/<script src="((?:dados|jogo)-[0-9a-f]{8}\.js)"><\/script>/g)].map((m) => m[1]).concat(SND_NOME || []);
+// monta a página: com o endereço de fora conferido, os arquivos pesados vêm de lá (e, se falhar, daqui)
+function montaGame() {
+  let h = gameBase;
+  if (CDN_OK) {
+    h = h.replace(/<script src="((dados|jogo)-[0-9a-f]{8}\.js)"><\/script>/g, (t, n, q) => !CDN_TEM.has(n) ? t : '<script src="' + CDN_OK + '/' + n + '"' + (CDN_CORS ? ' crossorigin' : '') + '></script>\n<script>window.' + (q === 'jogo' ? '__JG' : '__D') + "||document.write('<script src=\"/" + n + "\"><\\/script>')</script>");
+    if (CDN_TEM.has(SND_NOME)) h = h.replace('<head>', () => "<head>\n<script>window.WB_CDN='" + CDN_OK + "';window.WB_CORS=" + (CDN_CORS ? 1 : 0) + "</script>");
+  }
+  gameHtml = Buffer.from(h);
   gameGz = zlib.gzipSync(gameHtml, { level: 9 }); // o jogo vai compactado (metade do tamanho)
   gameTag = '"' + crypto.createHash('md5').update(gameHtml).digest('hex') + '"';
   // v232: brotli (uns 10% menor que o gzip) — compacta em segundo plano pra não atrasar a subida do servidor
@@ -42,8 +65,50 @@ function loadGame() {
       if (!err && fonte === gameHtml) gameBr = out;
     });
   } catch (e) {}
-  const mv = /const WB_VER = (\d+);/.exec(gameHtml.toString('utf8'));
-  GAME_VER = mv ? +mv[1] : 0;
+}
+// v323: DADOS_CDN no Render = endereço do Cloudflare Pages (ex.: https://worldbullet.pages.dev).
+// Só usa depois de ver que todos os arquivos estão lá; enquanto não estiverem, o jogo sai daqui mesmo.
+let CDN_CORS = true,
+  CDN_TEM = new Set(), // arquivos que já estão lá (numa atualização, os que não mudaram continuam vindo de lá)
+  cdnEspera = null; // a primeira conferida (quem acorda o servidor espera ela, pra não baixar tudo daqui)
+let CDN_MSG = 'desligado (falta DADOS_CDN)';
+async function confereCdn(vez) {
+  let u = String(process.env.DADOS_CDN || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
+  if (!u) return;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try {
+    const x = new URL(u);
+    if (x.protocol !== 'https:' && x.hostname !== 'localhost') throw new Error('precisa ser https');
+    u = x.origin;
+    // o nome do arquivo já é a "impressão digital" do conteúdo: basta ver se todos estão lá
+    let cors = true;
+    const tem = new Set(),
+      falta = [];
+    await Promise.all(
+      pesados().map(async (n) => {
+        try {
+          const r = await fetch(u + '/' + n, { method: 'HEAD', signal: AbortSignal.timeout(20e3) });
+          if (!r.ok || !/javascript/.test(r.headers.get('content-type') || '')) return falta.push(n);
+          if (r.headers.get('access-control-allow-origin') !== '*') cors = false;
+          tem.add(n);
+        } catch (e) {
+          falta.push(n);
+        }
+      }),
+    );
+    if (tem.size) {
+      CDN_CORS = cors;
+      CDN_OK = u;
+      CDN_TEM = tem;
+      montaGame();
+    }
+    if (falta.length) throw new Error('ainda não estão lá: ' + falta.join(', '));
+    CDN_MSG = 'ligado: ' + u;
+  } catch (e) {
+    CDN_MSG = 'tentando ' + u + ' — ' + e.message;
+    if (vez < 60) setTimeout(confereCdn, vez < 20 ? 15e3 : 120e3, vez + 1).unref();
+  }
+  console.log('Arquivos pesados:', CDN_MSG);
 }
 loadGame();
 // ---------------- v299: dados pesados do jogo (modelos, sons, imagens) num arquivo à parte ----------------
@@ -68,10 +133,8 @@ function dadosArq(nome) {
   return d;
 }
 {
-  const m = /<script src="(dados-[0-9a-f]{8}\.js)">/.exec(gameHtml.toString('utf8'));
-  if (m) dadosArq(m[1]); // já deixa pronto (compactado) na subida do servidor
-  const ms = /SND_URL = '(dados-[0-9a-f]{8}\.js)'/.exec(gameHtml.toString('utf8'));
-  if (ms) dadosArq(ms[1]); // v318: o arquivo dos sons também
+  if (process.env.DADOS_CDN) cdnEspera = confereCdn(0).finally(() => (cdnEspera = null));
+  else for (const n of pesados()) dadosArq(n); // já deixa pronto (compactado) na subida do servidor
 }
 // robôs que só conferem se o site está no ar (UptimeRobot, cron-job…) não precisam baixar o jogo inteiro
 const ROBO_PING = /uptimerobot|cron-job|uptime|pingdom|statuscake|betteruptime|hetrixtools|freshping|monitor|healthcheck|render\/|go-http-client|python-requests|curl\//i;
@@ -176,6 +239,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(req.method === 'HEAD' ? undefined : 'ok');
     }
+    const manda = () => {
     // quem já baixou e o jogo não mudou: não baixa de novo
     if (req.headers['if-none-match'] === gameTag) {
       res.writeHead(304, { ETag: gameTag });
@@ -186,9 +250,12 @@ const server = http.createServer((req, res) => {
       gz = !br && /\bgzip\b/.test(ae);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: gameTag, Vary: 'Accept-Encoding', ...(br ? { 'Content-Encoding': 'br' } : gz ? { 'Content-Encoding': 'gzip' } : {}) });
     return res.end(br ? gameBr : gz ? gameGz : gameHtml);
+    };
+    if (cdnEspera) return void Promise.race([cdnEspera, new Promise((ok) => setTimeout(ok, 8000))]).then(manda, manda);
+    return manda();
   }
   {
-    const md = /^\/(dados-[0-9a-f]{8}\.js)$/.exec(url);
+    const md = /^\/((?:dados|jogo)-[0-9a-f]{8}\.js)$/.exec(url);
     if (md) {
       const d = dadosArq(md[1]);
       if (!d) {
@@ -223,7 +290,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v319', jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v323', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -4622,8 +4689,16 @@ h1{color:#ffc928;font-style:italic}h2{color:#ffc928;margin-top:28px;font-size:19
 }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 function responde(res, st, o) {
-  res.writeHead(st, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS));
-  res.end(JSON.stringify(o));
+  const h = Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS);
+  let b = Buffer.from(String(JSON.stringify(o)));
+  // v323: resposta grande vai compactada (gasta bem menos internet)
+  if (b.length > 900 && res.req && /\bgzip\b/.test(res.req.headers['accept-encoding'] || '')) {
+    b = zlib.gzipSync(b, { level: 6 });
+    h['Content-Encoding'] = 'gzip';
+    h.Vary = 'Accept-Encoding';
+  }
+  res.writeHead(st, h);
+  res.end(b);
 }
 // ---------------- v199: CHAT (Mundo + Amigos) ----------------
 // fica na memória do servidor (reiniciou, começa de novo)
