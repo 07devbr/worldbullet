@@ -18267,7 +18267,7 @@ body.vrOnC #tlFlut{display:none !important}
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v320 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v321 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -27255,7 +27255,7 @@ async function admCorreioTodos() {
    - O servidor diz qual é a versão nova; se a sua for velha, aparece "Atualização disponível" no lobby
      (nunca no meio da partida).
    - O Criador pode avisar todo mundo antes de atualizar: "o servidor vai reiniciar em 3 minutos". */
-const WB_VER = 320;
+const WB_VER = 321;
 const VERS = { nova: 0, rein: 0, modalVisto: 0, salvou: 0 };
 function verCheck(v, rein) {
   if (typeof rein === 'number') reinSet(rein);
@@ -39271,7 +39271,7 @@ function vertPoe(geo, nb, cb) {
 }
 // a casca: só o formato (sem cor, textura nem normal); peças do mesmo tamanho dividem a mesma
 const CASCA = new Map();
-function casca(g) {
+function moldeTiro(g) {
   const p = g.type === 'BoxGeometry' && g.parameters,
     k = p && !(p.widthSegments > 1 || p.heightSegments > 1 || p.depthSegments > 1) ? p.width + '|' + p.height + '|' + p.depth : g.uuid;
   let c = CASCA.get(k);
@@ -39399,7 +39399,7 @@ function bakeStatic(objs) {
     const sai = new Set();
     baked.forEach((m) => {
       m.visible = false;
-      if (usa.has(m)) m.geometry = casca(m.geometry);
+      if (usa.has(m)) m.geometry = moldeTiro(m.geometry);
     });
     for (const o of objs) {
       if (coins.includes(o) || o.userData.nat !== undefined) continue;
@@ -49311,12 +49311,12 @@ function shoot() {
   bloom = Math.min(1, bloom + W.kick * 5);
   muzzleFlash.visible = true;
   muzzleLight.intensity = 4;
-  fx2Muzzle();
-  casca(); // v189
   setTimeout(() => {
     muzzleFlash.visible = false;
     muzzleLight.intensity = 0;
   }, 50);
+  fx2Muzzle();
+  casca(); // v189
   if (ammo[curId] <= 0)
     setTimeout(() => {
       if (!dead) startReload();
@@ -70785,12 +70785,12 @@ function setupTouch() {
     fireTimer = null;
   const knob = document.getElementById('shootKnob');
   const fireStart = () => {
-    shoot();
     if (fireTimer) clearInterval(fireTimer);
     fireTimer = setInterval(() => {
       if (WEAPONS[curId].snd !== 'sniper') shoot(); // pistola, doze, revólver: segurando, atira no ritmo da arma
     }, 30);
     sb.classList.add('fire');
+    shoot();
   };
   const fireStop = () => {
     clearInterval(fireTimer);
