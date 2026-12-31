@@ -18358,6 +18358,61 @@ body:has(#modeSel.open) #vrConta,body:has(.fvScr.open) #vrConta,body:has(#dailyP
 .arsLob.mstP{margin-top:6px}
 #fimRw .mstC .fimCh i{width:20px;height:22px;display:inline-block}
 
+/* v325: jogada da partida e clipe */
+#rpUI.jog .rpTopo,#rpUI.jog .rpBase,#rpUI.jog .rpDica,#rpUI.jog .rpHud,#rpUI.jog .rpArrasta{display:none!important}
+#rpUI .jgTopo{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none}
+#rpUI:not(.jog) .jgTopo,#rpUI:not(.jog) .jgBts{display:none}
+.jgF{display:flex;align-items:center;gap:10px;padding:8px 34px 9px 12px;background:linear-gradient(90deg,#000c,#000a 70%,#0000);border-left:5px solid #ffc83a;clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+.jgF>i{font-style:normal;font-size:28px}
+.jgF small{display:block;font:900 italic 12px system-ui;letter-spacing:1.5px;color:#ffc83a}
+.jgF b{display:block;font:900 22px/1.1 system-ui;color:#fff;text-shadow:0 2px 0 #0008}
+.jgF em{display:block;font:800 12.5px system-ui;color:#ffe9b0;font-style:normal;margin-top:2px}
+.jgTopo.vem .jgF{animation:jgVem .5s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes jgVem{from{transform:translateX(-120%);opacity:0}}
+#rpUI .jgBts{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#rpUI .jgBts button{font:900 13px system-ui;padding:11px 15px}
+#rpUI .jgVid,#rpUI .rpJog{background:linear-gradient(180deg,#ffe066,#ffb300)!important;color:#2a1a00!important}
+#rpUI .rpGrava{background:#c62828cc!important}
+#rpUI.jgFim .jgVid{animation:jgPulsa 1.1s infinite}
+@keyframes jgPulsa{50%{transform:scale(1.07);box-shadow:0 0 18px #ffc83a}}
+body.clOn #rpUI .jgBts,body.clOn #rpUI .rpBase,body.clOn #rpUI .rpTopo{display:none!important}
+#clRec{position:fixed;z-index:9500;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;border-radius:99px;background:#000b;color:#fff;font:900 14px system-ui}
+#clRec i{width:11px;height:11px;border-radius:50%;background:#ff3b30;animation:clPisca 1s infinite}
+@keyframes clPisca{50%{opacity:.25}}
+#clRec button{border:0;border-radius:99px;padding:7px 12px;background:#fff;color:#111;font:900 12px system-ui}
+#jgCard{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:8px 12px;border:0;border-radius:10px;cursor:pointer;text-align:left;color:#2a1a00;background:linear-gradient(100deg,#ffb300,#ffe066 60%,#ffb300);box-shadow:0 2px 0 #8a5a00,0 0 14px #ffc83a55;animation:mm5In .45s both}
+#jgCard i{font-style:normal;font-size:22px}
+#jgCard div{flex:1;min-width:0}
+#jgCard small{display:block;font:900 italic 10px system-ui;letter-spacing:1px;opacity:.8}
+#jgCard b{display:block;font:900 14px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jgCard span{font:900 12px system-ui;background:#2a1a00;color:#ffe066;padding:7px 10px;border-radius:8px;white-space:nowrap}
+.clBox{text-align:center}
+.clOps{display:flex;gap:12px;justify-content:center;margin:10px 0 4px}
+.clOp{flex:1;max-width:190px;border:0;border-radius:12px;padding:14px 10px;background:#ffffff14;color:#fff;box-shadow:inset 0 0 0 1px #ffffff30;cursor:pointer}
+.clOp i{display:block;width:74px;height:42px;margin:6px auto 12px;border-radius:5px;border:3px solid #ffc83a}
+.clOp.pe i{width:32px;height:54px;margin:0 auto 6px}
+.clOp b{display:block;font:900 16px system-ui}
+.clOp small{font:700 11.5px system-ui;color:#fffb}
+.clV{display:block;margin:8px auto;max-width:100%;max-height:min(46vh,300px);border-radius:10px;background:#000}
+.clBts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.clBts .ctOk{flex:1;min-width:140px;text-decoration:none;text-align:center}
+body.rpOn #clEsc.open,body.rpOn #clFim.open{visibility:visible!important}
+/* subiu de nível, baú e avisos esperam o replay acabar */
+body.rpOn #premio,body.rpOn #dailyPanel,body.rpOn #rwP,body.rpOn #anPeq,body.rpOn #ntFesta{visibility:hidden!important;pointer-events:none!important}
+body.clPe #rpUI .rpTags,body.clPe #rpUI .rpFeed,body.clPe #rpUI .rpMira,body.clPe #killIcon,body.clPe #knockIcon{display:none!important}
+
+/* v325: passe de verão */
+#passPanel .psArte span{display:block;width:82px;height:46px;font-size:0;border-radius:7px;overflow:hidden}
+#passPanel .psArte span svg.art{width:82px;height:68px;margin-top:-13px;display:block}
+#passPanel .psAv{display:block;width:46px;height:46px;margin:auto;border-radius:50%;overflow:hidden}
+#passPanel .psAv svg,#passPanel .psAv img{width:46px;height:46px;display:block}
+#passPanel .psBn{display:block;width:82px;height:30px;margin:8px 0;border-radius:6px;background-size:cover;background-position:center}
+#passPanel.verao #passHead b{color:#ffd54a}
+#passPanel.verao .psBar i{background:linear-gradient(90deg,#1fb6c9,#ffc83a,#ff4d5e)!important}
+#passPanel .pvTipo{white-space:nowrap;font-size:10px}
+#passPanel .pvCard{transform:translateY(30px) scale(.84)}
+body:has(#passPanel.open) #vrConta,body:has(#rpUI) #vrConta,body:has(.psPanel.open) #vrConta{visibility:hidden}
+
 </style>
 </head>
 <body>
@@ -18371,7 +18426,7 @@ body:has(#modeSel.open) #vrConta,body:has(.fvScr.open) #vrConta,body:has(#dailyP
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v324 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v325 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18569,6 +18624,6 @@ body:has(#modeSel.open) #vrConta,body:has(.fvScr.open) #vrConta,body:has(#dailyP
 
 <!-- ===== BIBLIOTECA 3D (Three.js) E CÓDIGO DO JOGO ===== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="jogo-a91855f7.js"></script>
+<script src="jogo-60072112.js"></script>
 </body>
 </html>
