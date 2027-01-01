@@ -18924,6 +18924,10 @@ body.tdm #killIcon { top: 52px; }
 body.train #killIcon.show { top: 132px; display: flex; align-items: center; gap: 8px; }
 body.train #killIcon .sk img.skImg { width: 38px; height: 38px; } body.train #killIcon #kiName { display: none; } body.train #killIcon #kiStreak { font-size: 15px; white-space: nowrap; }
 
+  /* v333: fotos 3D nos ícones */
+  .ie img.i3 { height: 1.7em; width: 1.7em; object-fit: contain; vertical-align: middle; filter: drop-shadow(0 1px 2px #000a); }
+  #nadeBtn img.i3b, #gelBtn img.i3b { width: 72%; height: 72%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px #000c); }
+
 </style>
 </head>
 <body>
@@ -18937,7 +18941,7 @@ body.train #killIcon .sk img.skImg { width: 38px; height: 38px; } body.train #ki
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v332 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v333 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -19128,13 +19132,13 @@ body.train #killIcon .sk img.skImg { width: 38px; height: 38px; } body.train #ki
 <button id="relBtn" class="btn qbtn"><span class="qi">🔃</span><small>Recarga</small></button>
 <button id="habBt" class="btn"><span class="hbIc">🌑</span><span class="hbCd"></span></button>
 <button id="holsBtn" class="btn qbtn"><span class="qi">👊</span><small id="holsTxt">Guardar</small></button>
-<button id="nadeBtn" class="btn"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="11" cy="14.5" r="7" fill="#7d8f4a" stroke="#2b3318" stroke-width="1.2"/><rect x="8.5" y="4.5" width="5" height="4" rx="1" fill="#666"/><path d="M13.5 5.5q6 0 6 6" stroke="#ddd" stroke-width="1.8" fill="none"/><circle cx="17" cy="4" r="2" fill="none" stroke="#ddd" stroke-width="1.4"/></svg><span id="nadeN">0</span></button>
+<button id="nadeBtn" class="btn"><svg viewBox="0 0 24 24"><defs><radialGradient id="ngr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b4c86c"/><stop offset=".55" stop-color="#687c37"/><stop offset="1" stop-color="#2b3614"/></radialGradient></defs><ellipse cx="11" cy="15.2" rx="6.6" ry="7.2" fill="url(#ngr)" stroke="#1b220d" stroke-width=".9"/><path d="M4.8 13h12.4M4.7 17.2h12.6M8.8 8.6q-1.6 6.6 0 13.2M13.2 8.6q1.6 6.6 0 13.2" stroke="#1b220d" stroke-width=".8" fill="none" opacity=".75"/><rect x="8.6" y="5" width="4.8" height="3.3" rx=".6" fill="#c3cacf" stroke="#3a4046" stroke-width=".6"/><path d="M13.2 5.4q5.6.6 6 8" stroke="#d5dce0" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="6.3" cy="4.7" r="2.2" fill="none" stroke="#f0dfa0" stroke-width="1"/></svg><span id="nadeN">0</span></button>
 <button id="gelBtn" class="btn" aria-label="Parede de gel"><svg viewBox="0 0 24 24"><path d="M2.8 20.2C3.2 11.6 7.4 7.2 12 7.2s8.8 4.4 9.2 13Z" fill="#c4f1ff" stroke="#3aa6d6" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 16.6c.7-3.6 3-6.2 6-6.6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="16.6" cy="12.6" r="1.1" fill="#fff" opacity=".7"/></svg><span id="gelN">0</span></button>
 <div id="nadeWarn">⚠ GRANADA!</div>
 
 
 <!-- ===== BIBLIOTECA 3D (Three.js) E CÓDIGO DO JOGO ===== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="jogo-84dac1e0.js"></script>
+<script src="jogo-1e0c83bc.js"></script>
 </body>
 </html>
