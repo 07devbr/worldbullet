@@ -290,7 +290,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v328', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v329', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1367,7 +1367,7 @@ async function trocaPersonagens(r) {
           (voltaDm ? ' Os ' + voltaDm + ' 💎 dos personagens comprados com diamante já voltaram pra sua conta.' : '') +
           (bonus ? ' E ganhou +200 💎 de presente pelo transtorno!' : '');
         const item = moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg };
-        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, item)).slice(-50);
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, item)).filter(cxCabe);
       }
       const a2 = await DB.update(a.uid, patch);
       console.log('🔄 troca de personagens', a.uid, 'moedas', moedas, 'dm', voltaDm, 'bônus', bonus);
@@ -1402,7 +1402,7 @@ async function trocaEmotes(r) {
           (moedas ? ' Aqui estão de volta as ' + moedas + ' moedas dos emotes que você tinha comprado.' : '') +
           (voltaDm ? ' Os ' + voltaDm + ' 💎 dos emotes comprados com diamante já voltaram pra sua conta.' : '');
         const item = moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg };
-        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, item)).slice(-50);
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, item)).filter(cxCabe);
       }
       const a2 = await DB.update(a.uid, patch);
       console.log('🔄 troca de emotes', a.uid, 'moedas', moedas, 'dm', voltaDm);
@@ -1431,7 +1431,7 @@ async function trocaBandeirao(r) {
           patch.itens_pagos = arr(a.itens_pagos).filter((k) => k !== 'e:bandeirao');
         }
         const msg = '🔄 O emote Bandeirão saiu do jogo (ficou só o Bandeirão WB). ' + (pagou ? 'Os 199 💎 que você pagou já voltaram pra sua conta.' : 'Aqui estão 3500 moedas pra você trocar por outra coisa.') + ' Tem 5 danças novas na loja de diamantes!';
-        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, pagou ? { tipo: 'msg', msg } : { tipo: 'moedas', n: 3500, msg })).slice(-50);
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, pagou ? { tipo: 'msg', msg } : { tipo: 'moedas', n: 3500, msg })).filter(cxCabe);
       }
       const a2 = await DB.update(a.uid, patch);
       if (tinha) console.log('🔄 Bandeirão devolvido', a.uid, pagou ? '199 dm' : '3500 moedas');
@@ -1455,7 +1455,7 @@ async function trocaPets(r) {
         patch = { eventos: arr(a.eventos).concat('mig307').slice(-200) };
       if (moedas) {
         const msg = '🐕 Os pets mudaram: agora o pet do jogo é o Caramelo, de graça pra todo mundo. Aqui estão de volta as ' + moedas + ' moedas dos pets que você tinha comprado.';
-        patch.caixa = arr(a.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: moedas, msg }).slice(-50);
+        patch.caixa = arr(a.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: moedas, msg }).filter(cxCabe);
       }
       const a2 = await DB.update(a.uid, patch);
       if (moedas) console.log('🐕 pets devolvidos', a.uid, moedas);
@@ -1485,7 +1485,7 @@ async function trocaPers308(r) {
       }
       if (moedas || pagouLuel) {
         const msg = '🌑 Agora só tem o Luel no jogo, de graça pra todo mundo, com a habilidade Domínio do Eclipse. Personagens novos vão chegar!' + (moedas ? ' Aqui estão de volta as ' + moedas + ' moedas dos personagens que você tinha comprado.' : '') + (pagouLuel ? ' Os 399 💎 que você pagou no Luel já voltaram pra sua conta.' : '');
-        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg })).slice(-50);
+        patch.caixa = arr(a.caixa).concat(Object.assign({ id: novoId(), de: 'WorldBullet', t: Date.now() }, moedas ? { tipo: 'moedas', n: moedas, msg } : { tipo: 'msg', msg })).filter(cxCabe);
       }
       const a2 = await DB.update(a.uid, patch);
       if (moedas || pagouLuel) console.log('🌑 personagens devolvidos', a.uid, moedas, pagouLuel ? '399 dm' : '');
@@ -1732,8 +1732,13 @@ async function lapide(uid, nome, por) {
 }
 const sem = (a, x) => arr(a).filter((y) => y !== x);
 const com = (a, x, max) => (arr(a).includes(x) ? arr(a) : arr(a).concat(x).slice(-max));
+// v334: correio cheio (50) tira os mais velhos, mas nunca um diamante que ainda não foi coletado
+function cxCabe(x, i, L) {
+  return !!x && (x.tipo === 'dm' || i >= L.length - 50);
+}
 async function daPresente(r, item, de) {
-  const caixa = arr(r.caixa).concat(Object.assign({ id: novoId(), de, t: Date.now() }, item)).slice(-50);
+  r = (await DB.get(r.uid).catch(() => null)) || r; // v334: o correio de agora (não o de quando a pessoa entrou)
+  const caixa = arr(r.caixa).concat(Object.assign({ id: novoId(), de, t: Date.now() }, item)).filter(cxCabe);
   await DB.update(r.uid, { caixa });
   avisa(r.uid, { t: 'ct' });
 }
@@ -2319,13 +2324,16 @@ async function skinsPub() {
   return M;
 }
 // skin que ainda está guardada não entra na conta sozinha (só se o Criador mandou, ou se ela já saiu um dia)
-function skinsTira(r, perfil) {
+// v334: skins de arma que só saem por nível (quem coletou o prêmio do 70, do 90 ou do 100 fica com ela)
+const SKIN_NV = { ar2_sentinela: 70, sr2_soberana: 90, ar1_centenaria: 100 };
+function skinsTira(r, perfil, stats) {
+  const nvT = arr(obj(stats).nvT);
   const c = SKC.v;
   if (!c || !perfil || !Array.isArray(perfil.owned)) return [];
   const velho = new Set(arr(obj(r.perfil).owned)),
     pagos = arr(r.itens_pagos),
     pres = PRESENTE_ITENS.get(r.uid) || [];
-  const tira = perfil.owned.filter((id) => typeof id === 'string' && SKIN_ID.test(id) && !velho.has(id) && !c.on[id] && !c.ja.includes(id) && !pagos.includes('g:' + id) && !pres.includes(id));
+  const tira = perfil.owned.filter((id) => typeof id === 'string' && SKIN_ID.test(id) && !velho.has(id) && !c.on[id] && !c.ja.includes(id) && !pagos.includes('g:' + id) && !pres.includes(id) && !(SKIN_NV[id] && nvT.includes(SKIN_NV[id])));
   if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
   return tira;
 }
@@ -2416,7 +2424,7 @@ const mudoAte = (r) =>
   }, 0);
 // v169: correio se limpa sozinho — presente/mensagem com mais de 20 dias some
 const CORREIO_MS = 20 * 864e5;
-const caixaValida = (cx) => arr(cx).filter((x) => x && (!x.t || Date.now() - x.t < CORREIO_MS));
+const caixaValida = (cx) => arr(cx).filter((x) => x && (x.tipo === 'dm' || !x.t || Date.now() - x.t < CORREIO_MS)); // v334: diamante não vence
 // v168: EVENTOS DE RECARGA configuráveis pelo Painel do Criador (guardados em config 'recargas').
 // Conta os diamantes comprados (pedidos pagos) dentro do período de cada evento e libera os prêmios.
 // Itens entram em itens_pagos (nunca se perdem); moedas vão pro correio. Quem pegou fica marcado em
@@ -3001,7 +3009,7 @@ async function entregaGlobais(r) {
       if (!nv.length) return a;
       const caixa = arr(a.caixa)
         .concat(nv.map((x) => Object.assign({ id: novoId(), de: x.de || 'WorldBullet', t: Date.now() }, x.item)))
-        .slice(-50);
+        .filter(cxCabe);
       const a2 = await DB.update(a.uid, { caixa, eventos: ja.concat(nv.map((x) => 'cg:' + x.id)).slice(-200) });
       return a2 || Object.assign(a, { caixa });
     });
@@ -3149,7 +3157,7 @@ const API = {
     const tira = r.admin ? [] : exclusivosTira(r, b.perfil);
     if (!r.admin) {
       await skinsCfg().catch(() => {});
-      tira.push(...skinsTira(r, b.perfil)); // v327
+      tira.push(...skinsTira(r, b.perfil, b.stats)); // v327
       const tl = lojaConfere(r, b.perfil, b.stats); // v266: loja segura
       if (tl.length) {
         tira.push(...tl);
@@ -3628,19 +3636,30 @@ const API = {
     const r = await quem(b),
       cx = arr(r.caixa),
       ids = b.id === '*' ? null : [String(b.id || '')];
-    const fica = ids ? cx.filter((x) => !ids.includes(String(x.id))) : [];
+    const fica = cx.filter((x) => x && (x.tipo === 'dm' || (ids && !ids.includes(String(x.id))))); // v334: diamante não vai pro lixo
     if (fica.length !== cx.length) await DB.update(r.uid, { caixa: fica });
     return { ok: true, caixa: caixaValida(fica) };
   },
   async resgatar(b) {
-    const r = await quem(b),
+    const r0 = await quem(b);
+    // v334: um resgate por vez na mesma fila dos diamantes (dois toques juntos não entregam em dobro)
+    return filaDm(r0.uid, async () => {
+    const r = (await DB.get(r0.uid)) || r0,
       cx = caixaValida(r.caixa),
       pega = b.id === '*' ? cx : cx.filter((x) => x.id === b.id);
     if (!pega.length) return { itens: [] };
     const patchCx = { caixa: cx.filter((x) => !pega.includes(x)) },
       skG = pega.filter((x) => x.tipo === 'item' && x.cat === 'g' && SKIN_ID.test(String(x.item))).map((x) => 'g:' + x.item);
     if (skG.length) patchCx.itens_pagos = [...new Set(arr(r.itens_pagos).concat(skG))]; // v327
-    await DB.update(r.uid, patchCx);
+    // v334: diamante que o Criador mandou: entra no saldo ao coletar, uma vez só por presente
+    const jaDm = new Set(arr(r.eventos).filter((x) => String(x).startsWith('dmc:'))),
+      dms = pega.filter((x) => x.tipo === 'dm' && !jaDm.has('dmc:' + x.id)),
+      dm = dms.reduce((t, x) => t + n0(x.n), 0);
+    if (dm) {
+      patchCx.diamantes = n0(r.diamantes) + dm;
+      patchCx.eventos = arr(r.eventos).filter((x) => !jaDm.has(x)).concat([...jaDm].slice(-8), dms.map((x) => 'dmc:' + x.id)).slice(-200);
+    }
+    const r2 = await DB.update(r.uid, patchCx);
     const mo = pega.reduce((t, x) => t + (x.tipo === 'moedas' ? n0(x.n) : 0), 0);
     if (mo) PRESENTE_MOEDAS.set(r.uid, (PRESENTE_MOEDAS.get(r.uid) || 0) + mo);
     const its = pega.filter((x) => x.tipo === 'item').map((x) => String(x.item)); // v266: item de presente não conta como "comprado"
@@ -3652,7 +3671,8 @@ const API = {
       const q = PRESENTE_PONTOS.get(r.uid) || {};
       PRESENTE_PONTOS.set(r.uid, { rp: n0(q.rp) + pr, st4: n0(q.st4) + ps });
     }
-    return { itens: pega };
+    return dm ? { itens: pega, diamantes: n0((r2 || patchCx).diamantes) } : { itens: pega };
+    });
   },
   // ---------- loja de diamantes ----------
   async loja(b) {
@@ -3826,7 +3846,7 @@ const API = {
           { id: novoId(), de, t, tipo: 'item', cat: 'a', item: 'av_brinde27', nome: 'Brinde 2027' },
           naHora ? { id: novoId(), de, t, tipo: 'item', cat: 'b', item: 'bn_tavala27', nome: 'Eu tava lá 2027' } : [],
         )
-        .slice(-50);
+        .filter(cxCabe);
       await DB.update(r.uid, { caixa });
       avisa(r.uid, { t: 'ct' });
       console.log('🎆 presente da virada', r.uid, naHora ? '(na hora)' : '');
@@ -3871,7 +3891,7 @@ const API = {
           { id: novoId(), de, t, tipo: 'item', cat: 'a', item: 'av_gorro26', nome: 'Gorro de Natal 2026' },
           { id: novoId(), de, t, tipo: 'item', cat: 'b', item: 'bn_feliz_natal26', nome: 'Feliz Natal 2026' },
         )
-        .slice(-50);
+        .filter(cxCabe);
       await DB.update(r.uid, { caixa });
       avisa(r.uid, { t: 'ct' });
       console.log('🎄 presente de Natal', r.uid);
@@ -4028,7 +4048,7 @@ const API = {
       let patch = { eventos: marca };
       if (cat === 'm') {
         // moedas: chegam no correio
-        const caixa = arr(r.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: +id, msg: '💎 Prêmio do evento de recarga ' + ev.nome }).slice(-50);
+        const caixa = arr(r.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: +id, msg: '💎 Prêmio do evento de recarga ' + ev.nome }).filter(cxCabe);
         patch.caixa = caixa;
       } else if (!arr(r.itens_pagos).includes(T.k)) patch.itens_pagos = arr(r.itens_pagos).concat(T.k);
       const r2 = await DB.update(r.uid, patch);
@@ -4076,7 +4096,7 @@ const API = {
         marca = 'fe:' + ev.id + ':' + i;
       if (/^[sf]:/.test(k)) patch.itens_pagos = arr(r.itens_pagos).concat(marca + ':' + k); // selos e fichas: o jogo entrega (e confere se faltou)
       else patch.itens_pagos = arr(r.itens_pagos).concat(k.startsWith('m:') ? marca : [marca, k]);
-      if (k.startsWith('m:')) patch.caixa = arr(r.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: +k.slice(2), msg: '🛒 Você levou no ' + ev.nome }).slice(-50);
+      if (k.startsWith('m:')) patch.caixa = arr(r.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: +k.slice(2), msg: '🛒 Você levou no ' + ev.nome }).filter(cxCabe);
       const r2 = Object.assign({}, r, patch, (await DB.update(r.uid, patch)) || {});
       if (k.startsWith('m:')) avisa(r.uid, { t: 'ct' });
       console.log('🛒 feirão', r.uid, ev.id, k, E.preco);
@@ -4853,11 +4873,15 @@ const API = {
     } else if (ac === 'diamantes') {
       const n = Math.trunc(+b.n);
       if (!n || Math.abs(n) > 1e6) throw new Erro(400, 'Quantidade inválida.');
-      await filaDm(a.uid, async () => {
-        const r = await DB.get(a.uid);
-        await DB.update(a.uid, { diamantes: Math.max(0, n0(r.diamantes) + n) });
-      });
-      avisa(a.uid, { t: 'ct', dm: n > 0 ? { n } : null });
+      // v334: mandou = chega no correio e entra no saldo quando a pessoa coleta; negativo = tira na hora
+      if (n > 0) await filaDm(a.uid, () => daPresente(a, { tipo: 'dm', n, msg }, de));
+      else {
+        await filaDm(a.uid, async () => {
+          const r = await DB.get(a.uid);
+          await DB.update(a.uid, { diamantes: Math.max(0, n0(r.diamantes) + n) });
+        });
+        avisa(a.uid, { t: 'ct' });
+      }
     } else if (ac === 'msg') {
       if (!msg) throw new Erro(400, 'Escreva a mensagem.');
       await daPresente(a, { tipo: 'msg', msg }, de);
