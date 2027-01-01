@@ -18765,6 +18765,203 @@ body #feed .fd.skAb .vb, body.hpOn #feed .fd.skAb .vb, .fd.skAb .vb { font-style
 .fvBanner .fvBanSk { position: absolute; right: 3%; top: 50%; width: 46%; aspect-ratio: 2; transform: translateY(-50%); font-size: 0; }
 .fvBanSk .aFo svg { width: 100%; filter: drop-shadow(0 6px 10px #0009); }
 
+/* ===== v328: ROYALE ===== */
+#fvRoy.ry { --k: min(calc(100vh / 360), calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 760)); --rc: #ffc83a; --ouro: linear-gradient(180deg, #fff2b8, #ffc83a 48%, #e8901a);
+  display: none; grid-template-columns: calc(70 * var(--k)) minmax(0, 1fr) calc(302 * var(--k)); grid-template-rows: calc(38 * var(--k)) minmax(0, 1fr); gap: 0; color: #fff; overflow: hidden; background: #0a0912; font-family: var(--ffF, 'Arial Narrow', system-ui, sans-serif);
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); box-sizing: border-box; }
+#fvRoy.ry.open { display: grid; }
+#fvRoy.ry > * { min-width: 0; min-height: 0; }
+.ryCena { position: absolute; inset: 0; background: center / cover no-repeat; }
+.ryCena::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #06050ce6 0, #06050c33 16%, #06050c00 34%, #06050c55 58%, #06050cd9 74%), linear-gradient(180deg, #06050c99 0, #06050c00 26%, #06050c00 62%, #06050cb3 100%); }
+/* topo */
+#fvRoy.ry .fvScrTop { grid-column: 2 / 4; grid-row: 1; position: relative; z-index: 6; display: flex; align-items: center; justify-content: flex-end; gap: calc(7 * var(--k)); padding: 0; background: none; border: 0; }
+#fvRoy.ry .fvScrT { display: none; }
+.rySaldo { display: flex; gap: calc(6 * var(--k)); font: 800 calc(13 * var(--k)) / 1 system-ui, sans-serif; }
+.rySaldo span { display: inline-flex; align-items: center; gap: calc(5 * var(--k)); height: calc(26 * var(--k)); padding: 0 calc(11 * var(--k)) 0 calc(8 * var(--k)); border-radius: 99px; background: #06050cc9; box-shadow: inset 0 0 0 1px #ffffff2b; white-space: nowrap; }
+.rySaldo .uiIw, .rySaldo .uiI { width: calc(15 * var(--k)); height: calc(15 * var(--k)); padding: 0; background: none; box-shadow: none; }
+.rySaldo .uiI { fill: #ffd23c; }
+.rySe { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; flex: none; }
+.rySaldo .rySe { width: calc(19 * var(--k)); height: calc(19 * var(--k)); }
+.ryAju { width: calc(26 * var(--k)); height: calc(26 * var(--k)); padding: 0; border: 0; border-radius: 50%; background: #06050cc9; box-shadow: inset 0 0 0 1px #ffffff40; color: #fff; font: 900 calc(14 * var(--k)) / 1 system-ui, sans-serif; cursor: pointer; }
+#fvRoy.ry .fvScrX { width: calc(54 * var(--k)); height: 100%; border: 0; border-radius: 0; font-size: calc(18 * var(--k)); font-weight: 900; background: linear-gradient(180deg, #ffce4a, #d98512); color: #2a1600; clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); }
+/* eventos */
+.ryAbas { grid-column: 1; grid-row: 1 / 3; position: relative; z-index: 5; display: flex; flex-direction: column; gap: calc(7 * var(--k)); padding: calc(8 * var(--k)) calc(6 * var(--k)); overflow: auto; scrollbar-width: none; background: linear-gradient(90deg, #06050ce0, #06050c8c); }
+.ryAbas::-webkit-scrollbar, .ryPr::-webkit-scrollbar { display: none; }
+.ryAba { flex: none; position: relative; width: 100%; height: calc(56 * var(--k)); padding: 0; border: 0; border-radius: calc(7 * var(--k)); overflow: hidden; color: #fff; cursor: pointer; background: #14121f; box-shadow: inset 0 0 0 1px #ffffff2e; opacity: .82; }
+.ryAba > * { pointer-events: none; }
+.ryAf { position: absolute; inset: 0; background: center / 250% auto no-repeat; }
+.ryAf::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0000 30%, #06050ce6 86%); }
+.ryAba .aFo, .ryAba .ryImg { position: absolute; inset: calc(4 * var(--k)) calc(3 * var(--k)) calc(17 * var(--k)); }
+.ryAba .aFo svg { width: 122%; filter: drop-shadow(0 1px 2px #000c); }
+.ryAba > b { position: absolute; left: calc(3 * var(--k)); right: calc(3 * var(--k)); bottom: calc(4 * var(--k)); font: 900 italic calc(10 * var(--k)) / 1 var(--ffF, system-ui); text-align: center; text-transform: uppercase; text-shadow: 0 1px 2px #000, 0 0 4px #000; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ryAba > i { position: absolute; left: 0; top: 0; padding: calc(2 * var(--k)) calc(5 * var(--k)); border-radius: 0 0 calc(6 * var(--k)) 0; background: #e8452e; font: 900 calc(8 * var(--k)) / 1.1 system-ui, sans-serif; }
+.ryAba > i.gr { background: #22b45e; }
+.ryAba.on { opacity: 1; box-shadow: 0 0 0 calc(2 * var(--k)) var(--ac), 0 0 calc(14 * var(--k)) color-mix(in srgb, var(--ac) 55%, #0000); }
+.ryAba.on > b { color: color-mix(in srgb, var(--ac) 55%, #fff); }
+/* palco */
+.ryPalco { grid-column: 2; grid-row: 1 / 3; position: relative; z-index: 2; }
+#fvRoy .ryPalco .pvPalco { position: absolute; inset: calc(34 * var(--k)) 0 calc(56 * var(--k)); width: auto; height: auto; background: none; --ir: var(--rc); }
+#fvRoy .ryPalco .pvInfo, #fvRoy .ryPalco .pvDica, #fvRoy .ryPalco .pvEmo, #fvRoy .ryPalco .r3Raios { display: none !important; }
+#fvRoy .ryPalco .pvFundo { background: none; }
+#fvRoy .ryPalco .r3Luz { opacity: .55; }
+.ryTit { position: absolute; z-index: 3; left: calc(12 * var(--k)); top: calc(9 * var(--k)); right: calc(6 * var(--k)); pointer-events: none; }
+.ryTit h2 { margin: 0; font: 900 italic calc(27 * var(--k)) / 1.02 var(--ffF, system-ui); text-transform: uppercase; padding-right: .15em; color: #fff; text-shadow: 0 calc(1 * var(--k)) 0 #0009, 0 calc(3 * var(--k)) calc(8 * var(--k)) #000b; text-wrap: balance; }
+.ryTit div { display: flex; gap: calc(5 * var(--k)); margin-top: calc(5 * var(--k)); }
+.ryTit div span:not(.uiIw) { display: inline-flex; align-items: center; gap: calc(4 * var(--k)); padding: calc(3 * var(--k)) calc(9 * var(--k)); border-radius: calc(4 * var(--k)); background: var(--rc); color: #150c02; font: 800 calc(10.5 * var(--k)) / 1.15 system-ui, sans-serif; }
+.ryTit div .tp { background: #06050cc9 !important; color: #fff !important; box-shadow: inset 0 0 0 1px #ffffff40; }
+.ryTit .uiI { width: calc(11 * var(--k)); height: calc(11 * var(--k)); fill: #fff; }
+.ryPlaca { --c: #9fb0c6; position: absolute; z-index: 4; left: calc(12 * var(--k)); right: calc(8 * var(--k)); bottom: calc(9 * var(--k)); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: calc(10 * var(--k)); align-items: end; pointer-events: none; }
+.r-r { --c: #3f9bff; } .r-e { --c: #a65cff; } .r-l { --c: #ffb02e; }
+.ryPlaca.r-r { --c: #3f9bff; } .ryPlaca.r-e { --c: #b06cff; } .ryPlaca.r-l { --c: #ffb02e; }
+.ryPlaca > * { grid-column: 1; }
+.ryRar { justify-self: start; padding: calc(2.5 * var(--k)) calc(13 * var(--k)) calc(2.5 * var(--k)) calc(7 * var(--k)); font: 900 italic calc(10.5 * var(--k)) / 1.15 var(--ffF, system-ui); background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 35%, #0000)); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); text-shadow: 0 1px 2px #0009; }
+.ryPlaca h3 { margin: calc(2 * var(--k)) 0 0; font: 900 italic calc(21 * var(--k)) / 1.05 var(--ffF, system-ui); text-shadow: 0 1px 0 #000a, 0 0 10px #000c; text-wrap: balance; }
+.ryPlaca small { font: 700 calc(11 * var(--k)) / 1.25 system-ui, sans-serif; color: #dfe7f2; text-shadow: 0 1px 2px #000; }
+.ryFx { display: flex; flex-wrap: wrap; gap: calc(4 * var(--k)); margin-top: calc(4 * var(--k)); }
+.ryFx > span { padding: calc(3 * var(--k)) calc(7 * var(--k)); border-radius: calc(4 * var(--k)); background: #06050cb8; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, #0000); font: 700 calc(9.5 * var(--k)) / 1.1 system-ui, sans-serif; }
+.ryFx .atChip { display: inline-flex; align-items: center; gap: calc(4 * var(--k)); }
+.ryPlaca .ryAc { grid-column: 2; grid-row: 1 / 6; display: flex; flex-direction: column; gap: calc(5 * var(--k)); pointer-events: auto; }
+.ryAc button { display: flex; align-items: center; justify-content: center; gap: calc(5 * var(--k)); min-height: calc(32 * var(--k)); padding: 0 calc(13 * var(--k)); border: 0; border-radius: calc(6 * var(--k)); font: 800 calc(12 * var(--k)) / 1 system-ui, sans-serif; color: #fff; background: #0b0a14d9; box-shadow: inset 0 0 0 1px #ffffff40; cursor: pointer; white-space: nowrap; }
+.ryAc .tr { background: linear-gradient(180deg, #ff6a4a, #b81c18); box-shadow: inset 0 0 0 1px #ffb49a88, 0 2px 0 #0008; }
+.ryAc .ok { background: linear-gradient(180deg, #3fd07a, #14854a); box-shadow: inset 0 0 0 1px #b9ffd266; }
+.ryAc .ok.foi { background: #143a22; color: #7bf09c; }
+.ryAc .sem { filter: saturate(.35) brightness(.72); }
+.ryAc .evIc { width: calc(15 * var(--k)); height: calc(15 * var(--k)); color: #ffd66b; }
+.ryAc .rySe { width: calc(16 * var(--k)); height: calc(16 * var(--k)); }
+.ryAc button:active, .ryBt button:active { transform: scale(.97); }
+/* lado */
+.ryLado { grid-column: 3; grid-row: 2; position: relative; z-index: 4; display: flex; flex-direction: column; gap: calc(5 * var(--k)); margin: calc(4 * var(--k)) calc(8 * var(--k)) calc(8 * var(--k)) 0; padding: calc(7 * var(--k)) calc(9 * var(--k)) calc(9 * var(--k)); border-radius: calc(10 * var(--k)); background: linear-gradient(180deg, #171525f0, #0c0b15f5); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 55%, #0000), 0 8px 30px #0009; }
+.ryH { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: calc(8 * var(--k)); }
+.ryH b { font: 900 italic calc(14 * var(--k)) / 1 var(--ffF, system-ui); text-transform: uppercase; color: color-mix(in srgb, var(--rc) 45%, #fff); white-space: nowrap; }
+.ryH small { font: 700 calc(10.5 * var(--k)) / 1.1 system-ui, sans-serif; color: #b9c3d3; text-align: right; }
+.ryH small b { font: 900 calc(12 * var(--k)) / 1 system-ui, sans-serif; color: #ffd66b; }
+.ryH small u { text-decoration: none; color: #1f1200; background: var(--ouro); padding: calc(2 * var(--k)) calc(7 * var(--k)); border-radius: 99px; font-weight: 900; }
+.ryH .uiI { width: 1em; height: 1em; fill: #ffd23c; vertical-align: -.12em; }
+.ryPr { flex: none; display: flex; gap: calc(5 * var(--k)); height: calc(58 * var(--k)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin: 0 calc(-9 * var(--k)); padding: 0 calc(9 * var(--k)); }
+.ryP { --c: #9fb0c6; flex: none; position: relative; width: calc(76 * var(--k)); height: 100%; padding: 0; border: 0; border-radius: calc(6 * var(--k)); overflow: hidden; color: #fff; cursor: pointer; background: linear-gradient(165deg, color-mix(in srgb, var(--c) 70%, #000), color-mix(in srgb, var(--c) 18%, #0b0a14) 80%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, #0000); }
+.ryP.r-r { --c: #3f9bff; } .ryP.r-e { --c: #a65cff; } .ryP.r-l { --c: #ffb02e; }
+.ryP .aFo, .ryP .ryImg { position: absolute; inset: calc(3 * var(--k)) calc(3 * var(--k)) calc(16 * var(--k)); }
+.ryP > i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(15 * var(--k)); display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--k)); background: #06050cbf; font: 900 calc(10.5 * var(--k)) / 1 system-ui, sans-serif; font-style: normal; }
+.ryP .rySe { width: calc(12 * var(--k)); height: calc(12 * var(--k)); }
+.ryP.da > i { background: linear-gradient(180deg, #ff6a4a, #b81c18); }
+.ryP.foi { opacity: .6; } .ryP .ck { color: #7bf09c; }
+.ryP.ve { box-shadow: inset 0 0 0 calc(2 * var(--k)) #fff; }
+/* cartas */
+.ryFila { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1.42fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: calc(6 * var(--k)); perspective: 900px; }
+.ryC { --c: #7f8ca0; position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.ryC.r-r { --c: #3f9bff; } .ryC.r-e { --c: #a65cff; } .ryC.r-l { --c: #ffb02e; }
+.ryC.g { grid-row: 1 / 3; }
+.ryIn { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform .34s cubic-bezier(.3, .9, .4, 1.15); }
+.ryFr, .ryVs { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: calc(7 * var(--k)); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.ryFr { background: radial-gradient(90% 60% at 50% 34%, color-mix(in srgb, var(--c) 78%, #fff 6%), color-mix(in srgb, var(--c) 30%, #0b0a14) 72%, #0b0a14); box-shadow: inset 0 0 0 calc(1.5 * var(--k)) color-mix(in srgb, var(--c) 82%, #fff 10%), inset 0 0 0 calc(3.5 * var(--k)) #0b0a1466; }
+.ryVs { transform: rotateY(180deg); background: repeating-linear-gradient(135deg, #1d1a2c 0 calc(5 * var(--k)), #242036 0 calc(10 * var(--k))); box-shadow: inset 0 0 0 calc(1.5 * var(--k)) var(--rc), inset 0 0 0 calc(4 * var(--k)) #0b0a14; }
+.ryVs::after { content: ''; position: absolute; inset: 24% 12%; background: var(--a-logo) center / contain no-repeat; opacity: .92; }
+.ryC.costas .ryIn { transform: rotateY(180deg); }
+.ryC .aFo, .ryC .ryImg, .ryC .ryIco { position: absolute; inset: calc(6 * var(--k)) calc(5 * var(--k)) calc(19 * var(--k)); }
+.ryC .aFo svg { width: 112%; filter: drop-shadow(0 calc(2 * var(--k)) calc(3 * var(--k)) #000a); }
+.ryImg { display: flex; align-items: center; justify-content: center; border-radius: calc(4 * var(--k)); overflow: hidden; }
+.ryImg > *, .ryImg svg, .ryImg img { width: 100%; height: 100%; object-fit: contain; }
+.ryImg .bnPv { display: block; background-size: cover; background-position: center; height: 62%; border-radius: calc(3 * var(--k)); }
+.ryIco { display: flex; align-items: center; justify-content: center; }
+.ryIco svg { width: auto; height: 82%; max-width: 100%; aspect-ratio: 1; filter: drop-shadow(0 2px 3px #000a); }
+.ryIco.crt svg { aspect-ratio: .75; }
+.ryIco.moe .uiI { fill: #ffd23c; } .ryIco.fic .evIc { color: #ff9a3a; }
+.ryNm, .ryN { position: absolute; left: calc(5 * var(--k)); right: calc(5 * var(--k)); bottom: calc(5 * var(--k)); text-align: center; font: 800 calc(9 * var(--k)) / 1.05 system-ui, sans-serif; text-shadow: 0 1px 2px #000, 0 0 3px #000; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ryN { font: 900 calc(12 * var(--k)) / 1 system-ui, sans-serif; }
+.ryC.g .aFo, .ryC.g .ryImg, .ryC.g .ryIco { inset: calc(22 * var(--k)) calc(5 * var(--k)) calc(34 * var(--k)); }
+.ryC.g .aFo svg { width: 150%; transform: translate(-50%, -50%) rotate(-34deg); }
+.ryC.g .ryIco svg { height: 68%; }
+.ryC.g .ryNm { bottom: calc(9 * var(--k)); font-size: calc(12.5 * var(--k)); } .ryC.g .ryN { bottom: calc(11 * var(--k)); font-size: calc(19 * var(--k)); }
+.rySl { position: absolute; right: calc(3 * var(--k)); top: calc(3 * var(--k)); display: flex; align-items: center; gap: calc(1.5 * var(--k)); padding: calc(1.5 * var(--k)) calc(3 * var(--k)) calc(1.5 * var(--k)) calc(4 * var(--k)); border-radius: 99px; background: #06050cc9; font: 900 calc(8.5 * var(--k)) / 1 system-ui, sans-serif; font-style: normal; }
+.rySl .rySe { width: calc(9.5 * var(--k)); height: calc(9.5 * var(--k)); }
+.ryC.g .rySl { right: calc(5 * var(--k)); top: calc(24 * var(--k)); font-size: calc(11 * var(--k)); } .ryC.g .rySl .rySe { width: calc(13 * var(--k)); height: calc(13 * var(--k)); }
+.ryPx { position: absolute; z-index: 2; left: calc(-3 * var(--k)); top: calc(5 * var(--k)); padding: calc(3 * var(--k)) calc(10 * var(--k)) calc(3 * var(--k)) calc(6 * var(--k)); background: var(--ouro); color: #2a1600; font: 900 calc(9.5 * var(--k)) / 1 system-ui, sans-serif; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.ryC.g .ryFr::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(80% 60% at 50% 40%, #ffffff5c, #ffffff00 75%); animation: ryPulso 1.7s ease-in-out infinite; }
+.ryC.r-l .ryFr::after, .ryC.r-e .ryFr::after { content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 46%; background: linear-gradient(90deg, #fff0, #ffffff6b 50%, #fff0); transform: translateX(-140%) skewX(-22deg); animation: ryBrilho 3.2s ease-in-out infinite; }
+.ryC.anda { animation: ryAnda .3s cubic-bezier(.2, .9, .3, 1) both; }
+.ryC.g.anda { animation: ryCresce .32s cubic-bezier(.2, 1.3, .4, 1) both; }
+.ryC.sai { animation: rySai .42s cubic-bezier(.5, 0, .8, .4) both; z-index: 5; pointer-events: none; }
+.ryC.brilha .ryFr { animation: ryAcende .7s ease-out; }
+.ryC.ve .ryFr { box-shadow: inset 0 0 0 calc(2 * var(--k)) #fff, inset 0 0 0 calc(4 * var(--k)) #0b0a1466; }
+@keyframes ryPulso { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes ryBrilho { 0%, 52% { transform: translateX(-140%) skewX(-22deg); } 100% { transform: translateX(300%) skewX(-22deg); } }
+@keyframes ryAnda { from { transform: translateX(calc(40 * var(--k))); opacity: .3; } }
+@keyframes ryCresce { from { transform: translateX(calc(30 * var(--k))) scale(.72); opacity: .4; } }
+@keyframes rySai { 0% { transform: none; } 32% { transform: translateY(calc(-9 * var(--k))) scale(1.09); filter: brightness(1.7); } 100% { transform: translate(calc(-120 * var(--k)), calc(-70 * var(--k))) scale(.24) rotate(-12deg); opacity: 0; filter: brightness(2); } }
+@keyframes ryAcende { 0% { filter: brightness(3); } 100% { filter: none; } }
+/* botões */
+.ryBt { flex: none; display: flex; gap: calc(8 * var(--k)); }
+.ryBt button, .ryRes .ryB1 { position: relative; flex: 1 1 0; min-height: calc(40 * var(--k)); padding: 0 calc(8 * var(--k)); border: 0; border-radius: calc(8 * var(--k)); color: #2a1600; background: var(--ouro); box-shadow: 0 calc(3 * var(--k)) 0 #0008, inset 0 1px 0 #fff9; font: 900 italic calc(16 * var(--k)) / 1.05 var(--ffF, system-ui); cursor: pointer; }
+.ryBt button small { display: block; font: 800 calc(12 * var(--k)) / 1.15 system-ui, sans-serif; font-style: normal; }
+.ryBt .uiI { width: 1em; height: 1em; fill: currentColor; vertical-align: -.12em; }
+.ryBt .ryBT { flex: 1.35 1 0; background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 40%, #fff), var(--rc) 50%, color-mix(in srgb, var(--rc) 62%, #30000a)); color: #1a0a02; }
+.ryBt em { position: absolute; right: calc(-4 * var(--k)); top: calc(-7 * var(--k)); padding: calc(3 * var(--k)) calc(6 * var(--k)); border-radius: calc(5 * var(--k)); background: #e8281e; color: #fff; font: 900 calc(10 * var(--k)) / 1 system-ui, sans-serif; font-style: normal; transform: rotate(5deg); }
+.ryBt .livre { background: linear-gradient(180deg, #c9ffdc, #3fd97a 48%, #119a4c); color: #00290f; }
+.ryBt .sem { filter: grayscale(.75) brightness(.66); }
+/* Feirão */
+.ryIt { flex: none; display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); grid-auto-rows: calc(46 * var(--k)); gap: calc(5 * var(--k)); }
+.ryC.mini .aFo, .ryC.mini .ryImg, .ryC.mini .ryIco { inset: calc(4 * var(--k)); }
+.ryC.mini .ryNm { display: none; }
+.ryC.mini .ryN { bottom: calc(3 * var(--k)); font-size: calc(10 * var(--k)); text-align: right; }
+.ryC.mini .ryFr::after { animation: none; content: none; }
+.ryC.mini.nab .ryFr { box-shadow: inset 0 0 0 calc(2 * var(--k)) var(--rc), 0 0 calc(9 * var(--k)) color-mix(in srgb, var(--rc) 70%, #0000); }
+.ryC.mini.foi .ryFr { filter: grayscale(.7) brightness(.45); }
+.ryC.mini.foi::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #7bf09c; font: 900 calc(24 * var(--k)) / 1 system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
+.ryPri { position: absolute; z-index: 2; left: 50%; top: calc(-4 * var(--k)); transform: translateX(-50%); padding: calc(1.5 * var(--k)) calc(5 * var(--k)); border-radius: 99px; background: var(--ouro); color: #2a1600; font: 900 calc(7 * var(--k)) / 1.1 system-ui, sans-serif; white-space: nowrap; }
+.ryBan { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(8 * var(--k)); padding: calc(6 * var(--k)); border-radius: calc(8 * var(--k)); background: repeating-linear-gradient(90deg, #5a3218 0 calc(46 * var(--k)), #64391c 0 calc(92 * var(--k))); box-shadow: inset 0 calc(3 * var(--k)) calc(9 * var(--k)) #000a, inset 0 0 0 1px #0008; perspective: 900px; }
+.ryBan p { grid-column: 1 / -1; align-self: center; margin: 0; text-align: center; font: 700 calc(13 * var(--k)) / 1.3 system-ui, sans-serif; color: #ffe9cc; text-shadow: 0 1px 2px #000; }
+.ryC.bn { animation: ryChega .34s cubic-bezier(.2, 1.3, .4, 1) both; }
+.ryC.bn:nth-child(2) { animation-delay: .07s; } .ryC.bn:nth-child(3) { animation-delay: .14s; }
+.ryC.bn .aFo, .ryC.bn .ryImg, .ryC.bn .ryIco { inset: calc(7 * var(--k)) calc(6 * var(--k)) calc(27 * var(--k)); }
+.ryC.bn .ryNm { font-size: calc(10.5 * var(--k)); bottom: calc(7 * var(--k)); }
+.ryC.bn .ryN { font-size: calc(15 * var(--k)); bottom: calc(8 * var(--k)); }
+.ryC.bn.sel .ryIn { transform: translateY(calc(-5 * var(--k))) scale(1.05); }
+.ryC.bn.sel .ryFr { box-shadow: inset 0 0 0 calc(2.5 * var(--k)) #fff, 0 0 calc(16 * var(--k)) var(--rc); }
+.ryC.bn.leva { animation: rySai .42s cubic-bezier(.5, 0, .8, .4) both; }
+.ryC.bn.volta { animation: ryVolta .32s ease-in both; }
+@keyframes ryChega { from { transform: translateY(calc(26 * var(--k))) scale(.8); opacity: 0; } }
+@keyframes ryVolta { to { transform: translateY(calc(-34 * var(--k))) scale(.6); opacity: 0; } }
+/* recado e festa */
+.ryGn { position: absolute; z-index: 5; left: 50%; top: 34%; padding: calc(7 * var(--k)) calc(16 * var(--k)); border-radius: 99px; background: #06050ce0; box-shadow: inset 0 0 0 calc(1.5 * var(--k)) var(--rc); font: 800 calc(14 * var(--k)) / 1.1 system-ui, sans-serif; white-space: nowrap; animation: ryGn 1.7s ease-out both; pointer-events: none; }
+@keyframes ryGn { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.8); } 14%, 74% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -18px); } }
+.ryEx { --c: #ffb02e; position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; animation: ryExF 2.6s ease-out both; }
+.ryEx.r-e { --c: #b06cff; }
+.ryRa { position: absolute; left: 50%; top: 50%; width: 96vmax; height: 96vmax; margin: -48vmax 0 0 -48vmax; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 60%, #0000) 0deg 7deg, #0000 7deg 18deg); -webkit-mask-image: radial-gradient(circle closest-side, #000 0, #0000 100%); mask-image: radial-gradient(circle closest-side, #000 0, #0000 100%); animation: ryRoda 9s linear infinite; }
+.ryEx > b { position: absolute; left: 50%; top: 27%; font: 900 italic calc(44 * var(--k)) / 1 var(--ffF, system-ui); color: #fff; -webkit-text-stroke: calc(1 * var(--k)) #0006; text-shadow: 0 0 calc(18 * var(--k)) var(--c), 0 calc(3 * var(--k)) 0 #000a; animation: ryGrito 2.4s cubic-bezier(.2, 1.4, .4, 1) both; white-space: nowrap; }
+.ryEx span i { position: absolute; top: -12px; left: var(--x); width: calc(7 * var(--k)); height: calc(4 * var(--k)); background: var(--c); animation: ryPapel var(--d) var(--t) ease-in both; }
+@keyframes ryRoda { to { transform: rotate(360deg); } }
+@keyframes ryExF { 0% { opacity: 0; } 8%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ryGrito { 0% { transform: translateX(-50%) scale(2.6); opacity: 0; } 18%, 72% { transform: translateX(-50%); opacity: 1; } 100% { transform: translateX(-50%) translateY(-20px); opacity: 0; } }
+@keyframes ryPapel { to { transform: translateY(105vh) rotate(var(--g)); } }
+/* pegou todas */
+.ryRes { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: #06050cd9; animation: ryExI .2s both; }
+@keyframes ryExI { from { opacity: 0; } }
+.ryRc { width: min(94%, calc(600 * var(--k))); text-align: center; }
+.ryRc > b { display: block; font: 900 italic calc(26 * var(--k)) / 1 var(--ffF, system-ui); text-transform: uppercase; }
+.ryRl { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(8 * var(--k)); height: calc(112 * var(--k)); margin: calc(18 * var(--k)) 0 calc(12 * var(--k)); perspective: 900px; }
+.ryRl .ryC { animation: ryChega .34s cubic-bezier(.2, 1.3, .4, 1) both; }
+.ryRc p { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--k)); margin: 0 0 calc(14 * var(--k)); font: 800 calc(17 * var(--k)) / 1 system-ui, sans-serif; }
+.ryRes .ryB1 { min-width: calc(190 * var(--k)); flex: none; }
+/* como funciona */
+.ryReg ul { margin: 8px 0 14px; padding: 0 0 0 18px; display: grid; gap: 7px; font: 500 14px/1.4 system-ui, sans-serif; }
+.ryRh { font: 800 13px/1 system-ui, sans-serif; margin: 6px 0 8px; opacity: .85; }
+.ryRv { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ryRv span:not(.uiIw) { --c: #9fb0c6; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #ffffff12; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, #0000); font: 700 13px/1 system-ui, sans-serif; }
+.ryRv .r-l { --c: #ffb02e !important; } .ryRv .r-e { --c: #b06cff !important; } .ryRv .r-r { --c: #3f9bff !important; }
+.ryRv b { opacity: .8; }
+.ryReg .uiI { width: 13px; height: 13px; fill: #ffd23c; }
+
+/* painel do Criador: Feirões no ar */
+.ryAl { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 8px 8px 8px 12px; border-radius: 10px; background: #ffffff0f; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.ryAt { flex: 1 1 0; min-width: 0; }
+.ryAt b { display: block; font: 800 14.5px/1.25 system-ui, sans-serif; overflow-wrap: anywhere; }
+.ryAt small { display: block; margin-top: 2px; font: 500 12px/1.35 system-ui, sans-serif; opacity: .85; }
+.ryAl .ctBtn { flex: none; width: auto; margin: 0; min-height: 40px; }
+/* Feirão no lobby */
+#ffBan.fe b { text-transform: uppercase; }
+#ffBan .ffSk { position: absolute; right: 2%; top: 33%; width: 56%; aspect-ratio: 2; transform: translateY(-50%); pointer-events: none; }
+#ffBan .ffSk .aFo svg { width: 112%; filter: drop-shadow(0 3px 5px #000b); }
+
 </style>
 </head>
 <body>
@@ -18778,7 +18975,7 @@ body #feed .fd.skAb .vb, body.hpOn #feed .fd.skAb .vb, .fd.skAb .vb { font-style
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v327 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v328 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -18883,7 +19080,7 @@ body #feed .fd.skAb .vb, body.hpOn #feed .fd.skAb .vb, .fd.skAb .vb { font-style
   <div class="lb-title"><div class="lb-logo">🎆 WORLDBULLET</div><div id="lbSub">🌎 Mapa: Macapá · Edição de Ano Novo 🎆</div></div>
   <button id="lbEmote">😀 Emotes</button>
 <div id="lbMenu"><button id="armBtn"><span class="ic">🔫</span><b>Arsenal</b><small id="armNames"></small></button><button id="lbChar"><span class="ic">🧍</span><b>Personagem</b><small id="lbCharTxt">Recruta</small></button><button id="lbRank"><span class="ic" id="lbRankIc">🥉</span><b>Ranqueado</b><small id="lbRankTxt"></small></button></div>
-  <div id="lbMenu2"><button id="lbRoyale"><span class="ic">🎰</span><b>Royale</b><small>Sorte</small><i id="lbRlBadge" class="lbBadge">GRÁTIS</i></button><button id="lbShop"><span class="ic">🛒</span><b>Loja</b><small>Skins</small></button><button id="lbVault"><span class="ic">🗄️</span><b>Cofre</b><small id="lbVaultTxt">Itens</small></button><button id="lbMis"><span class="ic">📋</span><b>Missões</b><small id="lbMisTxt">Diárias</small><i id="lbMisBadge"></i></button><button id="lbNet"><span class="ic">👥</span><b>Amigos</b><small id="lbNetTxt">Online</small></button><button id="lbPass"><span class="ic">🎖️</span><b>Passe</b><small id="lbPassTxt">Nv 0</small><i id="lbPassBadge" class="lbBadge"></i></button></div>
+  <div id="lbMenu2"><button id="lbRoyale"><span class="ic">🃏</span><b>Royale</b><small>Cartas</small><i id="lbRlBadge" class="lbBadge">GRÁTIS</i></button><button id="lbShop"><span class="ic">🛒</span><b>Loja</b><small>Skins</small></button><button id="lbVault"><span class="ic">🗄️</span><b>Cofre</b><small id="lbVaultTxt">Itens</small></button><button id="lbMis"><span class="ic">📋</span><b>Missões</b><small id="lbMisTxt">Diárias</small><i id="lbMisBadge"></i></button><button id="lbNet"><span class="ic">👥</span><b>Amigos</b><small id="lbNetTxt">Online</small></button><button id="lbPass"><span class="ic">🎖️</span><b>Passe</b><small id="lbPassTxt">Nv 0</small><i id="lbPassBadge" class="lbBadge"></i></button></div>
   <div id="passPanel" class="ivPanel psPanel"><div class="ivTop"><div id="passHead"></div><button id="passClose">✕</button></div><div id="passList"></div><div id="passTip"></div></div>
   <div id="dailyPanel"><div id="dailyBox"></div></div>
   <div class="lb-play"><button id="lbModeBtn"><span class="mi">🎮</span><span><small>MODO</small><b>Casual</b></span><span class="ar">▸</span></button><button id="playBtn">▶ JOGAR</button></div>
@@ -18976,6 +19173,6 @@ body #feed .fd.skAb .vb, body.hpOn #feed .fd.skAb .vb, .fd.skAb .vb { font-style
 
 <!-- ===== BIBLIOTECA 3D (Three.js) E CÓDIGO DO JOGO ===== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="jogo-d99fa588.js"></script>
+<script src="jogo-6ef91274.js"></script>
 </body>
 </html>

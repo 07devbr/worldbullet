@@ -290,7 +290,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v327', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v328', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -2307,6 +2307,7 @@ async function skinsPub() {
     c = await skinsCfg();
   for (const id in c.on) {
     const x = c.on[id];
+    if (x && x.o === 'feira') continue; // vem da lista de Feirões, logo abaixo
     if (x && (!x.ate || x.ate > now)) M[id] = [x.o, x.d || '', n0(x.n), n0(x.ate), x.nome || '', Math.floor(n0(x.ini) / 1000)];
   }
   const X = await lojaExtra();
@@ -2314,6 +2315,7 @@ async function skinsPub() {
   const RA = await recargaAtual().catch(() => null);
   if (RA && RA.ativo) for (const t of arr(RA.ev.tiers)) if (String(t.k).startsWith('g:') && SKIN_ID.test(t.k.slice(2))) M[t.k.slice(2)] = ['recarga', RA.ev.id, n0(t.n), RA.ev.fim, RA.ev.nome, 0];
   for (const e of await eventosAtivos()) if (e.tipo === 'presente' && e.item && e.item.cat === 'g' && SKIN_ID.test(e.item.id)) M[e.item.id] = ['presente', e.id, 0, e.fim, e.nome, 0];
+  for (const e of await feirasNoAr()) for (const q of arr(e.itens)) if (String(q[0]).startsWith('g:')) M[q[0].slice(2)] = ['feira', e.id, 0, e.fim, e.nome, Math.floor(n0(e.ini) / 1000)];
   return M;
 }
 // skin que ainda está guardada não entra na conta sozinha (só se o Criador mandou, ou se ela já saiu um dia)
@@ -2326,6 +2328,72 @@ function skinsTira(r, perfil) {
   const tira = perfil.owned.filter((id) => typeof id === 'string' && SKIN_ID.test(id) && !velho.has(id) && !c.on[id] && !c.ja.includes(id) && !pagos.includes('g:' + id) && !pres.includes(id));
   if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
   return tira;
+}
+// ---------- v328: FEIRÃO (escolhe 1 de 3, o preço sobe a cada compra) ----------
+// config 'feiras' = [{ id, nome, ini, fim, moeda: 'c' moedas | 'd' diamantes, p0, cor, itens: [['g:ar1_carcara', nome], ['s:20'] selos, ['f:5'] fichas, ['m:400'] moedas] }]
+// O jogador vê o item antes de pagar: nada é surpresa. Com diamante, quem confere tudo é o servidor.
+// A conta da banca é a mesma do jogo (ry_dados.js): mudou lá, muda aqui.
+const FEI = { t: 0, v: null };
+const FE_MULT = [1, 1.5, 2.2, 3, 4, 5.2, 6.6, 8.2, 10, 12],
+  FE_PRINC = 4,
+  FE_EXTRA = ['s:30', 'f:10', 'm:800', 's:20', 'f:5', 'm:400', 's:10', 'f:3', 'm:200'],
+  FE_COR = ['#ff9d3a', '#3ad0b8', '#ff6a8a', '#8f7bff', '#ffd23c'];
+async function feiras(forca) {
+  if (forca || !FEI.v || Date.now() - FEI.t > 20e3) {
+    try {
+      FEI.v = arr(await XB.c.get('feiras'));
+      FEI.t = Date.now();
+    } catch (e) {
+      if (forca) throw e;
+      if (FEI.v) FEI.t = Date.now() - 15e3;
+    }
+  }
+  return FEI.v || [];
+}
+const feirasNoAr = async () => (await feiras()).filter((e) => e && arr(e.itens).length > 2 && e.fim > Date.now());
+const fePreco = (ev, n) => {
+  const v = ev.p0 * FE_MULT[Math.min(9, Math.max(0, n))];
+  return ev.moeda === 'd' ? Math.max(1, Math.round(v)) : Math.max(10, Math.round(v / 10) * 10);
+};
+function feSorte(txt) {
+  let h = 2166136261;
+  for (let i = 0; i < txt.length; i++) h = Math.imul(h ^ txt.charCodeAt(i), 16777619) >>> 0;
+  return () => {
+    h = (h + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const feOrd = (ev, uid, n, i) => feSorte(ev.id + uid + n + '#' + i)();
+function feBanca(ev, uid, foi) {
+  const sobra = ev.itens.map((_, i) => i).filter((i) => !foi.includes(i));
+  if (sobra.length <= 3) return sobra;
+  const n = foi.length,
+    r = feSorte(ev.id + '|' + uid + '|' + n),
+    L = [];
+  if (n >= FE_PRINC && sobra.includes(0)) L.push(0);
+  while (L.length < 3) {
+    const C = sobra.filter((i) => !L.includes(i) && (i > 0 || n >= 1)),
+      P = C.map((i) => (i ? 1 : 0.3)),
+      T = P.reduce((a, b) => a + b, 0);
+    let x = r() * T,
+      j = 0;
+    while (j < C.length - 1 && (x -= P[j]) > 0) j++;
+    L.push(C[j]);
+  }
+  return L.sort((a, b) => feOrd(ev, uid, n, a) - feOrd(ev, uid, n, b));
+}
+// o que a pessoa já comprou neste Feirão (fica em itens_pagos como 'fe:<id>:<item>') e o que ela já tinha
+function feEstado(ev, r) {
+  const P = arr(r.itens_pagos).map(String),
+    own = new Set(arr(obj(r.perfil).owned).map(String)),
+    c = P.map((k) => k.split(':')).filter((q) => q[0] === 'fe' && q[1] === ev.id).map((q) => +q[2]),
+    ja = ev.itens.map((_, i) => i).filter((i) => {
+      const k = String(ev.itens[i][0]);
+      return !c.includes(i) && !/^[msf]:/.test(k) && (P.includes(k) || own.has(k.slice(k.indexOf(':') + 1)));
+    });
+  return { c, ja, banca: feBanca(ev, r.uid, c.concat(ja)), preco: fePreco(ev, c.length) };
 }
 const precoMoedas = (id) => PRECO[id] || (SKC.v && SKC.v.on[id] && SKC.v.on[id].o === 'moedas' ? n0(SKC.v.on[id].n) : 0);
 // v213: AVISO NO LOBBY (o Criador escreve no Painel; aparece pra todo mundo no quadradinho do lobby)
@@ -3985,6 +4053,36 @@ const API = {
       return { ok: true, diamantes: n0(r2 && r2.diamantes), item: k, nome: it[1] };
     });
   },
+  // ---------- v328: Feirão com diamantes ----------
+  async feira(b) {
+    const r = await quem(b),
+      ev = (await feirasNoAr()).find((e) => e.id === String(b.id || ''));
+    if (!ev) throw new Erro(404, 'Este Feirão acabou.');
+    return Object.assign(feEstado(ev, r), { diamantes: n0(r.diamantes) });
+  },
+  async feira_compra(b) {
+    const r0 = await quem(b),
+      i = Math.floor(+b.i);
+    if (estourou('fe:' + r0.uid, 20, 60e3)) throw new Erro(429, 'Calma, muitas compras seguidas.');
+    return filaDm(r0.uid, async () => {
+      const r = await DB.get(r0.uid), // lê de novo dentro da fila
+        ev = (await feirasNoAr()).find((e) => e.id === String(b.id || '') && e.ini <= Date.now());
+      if (!ev || ev.moeda !== 'd') throw new Erro(404, 'Este Feirão acabou.');
+      const E = feEstado(ev, r);
+      if (!E.banca.includes(i)) throw new Erro(400, 'Esse item já saiu da banca.');
+      if (n0(r.diamantes) < E.preco) throw new Erro(400, 'Diamantes insuficientes.');
+      const k = String(ev.itens[i][0]),
+        patch = { diamantes: n0(r.diamantes) - E.preco },
+        marca = 'fe:' + ev.id + ':' + i;
+      if (/^[sf]:/.test(k)) patch.itens_pagos = arr(r.itens_pagos).concat(marca + ':' + k); // selos e fichas: o jogo entrega (e confere se faltou)
+      else patch.itens_pagos = arr(r.itens_pagos).concat(k.startsWith('m:') ? marca : [marca, k]);
+      if (k.startsWith('m:')) patch.caixa = arr(r.caixa).concat({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'moedas', n: +k.slice(2), msg: '🛒 Você levou no ' + ev.nome }).slice(-50);
+      const r2 = Object.assign({}, r, patch, (await DB.update(r.uid, patch)) || {});
+      if (k.startsWith('m:')) avisa(r.uid, { t: 'ct' });
+      console.log('🛒 feirão', r.uid, ev.id, k, E.preco);
+      return Object.assign({ ok: true, item: k, diamantes: n0(r2.diamantes), itensPagos: arr(r2.itens_pagos) }, feEstado(ev, r2));
+    });
+  },
   // ---------- denunciar ----------
   async denunciar(b) {
     const r = await quem(b),
@@ -4140,8 +4238,9 @@ const API = {
     const RA = await recargaAtual().catch(() => null);
     // v327: a lista das skins só vai quando mudou (o jogo manda a versão que já tem)
     const sk = SKC.v || (await skinsCfg()) ? await skinsPub().catch(() => null) : null,
-      skv = sk && SKC.v ? crypto.createHash('md5').update(JSON.stringify(sk)).digest('hex').slice(0, 10) : undefined;
-    return { eventos: A.map(evPub), pegos: meus, agora: Date.now(), recarga: RA ? rcPub(RA.ev, RA.ativo) : null, skv, skins: skv && skv !== b.skv ? sk : undefined }; // v168
+      fe = await feirasNoAr().catch(() => null),
+      skv = sk && SKC.v && fe && FEI.v ? crypto.createHash('md5').update(JSON.stringify([sk, fe])).digest('hex').slice(0, 10) : undefined;
+    return { eventos: A.map(evPub), pegos: meus, agora: Date.now(), recarga: RA ? rcPub(RA.ev, RA.ativo) : null, skv, skins: skv && skv !== b.skv ? sk : undefined, feiras: skv && skv !== b.skv ? fe : undefined }; // v168
   },
   async evento_resgatar(b) {
     const r = await quem(b),
@@ -4478,21 +4577,36 @@ const API = {
         nome = (id) => limpaTxt(nomes[id], 40) || id,
         n = Math.floor(+b.n);
       if (!ids.length) throw new Erro(400, 'Escolha pelo menos 1 skin.');
-      if (!['guardar', 'royale', 'moedas', 'dm', 'evento', 'presente'].includes(onde)) throw new Erro(400, 'Lugar inválido.');
+      if (!['guardar', 'royale', 'moedas', 'dm', 'evento', 'presente', 'feira'].includes(onde)) throw new Erro(400, 'Lugar inválido.');
       if (onde === 'moedas' && !(n >= 50 && n <= 100000)) throw new Erro(400, 'Preço inválido (50 a 100.000 moedas).');
       if (onde === 'dm' && !(n >= 1 && n <= 99999)) throw new Erro(400, 'Preço inválido (1 a 99.999 diamantes).');
       if (onde === 'evento' && !(n >= 1 && n <= 5000)) throw new Erro(400, 'Quantidade inválida (1 a 5.000).');
+      const FL = (await feiras(true)).filter((e) => e && e.fim > Date.now()),
+        presa = FL.find((e) => arr(e.itens).some((q) => ids.includes(String(q[0]).slice(2))));
+      if (presa) throw new Erro(400, 'Tem skin aí que está no ' + presa.nome + '. Encerre ele antes.');
+      if (onde === 'feira') {
+        if (ids.length > 10) throw new Erro(400, 'Escolha até 10 skins.');
+        if (!(n >= 1 && n <= (b.moeda === 'd' ? 5000 : 50000))) throw new Erro(400, 'Preço inválido.');
+        if (FL.length >= 5) throw new Erro(400, 'Já tem 5 Feirões no ar. Encerre um antes.');
+      }
       const c = await skinsCfg(true),
-        v = { on: Object.assign({}, c.on), ja: [...new Set(c.ja.concat(onde === 'guardar' ? [] : ids))] },
+        v = { on: Object.assign({}, c.on), ja: [...new Set(c.ja.concat(onde === 'guardar' || onde === 'dm' || (onde === 'feira' && b.moeda === 'd') ? [] : ids))] }, // o que só sai pago não vira livre: vale quem tem a compra guardada
         X = Object.assign({}, await lojaExtra(true));
       let mexeuX = false;
       for (const id of ids) {
         delete v.on[id]; // cada skin entra num lugar por vez
         if (X['g:' + id]) delete X['g:' + id], (mexeuX = true);
-        if (onde === 'royale') v.on[id] = { o: 'royale', d: ['armas', 'ouro'].includes(b.det) ? b.det : 'armas', ini: Date.now() };
+        if (onde === 'royale') v.on[id] = { o: 'royale', d: ['armas', 'ouro', 'gelo', 'anonovo'].includes(b.det) ? b.det : 'armas', ini: Date.now() };
         else if (onde === 'moedas') v.on[id] = { o: 'moedas', n, ini: Date.now() };
         else if (onde === 'dm') X['g:' + id] = [n, nome(id), Date.now()], (mexeuX = true);
         else if (onde === 'evento') v.on[id] = { o: 'evento', d: ['k', 'm', 'w'].includes(b.det) ? b.det : 'k', n, ini: Date.now(), ate: Date.now() + Math.max(1, Math.min(60, +b.dias || 7)) * 864e5, nome: limpaTxt(b.nome, 40) };
+      }
+      if (onde === 'feira') {
+        const dias = Math.max(1, Math.min(60, +b.dias || 7)),
+          ev = { id: novoId().replace(/[^\w-]/g, ''), nome: limpaTxt(b.nome, 28) || 'Feirão', ini: Date.now(), fim: Date.now() + dias * 864e5, moeda: b.moeda === 'd' ? 'd' : 'c', p0: n, cor: FE_COR[FL.length % FE_COR.length], itens: ids.map((id) => ['g:' + id, nome(id)]).concat(FE_EXTRA.slice(0, 10 - ids.length).map((k) => [k])) };
+        await XB.c.set('feiras', FL.concat(ev));
+        FEI.v = FL.concat(ev);
+        FEI.t = Date.now();
       }
       await skinsSalva(v);
       if (mexeuX) {
@@ -4508,7 +4622,18 @@ const API = {
         EV.t = 0;
       }
       for (const S of porConta.values()) for (const k of S) send(k, { t: 'ev' }); // todo mundo online vê na hora
-      return { ok: true, skins: await skinsPub() };
+      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr() };
+    }
+    if (b.acao === 'feira_tirar') {
+      const FL = await feiras(true),
+        ev = FL.find((e) => e && e.id === String(b.id || ''));
+      if (!ev) throw new Erro(404, 'Feirão não encontrado.');
+      const L = FL.filter((e) => e && e.id !== ev.id && e.fim > Date.now() - 30 * 864e5);
+      await XB.c.set('feiras', L);
+      FEI.v = L;
+      FEI.t = Date.now();
+      for (const S of porConta.values()) for (const k of S) send(k, { t: 'ev' });
+      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr() };
     }
     // v203: loja de diamantes — lançar item (escolhe o preço) e tirar
     if (b.acao === 'loja_lista' || b.acao === 'loja_por' || b.acao === 'loja_tirar') {
