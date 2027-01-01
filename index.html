@@ -14844,7 +14844,7 @@ body.naMira #adsScope .r1az { display: none; }
   }
   @keyframes lbInstP {
     50% {
-      box-shadow: 0 0 20px #2fd46aaa;
+      transform: scale(1.07);
     }
   }
   @media (max-width: 760px) {
@@ -15015,7 +15015,6 @@ body.naMira #adsScope .r1az { display: none; }
   @keyframes lbBdgP {
     50% {
       transform: scale(1.18);
-      box-shadow: 0 0 14px #36e07a;
     }
   }
   /* v226: tutorial da primeira partida */
@@ -18499,6 +18498,9 @@ body.hpOn .gi i { height: 2.5px; }
 #evFicP .ficB { width: min(94vw, 640px); max-width: none; }
 .ficL em { white-space: nowrap; } .ficL .ctBtn { min-width: 64px; padding-left: 10px; padding-right: 10px; }
 @media (min-width: 560px) { .ficL { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* v331: lobby leve */
+body.lobLv .fvIcoB.lbInst, body.lobLv #lobby .ffSide button.ffS .lbBadge.on, body.lobLv #lbNatal .ic { animation: none !important; }
+.fbNovo { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: #e8281e; color: #fff; font: 800 12px/18px system-ui, sans-serif; text-align: center; }
 
 /* ===== v327: ARSENAL ===== */
 #fvArs.ars3 { --k: calc(min(100vh / 360, 100vw / 760) * 1px); --k: min(calc(100vh / 360), calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 760));
@@ -18935,7 +18937,7 @@ body.train #killIcon .sk img.skImg { width: 38px; height: 38px; } body.train #ki
     <div class="spLoad"><div class="spTip" id="spTip">Preparando a ilha...</div><div class="spBar"><i id="spFill"></i></div><div class="spPct"><span id="spStep">Carregando</span><b id="spPct">0%</b></div></div>
     <div class="spTap" id="spTap"><b>TOQUE PARA JOGAR</b><div class="spWho" id="spWho"></div></div>
     <div class="spGate" id="spGate"></div>
-    <div class="spVer">v331 · Feito no Amapá 🇧🇷</div>
+    <div class="spVer">v332 · Feito no Amapá 🇧🇷</div>
   </div>
 </div>
 <!-- ===== GIRE O CELULAR: o jogo é só deitado ===== -->
@@ -19133,6 +19135,6 @@ body.train #killIcon .sk img.skImg { width: 38px; height: 38px; } body.train #ki
 
 <!-- ===== BIBLIOTECA 3D (Three.js) E CÓDIGO DO JOGO ===== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="jogo-97ce0aa7.js"></script>
+<script src="jogo-84dac1e0.js"></script>
 </body>
 </html>
