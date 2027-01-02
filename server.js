@@ -1803,7 +1803,7 @@ function roupaDmTira(r, perfil) {
   const velho = new Set(arr(obj(r.perfil).owned)),
     pagos = arr(r.itens_pagos),
     pres = PRESENTE_ITENS.get(r.uid) || [],
-    tira = perfil.owned.filter((id) => 'r:' + id in ITENS_D && !velho.has(id) && !pagos.includes('r:' + id) && !pres.includes(id));
+    tira = perfil.owned.filter((id) => 'r:' + id in ITENS_D && !velho.has(id) && !pagos.includes('r:' + id) && !pres.includes(id) && !rxLivre(id));
   if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
   return tira;
 }
@@ -1817,6 +1817,7 @@ function lojaConfere(r, perfil, n) {
   if (!ganhou.length) return tira;
   const pres = PRESENTE_ITENS.get(r.uid) || [];
   ganhou = ganhou.filter((id) => {
+    if (rxLivre(id)) return false; // v340
     const i = pres.indexOf(id);
     if (i < 0) return true;
     pres.splice(i, 1);
@@ -2357,7 +2358,7 @@ for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k) || (/^e:/.test(k) 
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
 // v203: itens que o Criador LANÇA na loja de diamantes pelo Painel (skins de parede, avatares, banners...)
 // ficam na config 'loja_extra' como { 'cat:id': [preço, nome] } e somam com os fixos de cima
-const LOJA_CATS = ['ch', 'g', 'p', 'e', 'a', 'b', 'w', 'r'];
+const LOJA_CATS = ['ch', 'g', 'p', 'e', 'a', 'b', 'w', 'r', 'l', 'i']; // v340: l = caixa de loot, i = animação de entrada
 const LJX = { t: 0, v: null };
 async function lojaExtra(forca) {
   if (forca || !LJX.v || Date.now() - LJX.t > 20e3) {
@@ -2377,8 +2378,8 @@ async function lojaItens() {
 // v327: SKINS POR ARMA — as novas chegam guardadas e o Criador escolhe no Painel onde cada uma entra.
 // config 'skins_arma' = { on: { id: { o: onde, d: detalhe, n: preço ou meta, ini, ate, nome } }, ja: [ids que já saíram um dia] }
 // v338: os conjuntos de roupa (k_ronin, k_neon...) entram pelo mesmo Painel das skins de arma
-const SKIN_ID = /^(?:(?:ar|smg|pt|sg|sr)\d_[a-z0-9]{2,20}|k_[a-z0-9]{3,16})$/;
-const skCat = (id) => (id.startsWith('k_') ? 'r' : 'g'); // g = skin de arma, r = roupa
+const SKIN_ID = /^(?:(?:ar|smg|pt|sg|sr)\d_[a-z0-9]{2,20}|(?:k|lt|en)_[a-z0-9]{3,16})$/; // v340: lt_ = caixa de loot, en_ = animação de entrada
+const skCat = (id) => ({ k: 'r', lt: 'l', en: 'i' })[id.split('_')[0]] || 'g'; // g = skin de arma, r = roupa
 const skKey = (id) => skCat(id) + ':' + id;
 // 'g:ar1_carcara' ou 'r:k_ronin' -> o id (vazio se não for skin)
 const skDe = (k) => {
@@ -2421,6 +2422,7 @@ async function skinsPub() {
   if (RA && RA.ativo) for (const t of arr(RA.ev.tiers)) if (skDe(t.k)) M[skDe(t.k)] = ['recarga', RA.ev.id, n0(t.n), RA.ev.fim, RA.ev.nome, 0];
   for (const e of await eventosAtivos()) if (e.tipo === 'presente' && e.item && skDe(e.item.cat + ':' + e.item.id)) M[e.item.id] = ['presente', e.id, 0, e.fim, e.nome, 0];
   for (const e of await feirasNoAr()) for (const q of arr(e.itens)) if (skDe(q[0])) M[skDe(q[0])] = ['feira', e.id, 0, e.fim, e.nome, Math.floor(n0(e.ini) / 1000)];
+  for (const e of await royalesNoAr()) for (const q of arr(e.itens)) if (skDe(q[0])) M[skDe(q[0])] = ['royale', 'x:' + e.id, 0, e.fim, e.nome, Math.floor(n0(e.ini) / 1000)]; // v340
   return M;
 }
 // skin que ainda está guardada não entra na conta sozinha (só se o Criador mandou, ou se ela já saiu um dia)
@@ -2503,6 +2505,75 @@ function feEstado(ev, r) {
     });
   return { c, ja, banca: feBanca(ev, r.uid, c.concat(ja)), preco: fePreco(ev, c.length) };
 }
+// ---------- v340: ROYALE PRÓPRIO (o Criador monta no Painel: um prêmio principal de qualquer tipo e até 11 outros) ----------
+// config 'royales' = [{ id, nome, ini, fim, moeda: 'c' moedas | 'd' diamantes, p1, gar, cor, cen, itens: [['l:lt_ovo', nome, raridade], ...] }]
+// itens[0] é o principal. Com moedas as cartas são sorteadas no jogo, como nos outros Royales.
+// Com DIAMANTES nada é sorteado na hora da compra: cada pessoa tem uma fila fixa, que o jogo mostra inteira,
+// com a carta exata do principal (o ECA Digital, Lei 15.211/2025, proíbe surpresa paga em jogo que menor joga).
+const RXC = { t: 0, v: null };
+const RX_MESA = 8,
+  RX_SOLTO = 'csfxq', // tipos que não são item: moedas, selos, fichas, cartão de XP, cartão de pontos
+  RX_JA = { l: 60, e: 25, r: 12 }, // a pessoa já tem o item: a carta vira estes selos
+  RX_RECHEIO = [['c', 200, 'c'], ['c', 300, 'c'], ['c', 400, 'c'], ['c', 800, 'r'], ['f', 3, 'c'], ['f', 4, 'c'], ['f', 6, 'r'], ['s', 5, 'c'], ['s', 8, 'c'], ['s', 12, 'r'], ['x', 1, 'r'], ['q', 1, 'r']],
+  RX_CEN = ['ouro', 'armas', 'gelo', 'anonovo', 'espaco', 'vulcao', 'selva', 'mar', 'neon', 'deserto', 'cemiterio', 'nuvens'];
+async function royales(forca) {
+  if (forca || !RXC.v || Date.now() - RXC.t > 20e3) {
+    try {
+      RXC.v = arr(await XB.c.get('royales'));
+      RXC.t = Date.now();
+    } catch (e) {
+      if (forca) throw e;
+      if (RXC.v) RXC.t = Date.now() - 15e3;
+    }
+  }
+  return RXC.v || [];
+}
+async function royalesSalva(L) {
+  await XB.c.set('royales', L);
+  RXC.v = L;
+  RXC.t = Date.now();
+}
+const royalesNoAr = async () => (await royales()).filter((e) => e && arr(e.itens).length && e.fim > Date.now());
+// item que sai (ou saiu há pouco) num Royale de moedas não conta como "apareceu do nada" no cofre
+const rxLivre = (id) => arr(RXC.v).some((e) => e && e.moeda !== 'd' && arr(e.itens).some((q) => String(q[0]).slice(2) === id));
+// a fila de cartas da pessoa num Royale de diamantes: sempre a mesma
+function rxFila(ev, uid) {
+  const r = feSorte(ev.id + '|' + uid),
+    n = Math.max(2, Math.ceil(ev.gar * (0.5 + 0.5 * r()))), // quantas cartas a pessoa leva até pegar o principal
+    P = n + RX_MESA - 2,
+    F = new Array(P + 10).fill(null);
+  F[P] = 0;
+  for (let i = 1; i < ev.itens.length; i++) {
+    let k = i === 1 ? Math.floor(r() * RX_MESA) : Math.floor(r() * F.length);
+    while (F[k] !== null) k = (k + 1) % F.length;
+    F[k] = i;
+  }
+  let u = '',
+    saco = [];
+  return F.map((i) => {
+    if (i !== null) {
+      const [k, , rar] = ev.itens[i];
+      return [String(k).split(':')[0], String(k).split(':')[1], rar || 'r'];
+    }
+    if (!saco.length) saco = RX_RECHEIO.slice(); // tira de um saco sem repor: as cartas saem variadas
+    let j = Math.floor(r() * saco.length);
+    if (saco[j][0] === u) j = Math.max(0, saco.findIndex((q) => q[0] !== u));
+    const q = saco.splice(j, 1)[0];
+    u = q[0];
+    return q;
+  });
+}
+// o que a pessoa já levou fica em itens_pagos como 'ry:<id>:0.3.4' (e os itens, como qualquer compra)
+function rxEstado(ev, r) {
+  const P = arr(r.itens_pagos).map(String),
+    own = new Set(arr(obj(r.perfil).owned).map(String)),
+    m = P.find((k) => k.startsWith('ry:' + ev.id + ':')),
+    c = m ? m.split(':')[2].split('.').filter((x) => x !== '').map(Number) : [],
+    fila = rxFila(ev, r.uid).map((q, i) => (!c.includes(i) && !RX_SOLTO.includes(q[0]) && (P.includes(q[0] + ':' + q[1]) || own.has(q[1])) ? ['s', RX_JA[q[2]] || 12, q[2]] : q)),
+    mesa = [];
+  for (let i = 0; i < fila.length && mesa.length < RX_MESA; i++) if (!c.includes(i)) mesa.push(i);
+  return { c, fila, mesa, p1: ev.p1, todas: Math.max(1, Math.round(mesa.length * ev.p1 * 0.9)) };
+}
 const precoMoedas = (id) => PRECO[id] || (SKC.v && SKC.v.on[id] && SKC.v.on[id].o === 'moedas' ? n0(SKC.v.on[id].n) : 0);
 // v213: AVISO NO LOBBY (o Criador escreve no Painel; aparece pra todo mundo no quadradinho do lobby)
 const AVL = { t: 0, v: null };
@@ -2577,7 +2648,7 @@ async function recargaTotal(uid, ev) {
     .reduce((a, q) => a + n0(q.diamantes), 0);
 }
 // confere o evento que o Criador mandou salvar
-const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm', 'w', 'r']; // w = skin da parede de gel (v203)
+const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm', 'w', 'r', 'l', 'i']; // w = skin da parede de gel (v203)
 function rcValida(b) {
   const nome = limpaTxt(b.nome, 40),
     ini = Date.parse(String(b.ini || '')),
@@ -3264,6 +3335,7 @@ const API = {
     const tira = r.admin ? [] : exclusivosTira(r, b.perfil);
     if (!r.admin) {
       await skinsCfg().catch(() => {});
+      await royales().catch(() => {}); // v340
       tira.push(...skinsTira(r, b.perfil, b.stats)); // v327
       tira.push(...roupaDmTira(r, b.perfil)); // v339
       const tl = lojaConfere(r, b.perfil, b.stats); // v266: loja segura
@@ -4216,6 +4288,41 @@ const API = {
       return Object.assign({ ok: true, item: k, diamantes: n0(r2.diamantes), itensPagos: arr(r2.itens_pagos) }, feEstado(ev, r2));
     });
   },
+  // ---------- v340: Royale próprio com diamantes (i = a carta da fila; -1 = todas as da mesa) ----------
+  async royale(b) {
+    const r = await quem(b),
+      ev = (await royalesNoAr()).find((e) => e.id === String(b.id || ''));
+    if (!ev || ev.moeda !== 'd') throw new Erro(404, 'Este Royale acabou.');
+    return Object.assign(rxEstado(ev, r), { diamantes: n0(r.diamantes) });
+  },
+  async royale_compra(b) {
+    const r0 = await quem(b),
+      i = Math.floor(+b.i);
+    if (estourou('ry:' + r0.uid, 40, 60e3)) throw new Erro(429, 'Calma, muitas compras seguidas.');
+    return filaDm(r0.uid, async () => {
+      const r = await DB.get(r0.uid), // lê de novo dentro da fila
+        ev = (await royalesNoAr()).find((e) => e.id === String(b.id || '') && e.ini <= Date.now());
+      if (!ev || ev.moeda !== 'd') throw new Erro(404, 'Este Royale acabou.');
+      const E = rxEstado(ev, r),
+        L = i < 0 ? E.mesa : [i];
+      if (!L.length || !L.every((x) => E.mesa.includes(x))) throw new Erro(400, 'Essa carta já saiu da mesa.');
+      const preco = i < 0 ? E.todas : ev.p1;
+      if (b.p !== undefined && Math.floor(+b.p) !== preco) throw new Erro(409, 'O preço mudou agora. Veja de novo antes de comprar.'); // nunca cobra diferente do que a tela mostrou
+      if (n0(r.diamantes) < preco) throw new Erro(400, 'Diamantes insuficientes.');
+      const C = L.map((x) => E.fila[x]),
+        vivos = new Set((await royales()).map((e) => e && e.id)),
+        itens = arr(r.itens_pagos).filter((k) => {
+          const q = String(k).split(':');
+          return q[0] !== 'ry' || (q[1] !== ev.id && vivos.has(q[1])); // Royale que nem existe mais não ocupa lugar
+        });
+      const patch = { diamantes: n0(r.diamantes) - preco, itens_pagos: [...new Set(itens.concat('ry:' + ev.id + ':' + E.c.concat(L).join('.'), C.filter((q) => !RX_SOLTO.includes(q[0])).map((q) => q[0] + ':' + q[1])))] };
+      const r2 = Object.assign({}, r, patch, (await DB.update(r.uid, patch)) || {}),
+        mo = C.reduce((t, q) => t + (q[0] === 'c' ? n0(q[1]) : 0), 0);
+      if (mo) PRESENTE_MOEDAS.set(r.uid, (PRESENTE_MOEDAS.get(r.uid) || 0) + mo); // o jogo soma as moedas: não é trapaça
+      console.log('🃏 royale', r.uid, ev.id, L.join('.'), preco);
+      return Object.assign({ ok: true, levou: L, cartas: C, diamantes: n0(r2.diamantes), itensPagos: arr(r2.itens_pagos) }, rxEstado(ev, r2));
+    });
+  },
   // ---------- denunciar ----------
   async denunciar(b) {
     const r = await quem(b),
@@ -4372,8 +4479,9 @@ const API = {
     // v327: a lista das skins só vai quando mudou (o jogo manda a versão que já tem)
     const sk = SKC.v || (await skinsCfg()) ? await skinsPub().catch(() => null) : null,
       fe = await feirasNoAr().catch(() => null),
-      skv = sk && SKC.v && fe && FEI.v ? crypto.createHash('md5').update(JSON.stringify([sk, fe])).digest('hex').slice(0, 10) : undefined;
-    return { eventos: A.map(evPub), pegos: meus, agora: Date.now(), recarga: RA ? rcPub(RA.ev, RA.ativo) : null, skv, skins: skv && skv !== b.skv ? sk : undefined, feiras: skv && skv !== b.skv ? fe : undefined }; // v168
+      rx = await royalesNoAr().catch(() => null), // v340
+      skv = sk && SKC.v && fe && FEI.v && rx && RXC.v ? crypto.createHash('md5').update(JSON.stringify([sk, fe, rx])).digest('hex').slice(0, 10) : undefined;
+    return { eventos: A.map(evPub), pegos: meus, agora: Date.now(), recarga: RA ? rcPub(RA.ev, RA.ativo) : null, skv, skins: skv && skv !== b.skv ? sk : undefined, feiras: skv && skv !== b.skv ? fe : undefined, royales: skv && skv !== b.skv ? rx : undefined }; // v168
   },
   async evento_resgatar(b) {
     const r = await quem(b),
@@ -4717,6 +4825,20 @@ const API = {
       const FL = (await feiras(true)).filter((e) => e && e.fim > Date.now()),
         presa = FL.find((e) => arr(e.itens).some((q) => ids.includes(String(q[0]).slice(2))));
       if (presa) throw new Erro(400, 'Tem skin aí que está no ' + presa.nome + '. Encerre ele antes.');
+      // v340: Royales próprios
+      const RL = (await royales(true)).filter((e) => e && e.fim > Date.now() - 30 * 864e5),
+        noAr = RL.filter((e) => e.fim > Date.now()),
+        alvoR = onde === 'royale' && String(b.det || '').startsWith('x:') ? noAr.find((e) => 'x:' + e.id === b.det) : null,
+        presaR = noAr.find((e) => e !== alvoR && arr(e.itens).some((q) => ids.includes(String(q[0]).slice(2))));
+      if (presaR) throw new Erro(400, 'Tem item aí que está no ' + presaR.nome + '. Tire de lá ou encerre ele antes.');
+      if (String(b.det || '').startsWith('x:') && !alvoR) throw new Erro(404, 'Este Royale já acabou.');
+      if (alvoR) {
+        if (alvoR.moeda === 'd') throw new Erro(400, 'Num Royale de diamantes não dá pra pôr prêmio depois que abriu: tem gente com a fila montada.');
+        const tem = new Set(alvoR.itens.map((q) => q[0])),
+          mais = ids.filter((id) => !tem.has(skKey(id)));
+        if (alvoR.itens.length + mais.length > 12) throw new Erro(400, 'Cabem até 12 prêmios em cada Royale.');
+        alvoR.itens = alvoR.itens.concat(mais.map((id) => [skKey(id), nome(id), ['l', 'e', 'r'].includes(obj(b.rars)[id]) ? b.rars[id] : 'r']));
+      }
       if (onde === 'feira') {
         if (ids.length > 10) throw new Erro(400, 'Escolha até 10 skins.');
         if (!(n >= 1 && n <= (b.moeda === 'd' ? 5000 : 50000))) throw new Erro(400, 'Preço inválido.');
@@ -4729,6 +4851,7 @@ const API = {
       for (const id of ids) {
         delete v.on[id]; // cada skin entra num lugar por vez
         if (X[skKey(id)]) delete X[skKey(id)], (mexeuX = true);
+        if (alvoR) continue; // v340: quem diz onde está é a lista de Royales
         if (onde === 'royale') v.on[id] = { o: 'royale', d: ['armas', 'ouro', 'gelo', 'anonovo'].includes(b.det) ? b.det : 'armas', ini: Date.now() };
         else if (onde === 'moedas') v.on[id] = { o: 'moedas', n, ini: Date.now() };
         else if (onde === 'dm') X[skKey(id)] = [n, nome(id), Date.now()], (mexeuX = true);
@@ -4741,6 +4864,7 @@ const API = {
         FEI.v = FL.concat(ev);
         FEI.t = Date.now();
       }
+      if (alvoR) await royalesSalva(RL);
       await skinsSalva(v);
       if (mexeuX) {
         await XB.c.set('loja_extra', X);
@@ -4755,7 +4879,7 @@ const API = {
         EV.t = 0;
       }
       for (const S of porConta.values()) for (const k of S) send(k, { t: 'ev' }); // todo mundo online vê na hora
-      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr() };
+      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr(), royales: await royalesNoAr() };
     }
     if (b.acao === 'feira_tirar') {
       const FL = await feiras(true),
@@ -4766,7 +4890,77 @@ const API = {
       FEI.v = L;
       FEI.t = Date.now();
       for (const S of porConta.values()) for (const k of S) send(k, { t: 'ev' });
-      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr() };
+      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr(), royales: await royalesNoAr() };
+    }
+    // v340: ROYALE PRÓPRIO — criar, editar e encerrar
+    if (b.acao === 'royale_por') {
+      const RL = (await royales(true)).filter((e) => e && e.fim > Date.now() - 30 * 864e5),
+        noAr = RL.filter((e) => e.fim > Date.now()),
+        era = b.id ? noAr.find((e) => e.id === String(b.id)) : null;
+      if (b.id && !era) throw new Erro(404, 'Este Royale já acabou. Crie outro.');
+      if (!era && noAr.length >= 12) throw new Erro(400, 'Já tem 12 Royales no ar. Encerre um antes.');
+      const trava = !!era && era.moeda === 'd', // tem gente com a fila montada: prêmios, garantia e moeda ficam como estão
+        moeda = trava ? 'd' : era ? 'c' : b.moeda === 'd' ? 'd' : 'c',
+        p1 = Math.floor(+b.p1),
+        gar = trava ? era.gar : Math.floor(+b.gar),
+        vi = new Set(),
+        itens = trava
+          ? era.itens
+          : arr(b.itens)
+              .map((q) => [String(arr(q)[0] || ''), limpaTxt(arr(q)[1], 40), ['l', 'e', 'r'].includes(arr(q)[2]) ? arr(q)[2] : 'r'])
+              .filter((q) => !vi.has(q[0]) && vi.add(q[0]))
+              .slice(0, 12);
+      if (!itens.length) throw new Erro(400, 'Escolha o prêmio principal.');
+      for (const [k] of itens) {
+        const [cat, id] = k.split(':');
+        if (cat === 'ch' || !LOJA_CATS.includes(cat) || !/^[a-z0-9_]{1,40}$/.test(id || '') || id === 'none') throw new Erro(400, 'Tem prêmio inválido na lista.');
+        if (EXCLUSIVOS[id] || LD_ID.test(id) || SKIN_NV[id]) throw new Erro(400, 'Esse prêmio é só de quem conquista no jogo: ' + (itens.find((q) => q[0] === k)[1] || id));
+      }
+      if (!(p1 >= 1 && p1 <= (moeda === 'd' ? 2000 : 20000))) throw new Erro(400, 'Preço da carta inválido.');
+      if (!(gar >= 8 && gar <= 60)) throw new Erro(400, 'O principal tem que sair em 8 a 60 cartas.');
+      const ids = itens.map((q) => skDe(q[0])).filter(Boolean),
+        fe = (await feiras(true)).filter((e) => e && e.fim > Date.now()).find((e) => arr(e.itens).some((q) => ids.includes(String(q[0]).slice(2)))),
+        outro = noAr.find((e) => e !== era && arr(e.itens).some((q) => ids.includes(String(q[0]).slice(2))));
+      if (fe || outro) throw new Erro(400, 'Tem skin aí que está no ' + (fe || outro).nome + '. Encerre ele antes.');
+      const ev = era || { id: novoId().replace(/[^\w-]/g, ''), ini: Date.now() };
+      Object.assign(ev, {
+        nome: limpaTxt(b.nome, 28) || 'Royale',
+        fim: Date.now() + Math.max(1, Math.min(60, +b.dias || 14)) * 864e5,
+        moeda,
+        p1,
+        gar,
+        cor: /^#[0-9a-f]{6}$/i.test(String(b.cor || '')) ? String(b.cor) : '#ffc83a',
+        cen: RX_CEN.includes(b.cen) ? b.cen : 'ouro',
+        itens,
+      });
+      // cada skin nova fica num lugar por vez
+      const c = await skinsCfg(true),
+        v = { on: Object.assign({}, c.on), ja: [...new Set(c.ja.concat(moeda === 'd' ? [] : ids))] },
+        X = Object.assign({}, await lojaExtra(true));
+      let mexeuX = false;
+      for (const id of ids) {
+        delete v.on[id];
+        if (X[skKey(id)]) delete X[skKey(id)], (mexeuX = true);
+      }
+      await royalesSalva(era ? RL : RL.concat(ev));
+      await skinsSalva(v);
+      if (mexeuX) {
+        await XB.c.set('loja_extra', X);
+        LJX.v = X;
+        LJX.t = Date.now();
+      }
+      for (const S of porConta.values()) for (const k of S) send(k, { t: 'ev' });
+      console.log('🃏 royale próprio', era ? 'editado' : 'criado', ev.id, ev.nome, moeda, p1, gar, itens.length);
+      return { ok: true, id: ev.id, skins: await skinsPub(), feiras: await feirasNoAr(), royales: await royalesNoAr() };
+    }
+    if (b.acao === 'royale_tirar') {
+      const RL = await royales(true),
+        ev = RL.find((e) => e && e.id === String(b.id || '') && e.fim > Date.now());
+      if (!ev) throw new Erro(404, 'Royale não encontrado.');
+      ev.fim = Date.now() - 1; // fica guardado 30 dias: quem ganhou nos últimos minutos não perde o item
+      await royalesSalva(RL.filter((e) => e && e.fim > Date.now() - 30 * 864e5));
+      for (const S of porConta.values()) for (const k of S) send(k, { t: 'ev' });
+      return { ok: true, skins: await skinsPub(), feiras: await feirasNoAr(), royales: await royalesNoAr() };
     }
     // v203: loja de diamantes — lançar item (escolhe o preço) e tirar
     if (b.acao === 'loja_lista' || b.acao === 'loja_por' || b.acao === 'loja_tirar') {
@@ -4864,7 +5058,7 @@ const API = {
       } else if (b.tipo === 'item') {
         const cat = String(b.cat || ''),
           id = limpaTxt(b.id, 40);
-        if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w', 'r'].includes(cat) || !id) throw new Erro(400, 'Item inválido.');
+        if (!LOJA_CATS.includes(cat) || !id) throw new Erro(400, 'Item inválido.');
         item = { tipo: 'item', cat, item: id, nome: limpaTxt(b.nome, 40), msg };
       } else {
         if (!msg) throw new Erro(400, 'Escreva a mensagem.');
@@ -4975,7 +5169,7 @@ const API = {
     } else if (ac === 'item') {
       const cat = String(b.cat || ''),
         id = limpaTxt(b.id, 40);
-      if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w', 'r'].includes(cat) || !id) throw new Erro(400, 'Item inválido.'); // v132: emotes também (roupas saíram)
+      if (!LOJA_CATS.includes(cat) || !id) throw new Erro(400, 'Item inválido.'); // v132: emotes também (roupas saíram)
       await daPresente(a, { tipo: 'item', cat, item: id, nome: limpaTxt(b.nome, 40), msg }, de);
     } else if (ac === 'acesso') {
       const tag = String(b.tag || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
