@@ -290,7 +290,7 @@ const server = http.createServer((req, res) => {
   if (url === '/status') {
     return testaBanco().then((d) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({ ok: true, servidor: 'v329', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
+      res.end(JSON.stringify({ ok: true, servidor: 'v339', arquivosPesados: CDN_MSG, jogadores: clients.size, salas: roomCount(), contas: DB.nome, banco: d.msg, enderecoBanco: SB_URL || null, admin: ADMIN || null, email: MAIL_OK ? 'ligado (' + EMAIL_DE + ')' : 'desligado: ' + [BREVO_KEY ? '' : 'falta a BREVO_KEY', EMAIL_DE ? '' : 'falta o EMAIL_DE (um e-mail válido)'].filter(Boolean).join(' e '), variaveisEmail: Object.keys(process.env).filter((k) => /brevo|email|sendin/i.test(k)), loja: MP_OK ? 'ligada (Mercado Pago)' : 'fechada (sem MP_TOKEN)', lojaPlay: GP_OK ? 'ligada (' + GP_SA.email.replace(/@.*/, '@…') + ')' : 'desligada (sem GP_CONTA)', playUltimoErro: GP_ERRO, pagamentoUltimoErro: PAG_ERRO, enviadoMB: +(sentBytes / 1e6).toFixed(1) }, null, 1));
     });
   }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -490,6 +490,9 @@ function acPresenca(c, pr) {
     if (pr.em === 'bandeirao_wb') pr.em = null;
     if (pr.bw) delete pr.bw;
   }
+  // v339: camisa da Lenda também
+  const rp = Array.isArray(pr.lk) && pr.lk[8];
+  if (!c.ldT && Array.isArray(rp) && rp.some((x) => LD_ID.test(String(x)) && !(c.ld && c.ld.has(x)))) pr.lk[8] = rp.filter((x) => !LD_ID.test(String(x)) || (c.ld && c.ld.has(x)));
 }
 function onPresence(c, pr) {
   if (!pr || typeof pr !== 'object') return;
@@ -1734,7 +1737,7 @@ const sem = (a, x) => arr(a).filter((y) => y !== x);
 const com = (a, x, max) => (arr(a).includes(x) ? arr(a) : arr(a).concat(x).slice(-max));
 // v334: correio cheio (50) tira os mais velhos, mas nunca um diamante que ainda não foi coletado
 function cxCabe(x, i, L) {
-  return !!x && (x.tipo === 'dm' || i >= L.length - 50);
+  return !!x && (x.tipo === 'dm' || x.tipo === 'lenda' || i >= L.length - 50);
 }
 async function daPresente(r, item, de) {
   r = (await DB.get(r.uid).catch(() => null)) || r; // v334: o correio de agora (não o de quando a pessoa entrou)
@@ -1790,9 +1793,20 @@ function confereStats(old, n, seg, uid) {
 // (Itens do Royale, passe, eventos e presentes do Criador não entram nessa conta.)
 const PRECO = {"artico": 400, "av_aguia": 1600, "av_airdrop": 1500, "av_alien": 800, "av_arara": 700, "av_armas": 1800, "av_as": 850, "av_bala": 1600, "av_booyah": 3000, "av_boto": 1600, "av_caveira": 1400, "av_cobra": 750, "av_coroa": 2800, "av_coroa_fogo": 3000, "av_corvo": 900, "av_curupira": 3000, "av_cyberskull": 3200, "av_diabo": 1500, "av_diamante": 3200, "av_encapuzado": 1500, "av_fantasma": 1400, "av_fenix": 3200, "av_fogo": 1400, "av_futebol": 400, "av_gas": 1600, "av_granada": 850, "av_leao": 2800, "av_lobo": 800, "av_luneta": 1500, "av_mascara": 900, "av_mecha": 1700, "av_militar": 900, "av_mira": 300, "av_molotov": 1600, "av_ninja": 1500, "av_onca": 1500, "av_paraquedas": 900, "av_pororoca": 900, "av_raio": 700, "av_robo": 750, "av_tigre": 1500, "av_tubarao": 800, "av_uivo": 1700, "av_unicornio": 2800, "bandeirao": 3500, "bn_airdrop": 1500, "bn_amazonia": 800, "bn_aurora": 1600, "bn_campeao": 3000, "bn_camuflado": 500, "bn_carbono": 500, "bn_carnaval": 1600, "bn_ceu": 1500, "bn_circuito": 800, "bn_codigo": 1500, "bn_cyber": 3200, "bn_diamante": 3500, "bn_dragao": 3200, "bn_equador": 900, "bn_escudo": 1500, "bn_fogo": 1500, "bn_fortaleza": 1600, "bn_galaxia": 3000, "bn_gelo": 1500, "bn_grafismo": 900, "bn_gramado": 500, "bn_meteoros": 1700, "bn_mira": 3000, "bn_morro": 900, "bn_neon": 1500, "bn_onca": 900, "bn_ouro": 3000, "bn_por_do_sol": 800, "bn_pororoca": 1600, "bn_praia": 800, "bn_relampago": 3000, "bn_samauma": 900, "bn_vulcao": 1600, "bn_zona": 1600, "camo": 200, "carbono": 350, "cavalinho": 1500, "deserto": 350, "doce": 400, "elfo": 250, "hiphop": 1200, "lenda": 1500, "neon": 800, "neve": 300, "noel": 300, "ops": 500, "ouro": 1200, "pc_acai": 500, "pc_arara": 900, "pc_boto": 900, "pc_brasil": 300, "pc_camu": 400, "pc_ceu": 200, "pc_dragao": 1800, "pc_largada": 500, "pc_neon": 2200, "pc_noite": 350, "pc_onca": 700, "pc_raio": 1400, "pc_tucano": 700, "pet_arara": 4500, "pet_onca": 6000, "pet_tatu": 3500, "pg_boto": 5000, "pg_fortaleza": 5000, "pg_gelo": 5000, "pg_jaguar": 3000, "pg_lava": 5000, "pg_orbe": 3000, "pg_serpente": 3000, "pg_tech": 3000, "pgc_brasil": 2000, "pgc_camo": 900, "pgc_chiclete": 1000, "pgc_galaxia": 4000, "pgc_neon": 900, "pgc_ouro": 2500, "pgc_tigre": 1800, "rosa": 700};
 Object.assign(PRECO, { r_demonio: 3000, r_peste: 3500, r_oculos: 1500, r_tapa: 1200, r_pirata: 2500, r_bruxa: 2500, r_chifre: 1800, r_aureola: 1800, r_moicano: 1500, c_hair09: 1000, c_hair09b: 1000, c_hair10: 1200, c_hair04: 1200, c_hair06: 1500, c_hair08: 1500, c_hair11: 1500, c_hair05: 1800, c_hair03: 2000, c_hair01: 2000, c_hair02: 2000, c_coque: 2200, c_rabo: 2200, c_gorro: 1200, c_bone: 1500, c_capuz: 2500, c_oculos: 1500, c_fone: 1800, c_barba1: 1500, c_barba2: 1200, c_bigode: 1000, b_couro: 2500, b_tres_az: 1500, b_tres_vi: 1500, b_tres_ro: 1500, b_camiseta: 1500, b_shortpreto: 1800, b_shortjeans: 1800 }); // v310: roupas por moedas
+Object.assign(PRECO, { b_t_onca: 3500, b_t_caveira: 3500, b_t_tiedye: 2200, b_cropped: 2000, b_regata: 2500, b_tropical: 3800, b_colegial: 5500, b_c_fogo: 6500, b_c_onca: 3600, b_c_punk: 3400, b_c_tech: 4200, b_c_neve: 2800, b_c_retro: 3200, b_c_patch: 3800, b_basq: 2200, b_s_couro: 2400, b_p_fogo: 6000, b_p_galaxia: 6000, b_p_retro: 3200, b_p_neon: 3000, b_p_combate: 3200, b_chinelo: 1500, b_pantufa: 5500, r_solda: 5000, r_bandana: 3000, r_marajoara: 8000, r_piranha: 4500, r_oculos_cor: 1800, c_abareta: 2800, c_bucket: 2600, c_bucketc: 1800, c_tatico: 7500, c_caipira: 1800, c_cartola: 4000, r_gatinho: 4000, c_boina: 1800, c_flores: 2800, r_chifrao: 8000 }); // v339: leva nova de roupas
 const PRESENTE_ITENS = new Map();
 const GASTO_PRES = new Map(); // v268: quem acabou de presentear não pode "voltar" as moedas no próximo salvar
 const LOJA_FOLGA_DIA = 2500; // valor por dia que pode chegar "de graça" (prêmio de missão, baú etc.)
+// v339: roupa de diamante que apareceu no cofre sem ter sido comprada nem ganha sai
+function roupaDmTira(r, perfil) {
+  if (!perfil || !Array.isArray(perfil.owned)) return [];
+  const velho = new Set(arr(obj(r.perfil).owned)),
+    pagos = arr(r.itens_pagos),
+    pres = PRESENTE_ITENS.get(r.uid) || [],
+    tira = perfil.owned.filter((id) => 'r:' + id in ITENS_D && !velho.has(id) && !pagos.includes('r:' + id) && !pres.includes(id));
+  if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
+  return tira;
+}
 function lojaConfere(r, perfil, n) {
   const tira = [];
   if (!perfil || typeof perfil !== 'object') return tira;
@@ -2027,8 +2041,70 @@ function exclusivosTira(r, perfil) {
   if (!perfil || !Array.isArray(perfil.owned)) return tira;
   const pagos = arr(r.itens_pagos);
   for (const id in EXCLUSIVOS) if (perfil.owned.includes(id) && !pagos.includes(EXCLUSIVOS[id])) tira.push(id);
+  // v339: camisa, banner e avatar da Lenda só com quem chegou lá
+  const ldNao = (id) => LD_ID.test(String(id)) && !pagos.includes(ldKey(id));
+  tira.push(...perfil.owned.filter(ldNao));
+  for (const k of ['av', 'bn']) if (ldNao(perfil[k])) delete perfil[k];
+  if (perfil.roupa && typeof perfil.roupa === 'object') for (const k in perfil.roupa) if (ldNao(perfil.roupa[k])) delete perfil.roupa[k];
   if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
   return tira;
+}
+// ---- v339: PRÊMIOS DA LENDA ----
+// Chegou em Lenda numa temporada (Battle Royale ou 4v4): camisa, banner e avatar com o número dela, no correio.
+// Quem já foi Lenda em temporada passada recebe os dela também (uma vez, pelo que já estava salvo na conta).
+// Só o servidor entrega, e o item fica em itens_pagos pra sempre.
+const LD_ID = /^(b|bn|av)_ld(br|cs)(\d{1,3})$/,
+  ldKey = (id) => ({ b: 'r:', bn: 'b:', av: 'a:' })[String(id).split('_')[0]] + id,
+  ldKeys = (m, t) => ['b', 'bn', 'av'].map((k) => ldKey(k + '_ld' + m + t));
+// temporadas em que a conta é Lenda. velho = também olha as medalhas e os títulos já guardados
+function ldFeitas(r, velho) {
+  const st = obj(r.stats),
+    at = tmpAtual(),
+    L = new Set(),
+    poe = (m, t) => +t >= 1 && +t <= at && L.add(m + '|' + +t);
+  if (n0(st.tmp) === at && st.rpEsc === 2) {
+    if (n0(st.rp) >= 3800) poe('br', at);
+    if (n0(st.st4) >= 127) poe('cs', at);
+  }
+  if (velho) {
+    const M = obj(st.med);
+    for (const t in M) {
+      if (!/^\d{1,3}$/.test(t)) continue;
+      if (n0(obj(M[t]).br) >= 6) poe('br', t);
+      if (n0(obj(M[t]).cs) >= 6) poe('cs', t);
+    }
+    for (const tt of arr(obj(r.perfil).titulos)) {
+      const m = /^t6_(\d{1,3})$/.exec(String(tt));
+      if (m) poe('br', m[1]);
+    }
+  }
+  return [...L].map((x) => x.split('|')).sort((a, c) => a[1] - c[1]);
+}
+const ldFalta = (r, L) => L.filter(([m, t]) => !arr(r.itens_pagos).includes(ldKeys(m, t)[1]) && !arr(r.eventos).includes('ld|' + m + '|' + t) && !arr(r.caixa).some((x) => x && x.tipo === 'lenda' && x.m === m && +x.tp === +t));
+// r = a conta como estava guardada; novo = números que acabaram de ser conferidos
+async function ldDa(r, novo) {
+  const uid = r.uid,
+    velho = !arr(r.eventos).includes('ld0'),
+    F = ldFeitas(r, velho).concat(novo ? ldFeitas({ stats: novo }) : []);
+  if (!velho && !ldFalta(r, F).length) return;
+  await filaDm(uid, async () => {
+    const a = await DB.get(uid);
+    if (!a) return;
+    const vistos = new Set(),
+      L = ldFalta(a, F).filter(([m, t]) => !vistos.has(m + t) && vistos.add(m + t)),
+      ev = arr(a.eventos).concat(arr(a.eventos).includes('ld0') ? [] : ['ld0'], L.map(([m, t]) => 'ld|' + m + '|' + t));
+    if (ev.length === arr(a.eventos).length) return;
+    const patch = { eventos: ev };
+    if (L.length)
+      patch.caixa = arr(a.caixa)
+        .concat(L.map(([m, t]) => ({ id: novoId(), de: 'WorldBullet', t: Date.now(), tipo: 'lenda', m, tp: +t, msg: 'Você chegou em Lenda no ' + (m === 'br' ? 'Battle Royale' : '4v4') + ' na temporada ' + t + '. A camisa, o banner e o avatar dela são seus pra sempre.' })))
+        .filter(cxCabe);
+    await DB.update(uid, patch);
+    if (L.length) {
+      avisa(uid, { t: 'ct' });
+      console.log('🔥 Lenda', uid, a.nome, L.map((x) => x.join(' T')).join(', '));
+    }
+  });
 }
 // ---- v263: PROVA DE PARTIDA ----
 // O jogo avisa o servidor na hora que a partida começa (uma "ficha"). Partidas, abates, vitórias e
@@ -2254,6 +2330,21 @@ const ITENS_D = {
   'r:c_hair07': [99, 'Dreads'],
   'r:c_cowboy': [99, 'Chapéu de Cowboy'],
   'r:c_visor': [99, 'Visor Futurista'],
+  // v339
+  'r:b_m_fogo': [99, 'Moletom Labareda'],
+  'r:b_m_galaxia': [99, 'Moletom Galáxia'],
+  'r:b_jcouro': [99, 'Jaqueta de Couro Caveira'],
+  'r:b_puffer': [99, 'Puffer Holográfica'],
+  'r:b_p_ouro': [99, 'Tênis de Ouro'],
+  'r:r_onca': [99, 'Máscara de Onça'],
+  'r:r_oncapreta': [99, 'Onça-Preta'],
+  'r:r_cavfogo': [99, 'Caveira Flamejante'],
+  'r:r_raposa': [99, 'Raposa Branca'],
+  'r:r_toxico': [99, 'Respirador Tóxico'],
+  'r:c_coroa': [99, 'Coroa do Rei'],
+  'r:c_viking': [99, 'Elmo Viking'],
+  'r:c_capivara': [99, 'Capivara na Cabeça'],
+  'r:c_hair_fogo': [99, 'Cabelo em Chamas'],
   'r:b_fshirt': [99, 'Camisão Rosé'],
 };
 const SO_APP = new Set(['ch:m_kaito']);
@@ -2433,7 +2524,7 @@ const mudoAte = (r) =>
   }, 0);
 // v169: correio se limpa sozinho — presente/mensagem com mais de 20 dias some
 const CORREIO_MS = 20 * 864e5;
-const caixaValida = (cx) => arr(cx).filter((x) => x && (x.tipo === 'dm' || !x.t || Date.now() - x.t < CORREIO_MS)); // v334: diamante não vence
+const caixaValida = (cx) => arr(cx).filter((x) => x && (x.tipo === 'dm' || x.tipo === 'lenda' || !x.t || Date.now() - x.t < CORREIO_MS)); // v334: diamante não vence (v339: nem prêmio da Lenda)
 // v168: EVENTOS DE RECARGA configuráveis pelo Painel do Criador (guardados em config 'recargas').
 // Conta os diamantes comprados (pedidos pagos) dentro do período de cada evento e libera os prêmios.
 // Itens entram em itens_pagos (nunca se perdem); moedas vão pro correio. Quem pegou fica marcado em
@@ -2520,6 +2611,12 @@ function filaDm(uid, fn) {
   FILA_DM.set(uid, fim);
   fim.then(() => FILA_DM.get(uid) === fim && FILA_DM.delete(uid));
   return p;
+}
+// v339: apara a lista de eventos sem perder a marca dos prêmios da Lenda
+function evCorta(E, n) {
+  if (E.length <= n) return E;
+  const g = E.filter((x) => x === 'ld0' || String(x).startsWith('ld|'));
+  return g.concat(E.filter((x) => !g.includes(x)).slice(-Math.max(20, n - g.length)));
 }
 // v156: explica o erro do pagamento (pro Criador e no /status)
 let PAG_ERRO = null;
@@ -3019,7 +3116,7 @@ async function entregaGlobais(r) {
       const caixa = arr(a.caixa)
         .concat(nv.map((x) => Object.assign({ id: novoId(), de: x.de || 'WorldBullet', t: Date.now() }, x.item)))
         .filter(cxCabe);
-      const a2 = await DB.update(a.uid, { caixa, eventos: ja.concat(nv.map((x) => 'cg:' + x.id)).slice(-200) });
+      const a2 = await DB.update(a.uid, { caixa, eventos: evCorta(ja.concat(nv.map((x) => 'cg:' + x.id)), 200) });
       return a2 || Object.assign(a, { caixa });
     });
   } catch (e) {
@@ -3144,6 +3241,7 @@ const API = {
     const r = await quem(b),
       o = { conta: await minha(r, !!b.full) };
     if (leToken(b.token) !== r.uid) o.token = fazToken(r.uid, (await sessMapa()).get(r.uid)); // ID mudou: crachá novo
+    if (!arr(r.eventos).includes('ld0')) ldDa(r).catch(() => {}); // v339: quem já foi Lenda recebe ao entrar
     return o;
   },
   async salvar(b) {
@@ -3167,6 +3265,7 @@ const API = {
     if (!r.admin) {
       await skinsCfg().catch(() => {});
       tira.push(...skinsTira(r, b.perfil, b.stats)); // v327
+      tira.push(...roupaDmTira(r, b.perfil)); // v339
       const tl = lojaConfere(r, b.perfil, b.stats); // v266: loja segura
       if (tl.length) {
         tira.push(...tl);
@@ -3194,6 +3293,7 @@ const API = {
     if (volta)
       await daPresente(rSv, { tipo: 'moedas', n: volta, msg: '🏴 O Bandeirão WB virou prêmio exclusivo de quem testa o app da Play Store. Aqui estão de volta as suas 4500 moedas!' }, 'WorldBullet').catch(() => {});
     if (cortou.length) console.warn('anti-trapaça (salvar)', r.uid, r.nome, cortou.join(', '));
+    ldDa(r, b.stats).catch((e) => console.warn('lenda', e.message)); // v339
     return { ok: true, ajuste: cortou.length || voltou ? { rp: b.stats.rp, st4: b.stats.st4, coins: b.stats.coins, matches: b.stats.matches, kills: b.stats.kills, wins: b.stats.wins } : null, tira: tira.length ? tira : undefined };
   },
   // v268: mandar moedas pra um amigo (até 3 por dia, o servidor desconta na hora)
@@ -3213,7 +3313,7 @@ const API = {
     const a = await DB.get(uid);
     if (!a) throw new Erro(404, 'Amigo não encontrado.');
     const novo = Object.assign({}, st, { coins: n0(st.coins) - n });
-    await DB.update(r.uid, { stats: novo, eventos: arr(r.eventos).concat('pres|' + hoje + '|' + uid).slice(-200) });
+    await DB.update(r.uid, { stats: novo, eventos: evCorta(arr(r.eventos).concat('pres|' + hoje + '|' + uid), 200) });
     GASTO_PRES.set(r.uid, Date.now() + 90e3);
     await daPresente(a, { tipo: 'moedas', n, msg: '🎁 ' + r.nome + ' te mandou ' + n + ' moedas!' }, r.nome);
     return { ok: true, coins: novo.coins, hoje: feitos + 1 };
@@ -3487,7 +3587,7 @@ const API = {
         .forEach((t) => {
           const v = obj(sm[t]);
           poe(t, 'br', Math.min(6, n0(v.br)));
-          poe(t, 'cs', Math.min(5, n0(v.cs)));
+          poe(t, 'cs', Math.min(6, n0(v.cs))); // v339: Lenda do 4v4 também vale
         });
       arr((a.perfil || {}).titulos).forEach((tt) => {
         const m = /^t(\d)_(\d+)$/.exec(String(tt));
@@ -3517,7 +3617,7 @@ const API = {
       const tem = new Set(arr(pf.owned).map(String).concat(arr(a.itens_pagos).filter((x) => typeof x === 'string' && x.startsWith('r:')).map((x) => x.slice(2))));
       const R = pf.roupa && typeof pf.roupa === 'object' && !Array.isArray(pf.roupa) ? pf.roupa : {};
       roupas = Object.values(R)
-        .filter((x) => typeof x === 'string' && /^[a-z]_[a-z0-9_]{1,20}$/.test(x) && (tem.has(x) || !(x in PRECO || ('r:' + x) in ITENS_D || SKIN_ID.test(x))))
+        .filter((x) => typeof x === 'string' && /^[a-z]_[a-z0-9_]{1,20}$/.test(x) && (tem.has(x) || !(x in PRECO || ('r:' + x) in ITENS_D || SKIN_ID.test(x) || LD_ID.test(x))))
         .slice(0, 6);
     } catch (e) {}
     return { jogador: Object.assign(publico(a), { ficha, sig, roupas, guilda: gd, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
@@ -3645,7 +3745,7 @@ const API = {
     const r = await quem(b),
       cx = arr(r.caixa),
       ids = b.id === '*' ? null : [String(b.id || '')];
-    const fica = cx.filter((x) => x && (x.tipo === 'dm' || (ids && !ids.includes(String(x.id))))); // v334: diamante não vai pro lixo
+    const fica = cx.filter((x) => x && (x.tipo === 'dm' || x.tipo === 'lenda' || (ids && !ids.includes(String(x.id))))); // v334: diamante não vai pro lixo
     if (fica.length !== cx.length) await DB.update(r.uid, { caixa: fica });
     return { ok: true, caixa: caixaValida(fica) };
   },
@@ -3658,15 +3758,17 @@ const API = {
       pega = b.id === '*' ? cx : cx.filter((x) => x.id === b.id);
     if (!pega.length) return { itens: [] };
     const patchCx = { caixa: cx.filter((x) => !pega.includes(x)) },
-      skG = pega.filter((x) => x.tipo === 'item' && skDe(x.cat + ':' + x.item)).map((x) => x.cat + ':' + x.item);
-    if (skG.length) patchCx.itens_pagos = [...new Set(arr(r.itens_pagos).concat(skG))]; // v327
+      skG = pega.filter((x) => x.tipo === 'item' && (skDe(x.cat + ':' + x.item) || (x.cat === 'r' && 'r:' + x.item in ITENS_D))).map((x) => x.cat + ':' + x.item);
+    const ldG = pega.filter((x) => x.tipo === 'lenda' && /^(br|cs)$/.test(x.m) && +x.tp >= 1).flatMap((x) => ldKeys(x.m, +x.tp)); // v339
+    if (skG.length || ldG.length) patchCx.itens_pagos = [...new Set(arr(r.itens_pagos).concat(skG, ldG))]; // v327
+    for (const c of ldG.length ? porConta.get(r.uid) || [] : []) c.ld = (c.ld || new Set()).add(ldG[0].slice(2)), ldG.forEach((k) => c.ld.add(k.slice(2)));
     // v334: diamante que o Criador mandou: entra no saldo ao coletar, uma vez só por presente
     const jaDm = new Set(arr(r.eventos).filter((x) => String(x).startsWith('dmc:'))),
       dms = pega.filter((x) => x.tipo === 'dm' && !jaDm.has('dmc:' + x.id)),
       dm = dms.reduce((t, x) => t + n0(x.n), 0);
     if (dm) {
       patchCx.diamantes = n0(r.diamantes) + dm;
-      patchCx.eventos = arr(r.eventos).filter((x) => !jaDm.has(x)).concat([...jaDm].slice(-8), dms.map((x) => 'dmc:' + x.id)).slice(-200);
+      patchCx.eventos = evCorta(arr(r.eventos).filter((x) => !jaDm.has(x)).concat([...jaDm].slice(-8), dms.map((x) => 'dmc:' + x.id)), 200);
     }
     const r2 = await DB.update(r.uid, patchCx);
     const mo = pega.reduce((t, x) => t + (x.tipo === 'moedas' ? n0(x.n) : 0), 0);
@@ -3680,7 +3782,9 @@ const API = {
       const q = PRESENTE_PONTOS.get(r.uid) || {};
       PRESENTE_PONTOS.set(r.uid, { rp: n0(q.rp) + pr, st4: n0(q.st4) + ps });
     }
-    return dm ? { itens: pega, diamantes: n0((r2 || patchCx).diamantes) } : { itens: pega };
+    const sai = dm ? { itens: pega, diamantes: n0((r2 || patchCx).diamantes) } : { itens: pega };
+    if (ldG.length) sai.itensPagos = patchCx.itens_pagos;
+    return sai;
     });
   },
   // ---------- loja de diamantes ----------
@@ -4052,7 +4156,7 @@ const API = {
       if (rcPego(r, ev, T.k)) return { ok: true, ja: true, itensPagos: arr(r.itens_pagos) };
       const total = await recargaTotal(r.uid, ev);
       if (total < T.n) throw new Erro(400, 'Faltam ' + (T.n - total) + ' 💎 de recarga para esse prêmio.');
-      const marca = arr(r.eventos).concat('rcp|' + ev.id + '|' + T.k).slice(-300),
+      const marca = evCorta(arr(r.eventos).concat('rcp|' + ev.id + '|' + T.k), 300),
         [cat, id] = T.k.split(':');
       let patch = { eventos: marca };
       if (cat === 'm') {
@@ -4276,7 +4380,7 @@ const API = {
       e = (await eventosAtivos()).find((x) => x.id === b.id && x.tipo === 'presente');
     if (!e) throw new Erro(404, 'Esse evento acabou.');
     if (arr(r.eventos).includes(e.id)) return { ok: true, ja: true };
-    await DB.update(r.uid, { eventos: arr(r.eventos).concat(e.id).slice(-100) });
+    await DB.update(r.uid, { eventos: evCorta(arr(r.eventos).concat(e.id), 100) });
     const item = e.item ? { tipo: 'item', cat: e.item.cat, item: e.item.id, nome: e.item.nome } : { tipo: 'moedas', n: e.n | 0 };
     await daPresente(await DB.get(r.uid), Object.assign(item, { msg: 'Presente do evento ' + e.nome + ' 🎉' }), 'Evento');
     return { ok: true };
@@ -4842,7 +4946,7 @@ const API = {
       const h = Math.max(0, Math.min(24 * 30, Math.floor(+b.horas || 0))),
         ev = arr(a.eventos).filter((x) => !/^mudo:/.test(String(x)));
       if (h) ev.push('mudo:' + (Date.now() + h * 3600e3));
-      await DB.update(a.uid, { eventos: ev.slice(-200) });
+      await DB.update(a.uid, { eventos: evCorta(ev, 200) });
       if (h) avisa(a.uid, { t: 'ct', msgSis: '🔇 Você ficou sem chat por ' + (h >= 24 ? Math.round(h / 24) + ' dia(s)' : h + ' hora(s)') + '.' });
     } else if (ac === 'verificar') {
       if (a.admin) throw new Erro(400, 'Essa conta é de Criador.');
@@ -5122,6 +5226,8 @@ async function wsAuth(c, tk) {
   c.uid = r.uid;
   c.vf = r.vf | 0;
   c.bdw = !!(r.admin || arr(r.itens_pagos).includes('e:bandeirao_wb')); // v263
+  c.ldT = !!r.admin;
+  c.ld = new Set(arr(r.itens_pagos).map((k) => String(k).slice(2)).filter((x) => LD_ID.test(x))); // v339
   if (!porConta.has(r.uid)) porConta.set(r.uid, new Set());
   porConta.get(r.uid).add(c);
   send(c, { t: 'auth', ok: true, vf: c.vf });
