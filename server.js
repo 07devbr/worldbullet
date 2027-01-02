@@ -2266,7 +2266,7 @@ for (const k of Object.keys(ITENS_D)) if (/^ch:[qf]_/.test(k) || (/^e:/.test(k) 
 const pacoteDe = (id) => PACOTES.find((p) => p.id === id);
 // v203: itens que o Criador LANÇA na loja de diamantes pelo Painel (skins de parede, avatares, banners...)
 // ficam na config 'loja_extra' como { 'cat:id': [preço, nome] } e somam com os fixos de cima
-const LOJA_CATS = ['ch', 'g', 'p', 'e', 'a', 'b', 'w'];
+const LOJA_CATS = ['ch', 'g', 'p', 'e', 'a', 'b', 'w', 'r'];
 const LJX = { t: 0, v: null };
 async function lojaExtra(forca) {
   if (forca || !LJX.v || Date.now() - LJX.t > 20e3) {
@@ -2285,7 +2285,16 @@ async function lojaItens() {
 }
 // v327: SKINS POR ARMA — as novas chegam guardadas e o Criador escolhe no Painel onde cada uma entra.
 // config 'skins_arma' = { on: { id: { o: onde, d: detalhe, n: preço ou meta, ini, ate, nome } }, ja: [ids que já saíram um dia] }
-const SKIN_ID = /^(ar|smg|pt|sg|sr)\d_[a-z0-9]{2,20}$/;
+// v338: os conjuntos de roupa (k_ronin, k_neon...) entram pelo mesmo Painel das skins de arma
+const SKIN_ID = /^(?:(?:ar|smg|pt|sg|sr)\d_[a-z0-9]{2,20}|k_[a-z0-9]{3,16})$/;
+const skCat = (id) => (id.startsWith('k_') ? 'r' : 'g'); // g = skin de arma, r = roupa
+const skKey = (id) => skCat(id) + ':' + id;
+// 'g:ar1_carcara' ou 'r:k_ronin' -> o id (vazio se não for skin)
+const skDe = (k) => {
+  const t = String(k),
+    id = t.slice(2);
+  return t[1] === ':' && SKIN_ID.test(id) && skKey(id) === t ? id : '';
+};
 const SKC = { t: 0, v: null };
 async function skinsCfg(forca) {
   if (forca || !SKC.v || Date.now() - SKC.t > 20e3) {
@@ -2316,11 +2325,11 @@ async function skinsPub() {
     if (x && (!x.ate || x.ate > now)) M[id] = [x.o, x.d || '', n0(x.n), n0(x.ate), x.nome || '', Math.floor(n0(x.ini) / 1000)];
   }
   const X = await lojaExtra();
-  for (const k in X) if (k.startsWith('g:') && SKIN_ID.test(k.slice(2))) M[k.slice(2)] = ['dm', '', n0(X[k][0]), 0, '', 0];
+  for (const k in X) if (skDe(k)) M[skDe(k)] = ['dm', '', n0(X[k][0]), 0, '', 0];
   const RA = await recargaAtual().catch(() => null);
-  if (RA && RA.ativo) for (const t of arr(RA.ev.tiers)) if (String(t.k).startsWith('g:') && SKIN_ID.test(t.k.slice(2))) M[t.k.slice(2)] = ['recarga', RA.ev.id, n0(t.n), RA.ev.fim, RA.ev.nome, 0];
-  for (const e of await eventosAtivos()) if (e.tipo === 'presente' && e.item && e.item.cat === 'g' && SKIN_ID.test(e.item.id)) M[e.item.id] = ['presente', e.id, 0, e.fim, e.nome, 0];
-  for (const e of await feirasNoAr()) for (const q of arr(e.itens)) if (String(q[0]).startsWith('g:')) M[q[0].slice(2)] = ['feira', e.id, 0, e.fim, e.nome, Math.floor(n0(e.ini) / 1000)];
+  if (RA && RA.ativo) for (const t of arr(RA.ev.tiers)) if (skDe(t.k)) M[skDe(t.k)] = ['recarga', RA.ev.id, n0(t.n), RA.ev.fim, RA.ev.nome, 0];
+  for (const e of await eventosAtivos()) if (e.tipo === 'presente' && e.item && skDe(e.item.cat + ':' + e.item.id)) M[e.item.id] = ['presente', e.id, 0, e.fim, e.nome, 0];
+  for (const e of await feirasNoAr()) for (const q of arr(e.itens)) if (skDe(q[0])) M[skDe(q[0])] = ['feira', e.id, 0, e.fim, e.nome, Math.floor(n0(e.ini) / 1000)];
   return M;
 }
 // skin que ainda está guardada não entra na conta sozinha (só se o Criador mandou, ou se ela já saiu um dia)
@@ -2333,7 +2342,7 @@ function skinsTira(r, perfil, stats) {
   const velho = new Set(arr(obj(r.perfil).owned)),
     pagos = arr(r.itens_pagos),
     pres = PRESENTE_ITENS.get(r.uid) || [];
-  const tira = perfil.owned.filter((id) => typeof id === 'string' && SKIN_ID.test(id) && !velho.has(id) && !c.on[id] && !c.ja.includes(id) && !pagos.includes('g:' + id) && !pres.includes(id) && !(SKIN_NV[id] && nvT.includes(SKIN_NV[id])));
+  const tira = perfil.owned.filter((id) => typeof id === 'string' && SKIN_ID.test(id) && !velho.has(id) && !c.on[id] && !c.ja.includes(id) && !pagos.includes(skKey(id)) && !pres.includes(id) && !(SKIN_NV[id] && nvT.includes(SKIN_NV[id])));
   if (tira.length) perfil.owned = perfil.owned.filter((x) => !tira.includes(x));
   return tira;
 }
@@ -2477,7 +2486,7 @@ async function recargaTotal(uid, ev) {
     .reduce((a, q) => a + n0(q.diamantes), 0);
 }
 // confere o evento que o Criador mandou salvar
-const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm', 'w']; // w = skin da parede de gel (v203)
+const RC_CATS = ['a', 'b', 'e', 'g', 'p', 'ch', 'm', 'w', 'r']; // w = skin da parede de gel (v203)
 function rcValida(b) {
   const nome = limpaTxt(b.nome, 40),
     ini = Date.parse(String(b.ini || '')),
@@ -3508,7 +3517,7 @@ const API = {
       const tem = new Set(arr(pf.owned).map(String).concat(arr(a.itens_pagos).filter((x) => typeof x === 'string' && x.startsWith('r:')).map((x) => x.slice(2))));
       const R = pf.roupa && typeof pf.roupa === 'object' && !Array.isArray(pf.roupa) ? pf.roupa : {};
       roupas = Object.values(R)
-        .filter((x) => typeof x === 'string' && /^[a-z]_[a-z0-9_]{1,20}$/.test(x) && (tem.has(x) || !(x in PRECO || ('r:' + x) in ITENS_D)))
+        .filter((x) => typeof x === 'string' && /^[a-z]_[a-z0-9_]{1,20}$/.test(x) && (tem.has(x) || !(x in PRECO || ('r:' + x) in ITENS_D || SKIN_ID.test(x))))
         .slice(0, 6);
     } catch (e) {}
     return { jogador: Object.assign(publico(a), { ficha, sig, roupas, guilda: gd, criado: a.criado || null, suspensa: bi ? { perm: !bi.ate } : null }) }; // v158
@@ -3649,7 +3658,7 @@ const API = {
       pega = b.id === '*' ? cx : cx.filter((x) => x.id === b.id);
     if (!pega.length) return { itens: [] };
     const patchCx = { caixa: cx.filter((x) => !pega.includes(x)) },
-      skG = pega.filter((x) => x.tipo === 'item' && x.cat === 'g' && SKIN_ID.test(String(x.item))).map((x) => 'g:' + x.item);
+      skG = pega.filter((x) => x.tipo === 'item' && skDe(x.cat + ':' + x.item)).map((x) => x.cat + ':' + x.item);
     if (skG.length) patchCx.itens_pagos = [...new Set(arr(r.itens_pagos).concat(skG))]; // v327
     // v334: diamante que o Criador mandou: entra no saldo ao coletar, uma vez só por presente
     const jaDm = new Set(arr(r.eventos).filter((x) => String(x).startsWith('dmc:'))),
@@ -4541,7 +4550,7 @@ const API = {
       const e = { id: novoId(), tipo, nome, ini: Date.now(), fim: Date.now() + h * 3600e3 };
       if (tipo === 'dmbonus') e.pct = pct;
       if (tipo === 'presente') {
-        if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };
+        if (b.cat && ['g', 'p', 'ch', 'e', 'a', 'b', 'w', 'r'].includes(b.cat) && b.id) e.item = { cat: b.cat, id: limpaTxt(b.id, 40), nome: limpaTxt(b.nomeItem, 40) || 'Item' };
         else e.n = Math.max(1, Math.min(1e5, Math.floor(+b.n || 0)));
       }
       await eventosAtivos(true);
@@ -4569,7 +4578,7 @@ const API = {
         else L.push(e);
         L = L.filter((x) => x.fim + RC_RESGATE + 60 * 864e5 > Date.now()).slice(-30); // os bem velhos saem
         await XB.c.set('recargas', L);
-        const sk = arr(e.tiers).map((x) => String(x.k)).filter((k) => k.startsWith('g:') && SKIN_ID.test(k.slice(2))).map((k) => k.slice(2)); // v327
+        const sk = arr(e.tiers).map((x) => skDe(x.k)).filter(Boolean); // v327
         if (sk.length) {
           const c = await skinsCfg(true);
           await skinsSalva({ on: c.on, ja: [...new Set(c.ja.concat(sk))] });
@@ -4615,15 +4624,15 @@ const API = {
       let mexeuX = false;
       for (const id of ids) {
         delete v.on[id]; // cada skin entra num lugar por vez
-        if (X['g:' + id]) delete X['g:' + id], (mexeuX = true);
+        if (X[skKey(id)]) delete X[skKey(id)], (mexeuX = true);
         if (onde === 'royale') v.on[id] = { o: 'royale', d: ['armas', 'ouro', 'gelo', 'anonovo'].includes(b.det) ? b.det : 'armas', ini: Date.now() };
         else if (onde === 'moedas') v.on[id] = { o: 'moedas', n, ini: Date.now() };
-        else if (onde === 'dm') X['g:' + id] = [n, nome(id), Date.now()], (mexeuX = true);
+        else if (onde === 'dm') X[skKey(id)] = [n, nome(id), Date.now()], (mexeuX = true);
         else if (onde === 'evento') v.on[id] = { o: 'evento', d: ['k', 'm', 'w'].includes(b.det) ? b.det : 'k', n, ini: Date.now(), ate: Date.now() + Math.max(1, Math.min(60, +b.dias || 7)) * 864e5, nome: limpaTxt(b.nome, 40) };
       }
       if (onde === 'feira') {
         const dias = Math.max(1, Math.min(60, +b.dias || 7)),
-          ev = { id: novoId().replace(/[^\w-]/g, ''), nome: limpaTxt(b.nome, 28) || 'Feirão', ini: Date.now(), fim: Date.now() + dias * 864e5, moeda: b.moeda === 'd' ? 'd' : 'c', p0: n, cor: FE_COR[FL.length % FE_COR.length], itens: ids.map((id) => ['g:' + id, nome(id)]).concat(FE_EXTRA.slice(0, 10 - ids.length).map((k) => [k])) };
+          ev = { id: novoId().replace(/[^\w-]/g, ''), nome: limpaTxt(b.nome, 28) || 'Feirão', ini: Date.now(), fim: Date.now() + dias * 864e5, moeda: b.moeda === 'd' ? 'd' : 'c', p0: n, cor: FE_COR[FL.length % FE_COR.length], itens: ids.map((id) => [skKey(id), nome(id)]).concat(FE_EXTRA.slice(0, 10 - ids.length).map((k) => [k])) };
         await XB.c.set('feiras', FL.concat(ev));
         FEI.v = FL.concat(ev);
         FEI.t = Date.now();
@@ -4637,7 +4646,7 @@ const API = {
       if (onde === 'presente') {
         const h = Math.max(1, Math.min(720, +b.horas || 24));
         await eventosAtivos(true);
-        const L = EV.list.filter((x) => x && x.fim > Date.now()).concat(ids.slice(0, 10).map((id) => ({ id: novoId(), tipo: 'presente', nome: nome(id), ini: Date.now(), fim: Date.now() + h * 3600e3, item: { cat: 'g', id, nome: nome(id) } })));
+        const L = EV.list.filter((x) => x && x.fim > Date.now()).concat(ids.slice(0, 10).map((id) => ({ id: novoId(), tipo: 'presente', nome: nome(id), ini: Date.now(), fim: Date.now() + h * 3600e3, item: { cat: skCat(id), id, nome: nome(id) } })));
         await XB.c.set('eventos', L);
         EV.t = 0;
       }
@@ -4751,7 +4760,7 @@ const API = {
       } else if (b.tipo === 'item') {
         const cat = String(b.cat || ''),
           id = limpaTxt(b.id, 40);
-        if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(cat) || !id) throw new Erro(400, 'Item inválido.');
+        if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w', 'r'].includes(cat) || !id) throw new Erro(400, 'Item inválido.');
         item = { tipo: 'item', cat, item: id, nome: limpaTxt(b.nome, 40), msg };
       } else {
         if (!msg) throw new Erro(400, 'Escreva a mensagem.');
@@ -4862,7 +4871,7 @@ const API = {
     } else if (ac === 'item') {
       const cat = String(b.cat || ''),
         id = limpaTxt(b.id, 40);
-      if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w'].includes(cat) || !id) throw new Erro(400, 'Item inválido.'); // v132: emotes também (roupas saíram)
+      if (!['g', 'p', 'ch', 'e', 'a', 'b', 'w', 'r'].includes(cat) || !id) throw new Erro(400, 'Item inválido.'); // v132: emotes também (roupas saíram)
       await daPresente(a, { tipo: 'item', cat, item: id, nome: limpaTxt(b.nome, 40), msg }, de);
     } else if (ac === 'acesso') {
       const tag = String(b.tag || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
